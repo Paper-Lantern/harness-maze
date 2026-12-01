@@ -4,7 +4,7 @@ What each finding usually means, and what owners tend to do about it. Use this t
 
 ## The maze
 
-Each entry point is drawn as a maze with one way through. The numbered markers are the steps of the trace in order; the shaded side passages are its traps: a dead end (a pointer to something that is not there), a conflict (two rules pull opposite ways) and a guess (the rules are silent). A ring in a corner is a loop. Only the order of the steps, the traps and the loops come from the trace. The walls are filler laid out by a fixed rule, and a longer corridor between two steps means more KB read there, not more rules.
+Each entry point is drawn as a maze with one way through: a dark-walled corridor with the steps of the trace along it in order. The corridor opens to the side only where the trace does. A shaded passage is a trap: a dead end (a pointer to something that is not there), a conflict (two rules pull opposite ways) or a guess (the rules are silent). A short plain one is a choice a rule asks for. A ring in a corner is a loop. A longer stretch between two steps means more KB read there. How the corridor bends means nothing, and the faint maze around it is backdrop that cannot be entered.
 
 If walkers were sent through, each coloured line is one agent's run. Where a line turns into a side passage, that agent lost time there; a square is where it stopped for good. A trap that every walker walks past is cheap. A trap where they all stop is the first thing to fix. When walkers stop somewhere the trace sails through, believe the walkers and look at what the trace assumed.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- **The maze opens only where the trace does.** The route is now a sealed corridor: it has a side opening only at a trap (`dead`, `conflict`, `ambig`), at a `branch` node (a short plain passage for the way not taken) and where a walker lost time. Before, the filler maze left openings along steps that have no choice in them, such as reading the instruction files. The rest of the maze is drawn faint, as backdrop that cannot be entered, and loops are closed rings.
+
 ## 0.6.0
 
 - **Line numbers that moved.** `line_refs` in `audit.json` and a card on the page: every line a rule names (`app.py:120`, `line 120`, `120줄`, `120행`), whether it is past the end of the file, and how many commits changed the file after the rule's line was written (git blame against git log). On the real-harness example it found the "around line 1165" that a walker tripped over; the code had moved to line 1803 across 9 commits.

@@ -34,7 +34,7 @@ Each node:
 | `files` | no | labels exactly as they appear in `audit.json` → `files` |
 | `kb` | no | extra KB read that is not a scanned file (a long tool output, a web page) |
 
-The page draws each entry as a maze. The steps sit in order along the one way through it, and every `dead`, `conflict` and `ambig` node gets a side passage that goes nowhere. The walls are laid out by a fixed rule from the trace, so the same `flows.json` always gives the same maze; nodes after `first` are not drawn.
+The page draws each entry as a maze. The steps sit in order along one dark-walled corridor, which opens to the side only where the trace does: every `dead`, `conflict` and `ambig` node gets a shaded passage that goes nowhere, and every `branch` node a short plain one for the way not taken. A stretch with more KB to read is longer. The faint maze around the corridor is backdrop that cannot be entered. The layout is made by a fixed rule, so the same `flows.json` always gives the same maze; nodes after `first` are not drawn.
 
 Reading cost = each named file counted once + any `kb`, summed over nodes before `first`. Steps = nodes before `first`.
 

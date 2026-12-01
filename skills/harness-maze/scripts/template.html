@@ -27,7 +27,7 @@ h1{font-size:28px;line-height:1.2;margin:0}h2{font-size:20px;margin:0 0 6px}h3{f
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
 .mazebox{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px;outline-offset:3px}
 .mazebox svg{display:block;width:100%;height:auto;touch-action:manipulation}
-.wall{stroke:var(--wall);stroke-width:3.2;stroke-linecap:round;fill:none}.pillar{fill:var(--wall)}
+.wall{stroke:var(--wall);stroke-width:3.2;stroke-linecap:round;fill:none}.pillar{fill:var(--wall)}.ghost{stroke:var(--line);stroke-width:1.6;stroke-linecap:round;fill:none}
 .fl-dead{fill:var(--dead-bg)}.fl-conflict{fill:var(--bad-bg)}.fl-ambig{fill:var(--warn-bg)}.fl-loop{fill:var(--bad-bg)}.fl-loop.out{fill:var(--warn-bg)}
 .route{fill:none;stroke:var(--mute);stroke-width:2;stroke-dasharray:1 6;stroke-linecap:round;opacity:.7}
 .wtrail{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
@@ -115,7 +115,7 @@ h+=`<section class="hero" aria-label="The maze"><div class="tabs" role="tablist"
 <div class="legend"><span><b class="lg" style="background:var(--mute)">×</b>dead end: a pointer leads nowhere</span><span><b class="lg" style="background:var(--bad)">≠</b>conflict: two rules disagree</span><span><b class="lg" style="background:var(--warn)">?</b>guess: the rules do not say</span>${loops.length?'<span><b class="lg" style="background:var(--bad)">↻</b>loop: a cycle the rules drive</span>':''}<span><b class="lg" style="background:var(--ok)">✓</b>first real action</span></div>
 <p class="note" id="cap" style="margin:0"></p></section>`;}
 h+=`<section><span class="eyebrow">What the maze is made of</span><h2>The harness in numbers</h2>
-<p class="lede">Each maze above is one way work starts, traced rule by rule to the first real action. The shaded side passages are the places where the rules send the agent somewhere that does not exist, pull it two ways, or leave it to guess. The sections below give the evidence for each.</p>
+<p class="lede">Each maze above is one way work starts, traced rule by rule to the first real action. The dark-walled corridor is the only way through, and it opens to the side only where the trace does: a shaded passage where the rules send the agent somewhere that does not exist, pull it two ways or leave it to guess, and a short plain one where a rule makes it choose. A longer stretch between two steps means more to read there. The faint maze around it is backdrop and cannot be entered. The sections below give the evidence for each.</p>
 <div class="tiles">
 <div class="tile ${nrPct>=50?'bad':''}">${nrTile}</div>
 ${F.contradictions?`<div class="tile ${contra.length?'bad':''}"><div class="n">${contra.length}</div><div class="k">pairs of rules that send the agent opposite ways</div></div>`:''}
@@ -127,7 +127,7 @@ ${A.attention?`<div class="tile ${S.attention_flags?'warn':''}"><div class="n">$
 <div class="tile"><div class="n">${S.duplicate_pairs}</div><div class="k">near-duplicate rule pairs across files</div></div>
 ${F.loops?`<div class="tile ${deadLoops?'bad':''}"><div class="n">${deadLoops}</div><div class="k">loops with no way out</div></div>`:''}
 <div class="tile"><div class="n">${kb(S.bytes)}<small> KB</small></div><div class="k">${S.files} files, ${S.lines} rule units</div></div>
-</div>${S.unjudged?`<p class="note warnbox"><b>${S.unjudged} units (${S.unjudged_pct}%) are in a language the word lists do not cover</b> and are left out of the directive counts. Have a reader judge them with label.py.</p>`:''}<p class="note">${how}${entries.length?'':' No entry point has been traced yet, so there is no maze to draw: add flows.json.'} The layout of the maze is drawn from the trace by a fixed rule, so the same trace always gives the same maze; the walls themselves carry no data.</p></section>`;
+</div>${S.unjudged?`<p class="note warnbox"><b>${S.unjudged} units (${S.unjudged_pct}%) are in a language the word lists do not cover</b> and are left out of the directive counts. Have a reader judge them with label.py.</p>`:''}<p class="note">${how}${entries.length?'':' No entry point has been traced yet, so there is no maze to draw: add flows.json.'} The maze is laid out from the trace by a fixed rule, so the same trace always gives the same maze. How the corridor bends carries no data; where it opens does.</p></section>`;
 
 if(contra.length){
 h+=`<section><h2>Same situation, two roads</h2><p class="lede">Left: what the agent runs into. Right: what two different files tell it to do. Following either breaks the other.</p><div class="forks">`;
@@ -187,7 +187,7 @@ function carve(W,H,seed,nRings){const R=rng(seed),N=W*H,id=(x,y)=>y*W+x,blocked=
 const link=(a,b)=>open.add(a<b?a+'|'+b:b+'|'+a);
 [[W-3,0],[0,H-3]].slice(0,nRings).forEach(([bx,by])=>{const cells=[[0,0],[1,0],[2,0],[2,1],[2,2],[1,2],[0,2],[0,1]].map(([dx,dy])=>id(bx+dx,by+dy));
 for(let dx=0;dx<3;dx++)for(let dy=0;dy<3;dy++)blocked.add(id(bx+dx,by+dy));
-cells.forEach((c,k)=>link(c,cells[(k+1)%8]));bx?link(cells[7],cells[7]-1):link(cells[3],cells[3]+1);
+
 rings.push({cells,centre:id(bx+1,by+1)});});
 const par=new Int32Array(N).fill(-1),seen=new Uint8Array(N),kids=Array.from({length:N},()=>[]);
 const nb=c=>{const x=c%W,y=(c-x)/W,o=[];if(x>0)o.push(c-1);if(x<W-1)o.push(c+1);if(y>0)o.push(c-W);if(y<H-1)o.push(c+W);return o.filter(n=>!blocked.has(n))};
@@ -208,14 +208,15 @@ let acc=0,prev=-1,miss=0,drift=0;const at=[],side=[];
 for(let i=0;i<n;i++){acc+=w[i];const kind=nodes[i].kind;if(i===n-1){at.push(L-1);side.push(null);break}
 const want=Math.round(acc/tot*(L-1)),lo=prev+2,hi=L-1-2*(n-1-i);if(lo>hi)return null;
 let pick=Math.min(hi,Math.max(lo,want)),br=null;
-if(nodes[i].need){let found=-1;for(let d=0;d<=hi-lo&&found<0;d++)for(const c of [pick+d,pick-d])if(c>=lo&&c<=hi&&found<0){const p=passage(m,m.path[c],kind==='dead');if(p){found=c;br=p}}
+if(nodes[i].need==='stub'){for(let d=0;d<=hi-lo&&!br;d++)for(const c of [pick+d,pick-d])if(c>=lo&&c<=hi&&!br){const k=m.kids[m.path[c]].find(x=>!m.on.has(x));if(k!=null){br=[k].concat(m.kids[k].slice(0,1));pick=c}}if(!br)miss+=.01}
+else if(nodes[i].need){let found=-1;for(let d=0;d<=hi-lo&&found<0;d++)for(const c of [pick+d,pick-d])if(c>=lo&&c<=hi&&found<0){const p=passage(m,m.path[c],kind==='dead');if(p){found=c;br=p}}
 if(found<0)miss++;else pick=found;}
 drift+=Math.abs(pick-want);at.push(pick);side.push(br);prev=pick;}
 return{at,side,score:miss*1e4+drift*3+Math.abs(L-4.5*n)};}
 
 function layout(e,tall){const n=e.nodes.length,area=Math.max(170,n*24),nR=Math.min(loops.length,2);
 let W=Math.round(Math.sqrt(area*(tall?.6:1.75))),H=Math.round(area/W);W=Math.max(W,9);H=Math.max(H,9);
-let prevKb=0;const nodes=e.nodes.map((x,xi)=>{const c=x.cum_kb??prevKb,o={kind:x.kind,need:!!TRAP[x.kind]||WK.some(w=>(w.stops.get(xi)||{}).lost),kbHere:e.first_kb?4*(c-prevKb)/e.first_kb:0};prevKb=c;return o});
+let prevKb=0;const nodes=e.nodes.map((x,xi)=>{const c=x.cum_kb??prevKb,o={kind:x.kind,need:TRAP[x.kind]||WK.some(w=>(w.stops.get(xi)||{}).lost)?'pass':x.kind==='branch'?'stub':null,kbHere:e.first_kb?4*(c-prevKb)/e.first_kb:0};prevKb=c;return o});
 let best=null;for(let k=0;k<80;k++){const m=carve(W,H,hash(e.id+'/'+W+'x'+H)+k,nR),f=fit(m,nodes);if(f&&(!best||f.score<best.f.score))best={m,f};}
 return best;}
 
@@ -243,11 +244,16 @@ return{p,trail,off:a.off!=null?a.off:b.off!=null?b.off:null,reached:w.tw.filter(
 
 function draw(){const e=entries[cur];WK=walkersOf(e);M=layout(e,narrow.matches);const{m,f}=M,{W,H}=m,X=x=>PAD+x*CS,Y=y=>PAD+y*CS;
 WK.forEach(w=>plan(w,e));
-let d='',fl='',mk='';const has=(a,b)=>m.open.has(a<b?a+'|'+b:b+'|'+a);
-for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(x<W-1&&!has(c,c+1))d+=`M${X(x+1)} ${Y(y)}V${Y(y+1)}`;if(y<H-1&&!has(c,c+W))d+=`M${X(x)} ${Y(y+1)}H${X(x+1)}`;}
+let d='',gh='',fl='',mk='';const key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+// Only what the trace has can be walked: the route, one side passage per trap or choice, and the loops. The rest is backdrop.
+const walk=new Set(m.path),way=new Set();m.path.forEach((c,k)=>k&&way.add(key(m.path[k-1],c)));
+f.side.forEach((b,i)=>{if(b)b.forEach((c,k)=>{walk.add(c);way.add(key(k?b[k-1]:m.path[f.at[i]],c))})});
+m.rings.forEach(r=>r.cells.forEach((c,k)=>{walk.add(c);way.add(key(c,r.cells[(k+1)%8]))}));
+const edge=(a,b,seg)=>{if(way.has(key(a,b)))return;if(walk.has(a)||walk.has(b))d+=seg;else if(!m.open.has(key(a,b)))gh+=seg};
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(x<W-1)edge(c,c+1,`M${X(x+1)} ${Y(y)}V${Y(y+1)}`);if(y<H-1)edge(c,c+W,`M${X(x)} ${Y(y+1)}H${X(x+1)}`);}
 d+=`M${X(0)} ${Y(1)}V${Y(H)}H${X(W)}M${X(0)} ${Y(0)}H${X(W)}V${Y(H-1)}`;
 const cell=(c,cls)=>`<rect class="${cls}" x="${X(c%W)}" y="${Y(Math.floor(c/W))}" width="${CS}" height="${CS}"/>`;
-f.side.forEach((b,i)=>{if(b)fl+=b.map(c=>cell(c,'fl-'+(TRAP[e.nodes[i].kind]?e.nodes[i].kind:'dead'))).join('')});
+f.side.forEach((b,i)=>{if(b&&e.nodes[i].kind!=='branch')fl+=b.map(c=>cell(c,'fl-'+(TRAP[e.nodes[i].kind]?e.nodes[i].kind:'dead'))).join('')});
 m.rings.forEach((r,k)=>{const l=loops[k],out=l.exit?' out':'';fl+=r.cells.map(c=>cell(c,'fl-loop'+out)).join('')+cell(r.centre,'pillar');
 const P=r.cells.concat(r.cells[0]).map(c=>xy(c));
 fl+=`<circle class="spin${out}" r="4.5" cx="${still.matches?P[0][0]:0}" cy="${still.matches?P[0][1]:0}">${still.matches?'':`<animateMotion dur="5s" repeatCount="indefinite" path="M${P.map(p=>p.join(' ')).join('L')}"/>`}</circle>`;
@@ -257,7 +263,7 @@ e.nodes.forEach((nd,i)=>{const[x,y]=xy(m.path[f.at[i]]),t=TRAP[nd.kind];
 mk+=`<g class="mk k-${nd.kind}" data-i="${i}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="Step ${i+1}: ${esc(nd.label)}"><title>${i+1}. ${esc(nd.label)}</title><circle class="hit" r="15"/><circle class="h" r="13.5"/><circle class="b" r="10"/><text>${t?t[0]:nd.kind==='first'?'✓':i+1}</text></g>`;});
 const[sx,sy]=xy(0),[ex,ey]=xy(W*H-1);
 box.innerHTML=`<svg viewBox="0 0 ${W*CS+2*PAD} ${H*CS+2*PAD}" role="img" aria-label="Maze for ${esc(e.name)}: ${e.steps} steps before the first real action, ${traps(e)} traps. The steps are listed next to it.">
-${fl}<path class="wall" d="${d}"/>
+${fl}<path class="ghost" d="${gh}"/><path class="wall" d="${d}"/>
 <path class="gate" d="M${sx-CS/2-16} ${sy-19}l9 5l-9 5z"/><text class="gatetxt" x="${sx-CS/2-18}" y="${sy+19}">IN</text>
 <path class="gate" d="M${ex+CS/2+6} ${ey-6}l10 6l-10 6z"/><text class="gatetxt" x="${ex+CS/2+1}" y="${ey-11}">OUT</text>
 <polyline class="route" points="${m.path.map(c=>xy(c).join(',')).join(' ')}"/>
