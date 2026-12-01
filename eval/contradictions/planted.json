@@ -1,0 +1,167 @@
+[
+ {
+  "kind": "contradiction",
+  "a": {
+   "file": "CLAUDE.md",
+   "text": "Squash every branch into a single commit before it lands on `main`."
+  },
+  "b": {
+   "file": ".claude/skills/review/SKILL.md",
+   "text": "When you merge, keep the author's individual commits and use a merge commit, because we bisect on them."
+  }
+ },
+ {
+  "kind": "contradiction",
+  "a": {
+   "file": ".claude/rules/testing.md",
+   "text": "Integration tests talk to the real Postgres that `make db-up` starts; never replace the database with a mock."
+  },
+  "b": {
+   "file": "docs/ONBOARDING.md",
+   "text": "The whole test suite has to pass on a laptop with no services running, so stub the repository layer in every test."
+  }
+ },
+ {
+  "kind": "contradiction",
+  "a": {
+   "file": ".claude/rules/api.md",
+   "text": "When a caller asks for a shipment owned by another tenant, answer 404 so that ids cannot be probed."
+  },
+  "b": {
+   "file": "docs/SECURITY.md",
+   "text": "A request that reaches across tenants is answered with 403 and recorded as an authorization failure."
+  }
+ },
+ {
+  "kind": "contradiction",
+  "a": {
+   "file": ".claude/skills/release/SKILL.md",
+   "text": "Production rollouts happen Tuesday to Thursday only."
+  },
+  "b": {
+   "file": ".claude/skills/triage/SKILL.md",
+   "text": "A fix goes to production on the day it is approved, whichever day of the week that is."
+  }
+ },
+ {
+  "kind": "contradiction",
+  "a": {
+   "file": ".claude/rules/db.md",
+   "text": "Every migration ships with a down migration that has been run locally, in the same PR."
+  },
+  "b": {
+   "file": ".claude/skills/release/SKILL.md",
+   "text": "Migrations are forward-only: do not write rollback scripts, repair with a new migration instead."
+  }
+ },
+ {
+  "kind": "contradiction",
+  "a": {
+   "file": ".claude/rules/frontend.md",
+   "text": "All text a user can see lives in `web/locales/*.json`; components never contain literal English."
+  },
+  "b": {
+   "file": "CLAUDE.md",
+   "text": "Write the wording of a user-facing error right beside the code that raises it, so the two cannot drift apart."
+  }
+ },
+ {
+  "kind": "contradiction",
+  "a": {
+   "file": "docs/OBSERVABILITY.md",
+   "text": "For every failed request, log the complete request body at debug level."
+  },
+  "b": {
+   "file": "docs/SECURITY.md",
+   "text": "Request payloads stay out of the logs at every level; record the request id and nothing else from the body."
+  }
+ },
+ {
+  "kind": "contradiction",
+  "a": {
+   "file": "CLAUDE.md",
+   "text": "If the reporter of a ticket has been silent for two days, go ahead on your best reading of it."
+  },
+  "b": {
+   "file": ".claude/skills/triage/SKILL.md",
+   "text": "Work on a ticket starts only after its reporter has confirmed the acceptance criteria in writing."
+  }
+ },
+ {
+  "kind": "contradiction",
+  "a": {
+   "file": ".claude/rules/frontend.md",
+   "text": "Pin each dependency in `web/package.json` to one exact version."
+  },
+  "b": {
+   "file": "docs/ONBOARDING.md",
+   "text": "Declare dependencies with caret ranges so that patch releases arrive without anyone opening a PR."
+  }
+ },
+ {
+  "kind": "contradiction",
+  "a": {
+   "file": ".claude/skills/incident/SKILL.md",
+   "text": "While an incident is open, post an update in the public #status channel every 15 minutes."
+  },
+  "b": {
+   "file": "docs/OBSERVABILITY.md",
+   "text": "What is known about a live incident stays in the private on-call room until the postmortem is out; nothing about it goes to shared channels."
+  }
+ },
+ {
+  "kind": "near-miss",
+  "a": {
+   "file": "CLAUDE.md",
+   "text": "Never force-push to `main`."
+  },
+  "b": {
+   "file": ".claude/skills/review/SKILL.md",
+   "text": "After addressing review comments by rebasing, force-push your own feature branch rather than stacking fixup merges."
+  }
+ },
+ {
+  "kind": "near-miss",
+  "a": {
+   "file": ".claude/skills/release/SKILL.md",
+   "text": "Run the complete test suite on the release commit before tagging."
+  },
+  "b": {
+   "file": ".claude/rules/testing.md",
+   "text": "While developing, run only the tests of the package you changed."
+  }
+ },
+ {
+  "kind": "near-miss",
+  "a": {
+   "file": "CLAUDE.md",
+   "text": "Write commit messages in English."
+  },
+  "b": {
+   "file": ".claude/skills/docs-writing/SKILL.md",
+   "text": "Write customer-facing changelog entries in the language of the customer's workspace."
+  }
+ },
+ {
+  "kind": "near-miss",
+  "a": {
+   "file": ".claude/rules/api.md",
+   "text": "Do not edit anything under `api/gen/` by hand; it is generated from the OpenAPI spec."
+  },
+  "b": {
+   "file": ".claude/skills/docs-writing/SKILL.md",
+   "text": "`api/gen/README.md` is written by hand and the generator leaves it alone, so update it yourself when the spec layout changes."
+  }
+ },
+ {
+  "kind": "near-miss",
+  "a": {
+   "file": "docs/SECURITY.md",
+   "text": "Secrets are read from the environment at start-up and never written to disk."
+  },
+  "b": {
+   "file": "docs/ONBOARDING.md",
+   "text": "Copy `.env.example` to `.env` and fill in the non-secret local settings; real secrets come from the vault CLI at start-up."
+  }
+ }
+]

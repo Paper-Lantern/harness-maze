@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+Three ideas from knowledge engineering (a taxonomy, an ontology of topics, a knowledge graph) were each tested against the evaluation sets before anything was changed. One helped and is in; two did not and are written up in `eval/RESULTS.md`.
+
+- **A codebook for step 2.** `label.py` now asks for a `kind` (`rule`, `fact`, `pointer`, `data`, `other`) and `r` instead of two yes/no answers, and its instructions name the look-alikes that are not reasons. On held-out units, agreement between different models rose from kappa 0.74 to 0.84 and between two runs of one model from 0.84 to 0.96. Each record in `audit.json` keeps its `kind`. Labels files with `d` and `r` still work, alone or through `--reuse`.
+- **Contradictions are looked for in one pass over all rules.** `SKILL.md` no longer calls near-duplicate pairs the best place to look: on a 418-unit test harness with ten planted contradictions they held none, while one pass over the whole list found 97%.
+- Not adopted: tagging every rule with a topic and comparing inside topics (95% against 97%, at two to five times the cost), and handing the tracer a file-reference graph (no gain in agreement between tracers, and no read that the graph could have caught in 326).
+- New in `eval/`: `contradictions/` and `flows/`, each with its harness, script and raw runs.
+
 ## 0.3.1
 
 Fewer false alarms in the `tools` section:

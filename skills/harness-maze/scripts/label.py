@@ -6,7 +6,7 @@ as plain description. This script hands rule units to a reader (you, or your age
 guess hidden, then folds the reader's answers back into audit.json.
 
   python3 label.py sample audit.json -o labels.json [-n 150] [--all] [--seed 1] [--reuse old_labels.json]
-  # the reader fills "d" and "r" for every unit in labels.json
+  # the reader fills "kind" and "r" for every unit in labels.json
   python3 label.py apply audit.json labels.json
   python3 label.py agree labels_reader1.json labels_reader2.json
 
@@ -27,12 +27,42 @@ import argparse, hashlib, json, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scan import summarize  # noqa: E402
 
-HOW = ("For each unit set d and r. d: true if the unit tells the agent what to do, what not to do, or how "
-       "something must be done here, in whatever grammatical form (order, ban, norm stated as fact, "
-       "permission, 'when X, do Y'). false for description, reference, examples, headings, command "
-       "catalogues. r: true only if d is true and the unit itself gives a why: a cause, a purpose, or what "
-       "goes wrong otherwise. A pointer to another file or a decision id is not a why. Judge the meaning, "
-       "not the wording. 'section' is the heading the unit sits under; use it as context.")
+KINDS = ('rule', 'fact', 'pointer', 'data', 'other')
+
+# The codebook. Naming the kinds that are not rules, and the look-alikes that are not reasons, raised
+# agreement between independent readers on files it was not written against (eval/RESULTS.md).
+HOW = """For each unit set kind and r. Judge the meaning, in whatever language it is written, not the wording. 'section' is the heading the unit sits under; use it as context.
+
+kind, exactly one of:
+- "rule": it says what the agent must, should, may or must not do, or how something is to be done in this project. The grammar does not matter: orders and bans, permissions, conditionals ("when X, do Y"), routing ("for X, use the Y skill"), steps of a procedure, and conventions about how things are written, named or structured, even when stated as plain fact or as a bare list ("Functions get an `async_` prefix").
+- "fact": it says how the system, a tool or the world is or behaves, even when a careful agent would adjust to it ("imports don't need `.js` extensions", what a tool requires to run). The test: the agent can break a rule; it cannot break a fact.
+- "pointer": it says where something is or what something is, without telling the agent to do anything: a file and what it holds, a command and what it does, "the rules for X live in Y".
+- "data": one row of a glossary, mapping or value table: a term and its replacement, a category and its limit. It is material a rule elsewhere refers to. If the row spells out an instruction of its own (a ban, a "must"), it is a rule.
+- "other": a lead-in or label with no content of its own ("Ask first", "When editing existing code:"), an example, a fragment.
+A unit that mixes a fact or a pointer with a rule is a rule.
+
+r, true or false, only for a rule: does the unit itself say why? True when some part of it gives a cause for the rule, the purpose of following it, or what goes wrong otherwise. It need not say "because", and it can be a separate sentence or a parenthesis ("The suite runs under xdist, so refresh snapshots with -n0", "they go stale as soon as the file changes").
+r is false when the extra text only
+- narrows, restates or illustrates the rule: conditions, exceptions, examples, "X, not Y";
+- states the task the step performs ("run `make fmt` to format the code"): that is what the step does, not why the rule exists;
+- points somewhere or cites authority: "see X", a file, a decision id or a date, "this is mandatory". Who decided a rule, or when, is not why.
+A quick test: delete the candidate text. If the agent would still know exactly what to do but no longer what the rule protects, it was a reason."""
+
+
+def settle(u):
+    """Fill d from kind. Files written before kinds existed carry d and r only and pass through as they are.
+    Returns a complaint, or None."""
+    k = u.get('kind')
+    if k is None:
+        return None
+    if not isinstance(k, str) or k.strip().lower() not in KINDS:
+        return f"unit {u.get('id')!r}: kind must be one of {', '.join(KINDS)}, not {k!r}"
+    u['kind'] = k.strip().lower()
+    u['d'] = u['kind'] == 'rule'
+    if not u['d']:
+        u['r'] = False
+    return None
+
 
 def load(path):
     with open(path, encoding='utf-8') as fh:
@@ -66,13 +96,13 @@ def cmd_sample(a):
         pick = [r for k, g in sorted(groups.items()) for r in sorted(g, key=lambda r: order(a.seed, r))[:want[k]]]
     pick.sort(key=lambda r: order(a.seed, r))
     units = [dict(id=r['id'], file=r['file'], line=r['line'], section=r.get('section', ''),
-                  text=r['text'], d=None, r=None) for r in pick]
+                  text=r['text'], kind=None, r=None) for r in pick]
     reused = 0
     if a.reuse:
         old = load(a.reuse).get('units', [])
         by_ft, by_t = {}, {}
         for u in old:
-            if isinstance(u.get('d'), bool):
+            if settle(u) is None and isinstance(u.get('d'), bool):
                 by_ft[(u['file'], u['text'])] = u
                 by_t.setdefault(u['text'], []).append(u)
         for u in units:
@@ -81,6 +111,10 @@ def cmd_sample(a):
                 hit = by_t[u['text']][0]     # moved to another file, and every earlier answer agrees
             if hit is not None:
                 u['d'], u['r'] = hit['d'], hit.get('r') if hit['d'] else False
+                if hit.get('kind'):
+                    u['kind'] = hit['kind']
+                else:
+                    del u['kind']     # an answer from before kinds existed: d and r stand on their own
                 reused += 1
     out = dict(how=HOW, units=units)
     with open(a.out, 'w', encoding='utf-8') as fh:
@@ -131,12 +165,15 @@ def cmd_apply(a):
         sys.exit('audit.json already holds reader labels. Run scan.py again, then apply one labels file.')
     todo, bad = [], []
     for u in labels.get('units', []):
-        if u.get('id') not in by_id:
+        wrong = settle(u)
+        if wrong:
+            bad.append(wrong)
+        elif u.get('id') not in by_id:
             bad.append(f"unknown unit id {u.get('id')!r} (rescan changed the file? sample again)")
         elif not isinstance(u.get('d'), bool) or (u['d'] and not isinstance(u.get('r'), bool)):
             todo.append(u.get('id'))
     if bad or todo:
-        sys.exit('labels problems:\n  ' + '\n  '.join(bad + ([f"{len(todo)} units still need d and r (true/false), first: {todo[0]}"] if todo else [])))
+        sys.exit('labels problems:\n  ' + '\n  '.join(bad + ([f"{len(todo)} units still need kind and r, first: {todo[0]}"] if todo else [])))
 
     # how the word list did on the units the reader judged, before the reader's answers replace it
     agree = dict(n=0, same=0, tp=0, fp=0, fn=0)
@@ -156,6 +193,8 @@ def cmd_apply(a):
                 agree['fp'] += rec['directive'] and not d
                 agree['fn'] += (not rec['directive']) and d
         rec.update(directive=d, reason=w, by='reader')
+        if u.get('kind'):
+            rec['kind'] = u['kind']
 
     census = all(r.get('by') == 'reader' for r in audit['records'])
     audit['summary']['method'] = 'reader' if census else 'sample'
@@ -202,6 +241,9 @@ def kappa(pairs):
 
 def cmd_agree(a):
     one, two = load(a.first)['units'], load(a.second)['units']
+    wrong = [w for w in map(settle, one + two) if w]
+    if wrong:
+        sys.exit('labels problems:\n  ' + '\n  '.join(wrong[:10]))
     cls = lambda u: 'not an order' if not u['d'] else 'order, reason' if u.get('r') else 'order, no reason'
     by_id = {u['id']: u for u in two if isinstance(u.get('d'), bool)}
     by_text = {(u['file'], u['text']): u for u in two if isinstance(u.get('d'), bool)}

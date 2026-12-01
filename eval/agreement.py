@@ -6,8 +6,8 @@
   python3 eval/agreement.py --units my_units.json ...   # [{text, section, d, r}], e.g. a private sample
 
 Each run is one headless Claude Code session (`claude -p`) that gets label.py's instructions and
-the held-out half of the public gold set with every label and guess removed, and returns d and r
-for each unit. Scores: against the gold reader, and Cohen's kappa between runs on the three
+the held-out half of the public gold set with every label and guess removed, and returns a kind
+and r for each unit. Scores: against the gold reader, and Cohen's kappa between runs on the three
 classes (not a directive / directive without a reason / directive with a reason).
 """
 import argparse, hashlib, itertools, json, os, re, subprocess, sys
@@ -23,7 +23,7 @@ def load(path):
         return json.load(fh)
 
 
-def public_units(cache):
+def public_units(cache, split='test'):
     gold = load(os.path.join(HERE, 'public_gold.json'))
     found = {}
     for name in gold['sources']:
@@ -36,23 +36,30 @@ def public_units(cache):
     out = []
     for g in gold['units']:
         u = found.get((g['src'], g['hash']))
-        if u and g['split'] == 'test':
+        if u and g['split'] == split:
             out.append(dict(key=g['hash'], text=u['text'], section=u['section'], d=g['d'], r=g['r']))
     return out
 
 
+FORMATS = {
+    'kind': "Answer with one line per unit and nothing else, in the form `i,K,r` where K is R (rule), F (fact), "
+            "P (pointer), D (data) or O (other) and r is 1 or 0 (r is 0 unless K is R).",
+    'dr': "Answer with one line per unit and nothing else, in the form `i,d,r` where d and r are 1 or 0 "
+          "(r is 0 whenever d is 0).",
+}
+
+
 def ask(job):
-    units, model, rep, work = job
+    units, model, rep, work, how, fmt = job
     body = json.dumps([dict(i=i, section=u.get('section', ''), text=u['text']) for i, u in enumerate(units)], ensure_ascii=False)
-    prompt = (label.HOW + "\n\nDo not use any tools. Answer with one line per unit and nothing else, in the form "
-              "`i,d,r` where d and r are 1 or 0 (r is 0 whenever d is 0). Units:\n" + body)
+    prompt = how + "\n\nDo not use any tools. " + (FORMATS[fmt] if fmt in FORMATS else fmt) + " Units:\n" + body
     p = subprocess.run(['claude', '-p', prompt, '--output-format', 'json', '--model', model, '--setting-sources', 'project'],
                        cwd=work, capture_output=True, text=True, timeout=1200, stdin=subprocess.DEVNULL)
     try:
         r = json.loads(p.stdout)
     except ValueError:
         return dict(model=model, rep=rep, labels=None, error=p.stderr[-200:])
-    got = {int(i): (d == '1', d == '1' and w == '1') for i, d, w in re.findall(r'^\s*(\d+)\s*,\s*([01])\s*,\s*([01])\s*$', r.get('result') or '', re.M)}
+    got = {int(i): (d in '1R', d in '1R' and w == '1') for i, d, w in re.findall(r'^\s*(\d+)\s*,\s*([01RFPDO])\s*,\s*([01])\s*$', r.get('result') or '', re.M)}
     ok = len(got) == len(units) and all(i in got for i in range(len(units)))
     return dict(model=model, rep=rep, cost=r.get('total_cost_usd'), served=sorted(r.get('modelUsage', {})),
                 labels=[got[i] for i in range(len(units))] if ok else None, answered=len(got))
@@ -98,6 +105,10 @@ def main():
     ap.add_argument('--out', default='agreement_runs.json')
     ap.add_argument('--cache', default=os.path.join(HERE, '.cache'))
     ap.add_argument('--units')
+    ap.add_argument('--format', default='kind', help="'kind' (label.py's kinds), 'dr' (the two yes/no answers used before 0.4), or your own sentence")
+    ap.add_argument('--split', default='test', choices=['dev', 'test'])
+    ap.add_argument('--how', help='a file with labelling instructions to use instead of label.HOW; '
+                                  'how_before_codebook.txt with --format dr repeats the 0.3 baseline')
     ap.add_argument('--report')
     a = ap.parse_args()
     if a.report:
@@ -105,11 +116,15 @@ def main():
     if not a.work:
         sys.exit('--work DIR is required: an empty directory outside any repository')
     os.makedirs(a.work, exist_ok=True)
-    units = load(a.units) if a.units else public_units(a.cache)
-    jobs = [(units, m, i, a.work) for m, _, n in (s.partition(':') for s in a.models.split(',')) for i in range(int(n or 1))]
+    units = load(a.units) if a.units else public_units(a.cache, a.split)
+    how = label.HOW
+    if a.how:
+        with open(a.how, encoding='utf-8') as fh:
+            how = fh.read()
+    jobs = [(units, m, i, a.work, how, a.format) for m, _, n in (s.partition(':') for s in a.models.split(',')) for i in range(int(n or 1))]
     with ThreadPoolExecutor(6) as ex:
         runs = list(ex.map(ask, jobs))
-    data = dict(keys=[u.get('key') for u in units], gold=[(u['d'], bool(u['d'] and u['r'])) for u in units], runs=runs)
+    data = dict(split=a.split, how=how, keys=[u.get('key') for u in units], gold=[(u['d'], bool(u['d'] and u['r'])) for u in units], runs=runs)
     with open(a.out, 'w', encoding='utf-8') as fh:
         json.dump(data, fh)
     report(data)

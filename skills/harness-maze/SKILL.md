@@ -40,10 +40,10 @@ The directive / reason counts at this point are a guess from word lists (English
 python3 ${CLAUDE_PLUGIN_ROOT}/skills/harness-maze/scripts/label.py sample audit.json -o labels.json
 ```
 
-Open `labels.json`. For each unit set `d` and `r` to `true` or `false`, in place:
+Open `labels.json`. Its `how` field is the codebook; read it once. For each unit set `kind` and `r`, in place:
 
-- `d`: the unit tells the agent what to do, what not to do, or how something must be done here. The grammar does not matter: an order, a ban, a norm stated as fact ("Functions get an `async_` prefix"), a permission, "when X, do Y". Not `d`: description of the codebase, command catalogues, examples, lead-in lines.
-- `r`: only when `d` is true. The unit itself says why: a cause, a purpose, or what goes wrong otherwise. A pointer to another file, a decision id or "(see X)" is not a why.
+- `kind`: what the unit is. `"rule"` tells the agent what to do, what not to do, or how something is done here, whatever the grammar (an order, a ban, a permission, "when X, do Y", a convention stated as fact such as "Functions get an `async_` prefix"). The other four are not directives: `"fact"` (how the system or a tool behaves; the agent can break a rule but not a fact), `"pointer"` (where something is, what a command does), `"data"` (one row of a glossary or value table that a rule elsewhere uses), `"other"` (a lead-in, an example, a fragment). A unit that mixes a fact or pointer with a rule is a rule.
+- `r`: `true` or `false`, only for a rule. The unit itself says why: a cause, a purpose, or what goes wrong otherwise. Not a why: text that only narrows or illustrates the rule, the task a step performs ("run `make fmt` to format the code"), a pointer, a decision id, a date or who decided it.
 
 Judge the meaning, in whatever language the harness is written. Use the strongest model you have for this step: in tests, small models disagreed with themselves most about what counts as a reason. The word-list guess is hidden from you on purpose; do not look it up in `audit.json`. Then:
 
@@ -79,7 +79,7 @@ Every entry ends at one `first` node. Name the files on each `read` node with th
 
 - **Contradiction**: one situation, two quotes, two different actions. Quote the lines verbatim with `file:line`, copying from `audit.json` `records`; `render.py` rejects a quote that is not at the line you cite. If one side comes from text that was not scanned and cannot be (a prompt you can only paraphrase from memory, a file you may not share), mark that side `"unverified": "why"`; only that side goes unchecked and the page says so. Text you can share goes in with `--external` instead. If you need to stretch a reading to make them clash, it is not a contradiction; mark it `ambig` in the flow instead.
 - **Loop**: a cycle the rules can drive (wake → check → nothing to do → stop → wake). Say what would end it. If nothing does, `exit` is `null`.
-- Near-duplicate pairs in `audit.json` are the best place to look: copies drift apart, and drift becomes contradiction.
+- Look for contradictions in one pass over every unit you judged a rule, across all files, with the whole list in front of you. Do not look only inside one file, one topic or the near-duplicate pairs: contradicting rules are usually worded differently and sit in files about different things, and in a test with ten planted contradictions the near-duplicate pairs held none of them. Near-duplicates are still worth a look for copies that have drifted apart.
 
 ### 6. Write flows.json and render
 
