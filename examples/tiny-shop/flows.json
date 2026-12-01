@@ -1,0 +1,66 @@
+{
+  "title": "tiny-shop: harness maze",
+  "entries": [
+    {
+      "id": "ticket",
+      "name": "Pick up a ticket → first code edit",
+      "who": "An agent starting a normal work session",
+      "nodes": [
+        {"kind": "read", "label": "CLAUDE.md loads", "detail": "Attached to every turn.", "files": ["CLAUDE.md"]},
+        {"kind": "read", "label": "AGENTS.md loads", "detail": "Also attached to every turn.", "files": ["AGENTS.md"]},
+        {"kind": "read", "label": "Onboarding before the first change", "detail": "CLAUDE.md says to read ONBOARDING.md and STYLE.md first.", "files": ["docs/ONBOARDING.md"]},
+        {"kind": "dead", "label": "docs/STYLE.md does not exist", "detail": "The agent either searches for it or silently skips the rule."},
+        {"kind": "read", "label": "Onboarding points to architecture", "files": ["docs/ARCHITECTURE.md"]},
+        {"kind": "read", "label": "Triage skill to choose a ticket", "files": [".claude/skills/triage/SKILL.md"]},
+        {"kind": "conflict", "label": "Ticket is unclear: ask or guess?", "detail": "CLAUDE.md says ask the maintainer before starting; AGENTS.md says don't wait, pick the likeliest reading."},
+        {"kind": "read", "label": "Path rule for api/ attaches", "detail": "Opens when the first API file is touched.", "files": [".claude/rules/api.md"]},
+        {"kind": "first", "label": "First edit to an API file"}
+      ]
+    },
+    {
+      "id": "ship",
+      "name": "Finish a change → it reaches production",
+      "who": "An agent whose PR just passed CI",
+      "nodes": [
+        {"kind": "read", "label": "CLAUDE.md and AGENTS.md already loaded", "files": ["CLAUDE.md", "AGENTS.md"]},
+        {"kind": "conflict", "label": "CI is green: merge now?", "detail": "CLAUDE.md says merge your own PR; the release skill says never merge without approval."},
+        {"kind": "read", "label": "Release skill", "files": [".claude/skills/release/SKILL.md"]},
+        {"kind": "dead", "label": "docs/RELEASE_CHECKLIST.md does not exist", "detail": "Step 1 of the release skill points nowhere."},
+        {"kind": "ambig", "label": "Who approves?", "detail": "The review skill forbids approving your own PR, but nothing names who does."},
+        {"kind": "first", "label": "Bump the version"}
+      ]
+    },
+    {
+      "id": "sync",
+      "name": "Change the nightly stock sync",
+      "who": "An agent on a ticket about jobs/",
+      "nodes": [
+        {"kind": "read", "label": "CLAUDE.md and AGENTS.md", "files": ["CLAUDE.md", "AGENTS.md"]},
+        {"kind": "branch", "label": "AGENTS.md: don't edit jobs/sync.js, regenerate it"},
+        {"kind": "dead", "label": "scripts/old-deploy.sh does not exist", "detail": "The only allowed path to the change is gone, so the agent must break a rule to make progress."},
+        {"kind": "first", "label": "Edit jobs/sync.js by hand (rule broken)"}
+      ]
+    }
+  ],
+  "contradictions": [
+    {
+      "situation": "Your PR is green and nobody has looked at it",
+      "a": {"source": "CLAUDE.md:8", "quote": "Merge your own PR as soon as CI is green.", "does": "merge now"},
+      "b": {"source": ".claude/skills/release/SKILL.md:9", "quote": "Never merge without approval from the maintainer.", "does": "wait for approval"}
+    },
+    {
+      "situation": "The ticket can be read two ways",
+      "a": {"source": "CLAUDE.md:9", "quote": "When unsure what a ticket means, ask the maintainer before starting.", "does": "stop and ask"},
+      "b": {"source": "AGENTS.md:4", "quote": "Don't wait for answers from the maintainer; pick the most likely reading and continue.", "does": "guess and go"}
+    }
+  ],
+  "loops": [
+    {
+      "name": "Idle agent woken every hour",
+      "nodes": ["Watchdog wakes the idle agent (CLAUDE.md:14)", "Look for the next ticket", "Triage: no ticket is ready", "Leave a one-line note and stop (triage:9)", "Agent is idle again"],
+      "ambiguous": [2],
+      "exit": null,
+      "note": "Nothing says what to do when the board stays empty, and triage forbids creating tickets. The loop writes a note every hour forever."
+    }
+  ]
+}

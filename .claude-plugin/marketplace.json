@@ -1,0 +1,15 @@
+{
+  "name": "harness-maze",
+  "owner": {
+    "name": "PaperLantern",
+    "email": "paperstudio2077@gmail.com"
+  },
+  "description": "harness-maze: read your agent's instruction files as an algorithm and as data.",
+  "plugins": [
+    {
+      "name": "harness-maze",
+      "source": "./",
+      "description": "Audit CLAUDE.md, AGENTS.md, rules and skills, and draw the maze an agent walks through."
+    }
+  ]
+}

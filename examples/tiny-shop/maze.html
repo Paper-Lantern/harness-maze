@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tiny-shop: harness maze</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--mute:#6b6a64;--line:#d9d6cc;--accent:#2f6f5e;
+--bad:#b4442f;--bad-bg:#fbe9e4;--warn:#a8740c;--warn-bg:#fbf1db;--ok:#2f6f5e;--ok-bg:#e3f1ec;--info-bg:#eceae3;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--card:#1f1f1c;--ink:#ecebe6;--mute:#a19f97;--line:#3a3934;
+--accent:#6cc0a6;--bad:#f08a72;--bad-bg:#3a221c;--warn:#e8b54a;--warn-bg:#352a14;--ok:#6cc0a6;--ok-bg:#183029;--info-bg:#2a2a26}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 16px 64px;display:flex;flex-direction:column;gap:40px}
+h1{font-size:28px;line-height:1.2;margin:0}h2{font-size:20px;margin:0 0 6px}h3{font-size:15px;margin:0 0 6px}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.lede{color:var(--mute);max-width:72ch;margin:4px 0 0}.note{color:var(--mute);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile .n{font:600 28px var(--mono)}.tile .n small{font-size:14px;color:var(--mute)}.tile .k{font-size:13px;color:var(--mute)}
+.tile.bad .n{color:var(--bad)}.tile.warn .n{color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.tabs button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.flow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.flow li{display:grid;grid-template-columns:78px 1fr 120px;gap:10px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.flow li.k-first{border:2px solid var(--ok)}.flow li.k-conflict{background:var(--bad-bg)}.flow li.k-ambig{background:var(--warn-bg)}.flow li.k-dead{border-style:dashed}
+.flow .lbl{font-weight:600}.flow .det{color:var(--mute);font-size:13px}.flow .files{font:12px var(--mono);color:var(--mute)}
+.kb{font:12px var(--mono);color:var(--mute);text-align:right}.kb i{display:block;height:6px;background:var(--accent);border-radius:3px;margin-top:4px;margin-left:auto;opacity:.75}
+.tag{display:inline-block;font:600 11px var(--mono);border-radius:4px;padding:2px 6px;text-transform:uppercase;letter-spacing:.04em}
+.t-read{background:var(--info-bg)}.t-branch{background:var(--info-bg);color:var(--accent)}.t-act,.t-first{background:var(--ok-bg);color:var(--ok)}
+.t-conflict{background:var(--bad);color:#fff}.t-dead{border:1px dashed var(--mute);color:var(--mute)}.t-ambig{background:var(--warn);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute)}.legend span{display:flex;gap:6px;align-items:center}
+.forks{display:flex;flex-direction:column;gap:10px}
+.fork{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.fork>div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px}
+.fork .sit{font-weight:600}.fork .side{border-left:4px solid var(--bad)}
+.fork q{display:block;font-size:13px;color:var(--mute);margin-top:6px;quotes:"“" "”"}.fork .src{font:12px var(--mono);color:var(--mute)}
+.loops{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.loops svg{width:100%;max-width:560px;height:auto;display:block;margin:0 auto}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600}td.num,th.num{text-align:right;font-family:var(--mono)}
+.tablewrap{overflow-x:auto}
+.bars{display:flex;flex-direction:column;gap:6px}.bar{display:grid;grid-template-columns:minmax(120px,240px) 1fr 48px;gap:10px;align-items:center;font-size:14px}
+.bar .b{height:12px;background:var(--accent);border-radius:3px;opacity:.8}.bar .v{font:13px var(--mono);text-align:right}
+.mono{font-family:var(--mono);font-size:12px}ul.plain{margin:0;padding-left:18px}
+@media (max-width:720px){.flow li{grid-template-columns:1fr}.kb{text-align:left}.kb i{margin-left:0}.fork{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script id="data" type="application/json">{"audit": {"summary": {"files": 8, "bytes": 3212, "lines": 52, "directive": 42, "no_reason": 38, "no_reason_pct": 90, "links": 12, "dead_links": 4, "duplicate_pairs": 2}, "layers": {"auto": {"files": 2, "bytes": 1132, "lines": 18, "directive": 14, "no_reason": 13}, "path": {"files": 1, "bytes": 279, "lines": 5, "directive": 5, "no_reason": 4}, "skill": {"files": 3, "bytes": 1048, "lines": 18, "directive": 18, "no_reason": 17}, "read": {"files": 2, "bytes": 753, "lines": 11, "directive": 5, "no_reason": 4}}, "files": {"CLAUDE.md": {"layer": "auto", "bytes": 773, "lines": 12, "directive": 8, "no_reason": 7, "links": 3, "dead_links": 1}, "AGENTS.md": {"layer": "auto", "bytes": 359, "lines": 6, "directive": 6, "no_reason": 6, "links": 2, "dead_links": 1}, ".claude/rules/api.md": {"layer": "path", "bytes": 279, "lines": 5, "directive": 5, "no_reason": 4, "links": 1, "dead_links": 0}, ".claude/skills/release/SKILL.md": {"layer": "skill", "bytes": 422, "lines": 7, "directive": 7, "no_reason": 6, "links": 2, "dead_links": 1}, ".claude/skills/review/SKILL.md": {"layer": "skill", "bytes": 304, "lines": 6, "directive": 6, "no_reason": 6, "links": 1, "dead_links": 1}, ".claude/skills/triage/SKILL.md": {"layer": "skill", "bytes": 322, "lines": 5, "directive": 5, "no_reason": 5, "links": 0, "dead_links": 0}, "docs/ARCHITECTURE.md": {"layer": "read", "bytes": 195, "lines": 2, "directive": 0, "no_reason": 0, "links": 1, "dead_links": 0}, "docs/ONBOARDING.md": {"layer": "read", "bytes": 558, "lines": 9, "directive": 5, "no_reason": 4, "links": 2, "dead_links": 0}}, "dead_links": [{"file": "CLAUDE.md", "line": 12, "ref": "docs/STYLE.md"}, {"file": "AGENTS.md", "line": 8, "ref": "scripts/old-deploy.sh"}, {"file": ".claude/skills/release/SKILL.md", "line": 7, "ref": "docs/RELEASE_CHECKLIST.md"}, {"file": ".claude/skills/review/SKILL.md", "line": 12, "ref": "docs/STYLE.md"}], "duplicates": [{"score": 1.0, "a": {"file": "CLAUDE.md", "line": 6, "text": "- Always run `npm test` before you commit."}, "b": {"file": "docs/ONBOARDING.md", "line": 7, "text": "- Always run `npm test` before you commit."}}, {"score": 0.46, "a": {"file": "CLAUDE.md", "line": 7, "text": "- Never force-push to any branch."}, "b": {"file": ".claude/skills/release/SKILL.md", "line": 10, "text": "4. Never force-push release branches."}}], "concepts": {"no force-push": {"CLAUDE.md": [7], "AGENTS.md": [3], ".claude/skills/release/SKILL.md": [10]}, "run tests before commit": {"CLAUDE.md": [6], ".claude/rules/api.md": [8], "docs/ONBOARDING.md": [7]}, "merge rules": {"CLAUDE.md": [8], ".claude/skills/release/SKILL.md": [9]}, "ask the maintainer": {"CLAUDE.md": [9], "AGENTS.md": [4], "docs/ONBOARDING.md": [9]}, "PR size 400 lines": {"CLAUDE.md": [11], ".claude/skills/review/SKILL.md": [9]}}}, "flows": {"title": "tiny-shop: harness maze", "entries": [{"id": "ticket", "name": "Pick up a ticket → first code edit", "who": "An agent starting a normal work session", "nodes": [{"kind": "read", "label": "CLAUDE.md loads", "detail": "Attached to every turn.", "files": ["CLAUDE.md"], "cum_kb": 0.8}, {"kind": "read", "label": "AGENTS.md loads", "detail": "Also attached to every turn.", "files": ["AGENTS.md"], "cum_kb": 1.1}, {"kind": "read", "label": "Onboarding before the first change", "detail": "CLAUDE.md says to read ONBOARDING.md and STYLE.md first.", "files": ["docs/ONBOARDING.md"], "cum_kb": 1.7}, {"kind": "dead", "label": "docs/STYLE.md does not exist", "detail": "The agent either searches for it or silently skips the rule.", "cum_kb": 1.7}, {"kind": "read", "label": "Onboarding points to architecture", "files": ["docs/ARCHITECTURE.md"], "cum_kb": 1.8}, {"kind": "read", "label": "Triage skill to choose a ticket", "files": [".claude/skills/triage/SKILL.md"], "cum_kb": 2.2}, {"kind": "conflict", "label": "Ticket is unclear: ask or guess?", "detail": "CLAUDE.md says ask the maintainer before starting; AGENTS.md says don't wait, pick the likeliest reading.", "cum_kb": 2.2}, {"kind": "read", "label": "Path rule for api/ attaches", "detail": "Opens when the first API file is touched.", "files": [".claude/rules/api.md"], "cum_kb": 2.4}, {"kind": "first", "label": "First edit to an API file"}], "steps": 8, "first_kb": 2.4}, {"id": "ship", "name": "Finish a change → it reaches production", "who": "An agent whose PR just passed CI", "nodes": [{"kind": "read", "label": "CLAUDE.md and AGENTS.md already loaded", "files": ["CLAUDE.md", "AGENTS.md"], "cum_kb": 1.1}, {"kind": "conflict", "label": "CI is green: merge now?", "detail": "CLAUDE.md says merge your own PR; the release skill says never merge without approval.", "cum_kb": 1.1}, {"kind": "read", "label": "Release skill", "files": [".claude/skills/release/SKILL.md"], "cum_kb": 1.5}, {"kind": "dead", "label": "docs/RELEASE_CHECKLIST.md does not exist", "detail": "Step 1 of the release skill points nowhere.", "cum_kb": 1.5}, {"kind": "ambig", "label": "Who approves?", "detail": "The review skill forbids approving your own PR, but nothing names who does.", "cum_kb": 1.5}, {"kind": "first", "label": "Bump the version"}], "steps": 5, "first_kb": 1.5}, {"id": "sync", "name": "Change the nightly stock sync", "who": "An agent on a ticket about jobs/", "nodes": [{"kind": "read", "label": "CLAUDE.md and AGENTS.md", "files": ["CLAUDE.md", "AGENTS.md"], "cum_kb": 1.1}, {"kind": "branch", "label": "AGENTS.md: don't edit jobs/sync.js, regenerate it", "cum_kb": 1.1}, {"kind": "dead", "label": "scripts/old-deploy.sh does not exist", "detail": "The only allowed path to the change is gone, so the agent must break a rule to make progress.", "cum_kb": 1.1}, {"kind": "first", "label": "Edit jobs/sync.js by hand (rule broken)"}], "steps": 3, "first_kb": 1.1}], "contradictions": [{"situation": "Your PR is green and nobody has looked at it", "a": {"source": "CLAUDE.md:8", "quote": "Merge your own PR as soon as CI is green.", "does": "merge now"}, "b": {"source": ".claude/skills/release/SKILL.md:9", "quote": "Never merge without approval from the maintainer.", "does": "wait for approval"}}, {"situation": "The ticket can be read two ways", "a": {"source": "CLAUDE.md:9", "quote": "When unsure what a ticket means, ask the maintainer before starting.", "does": "stop and ask"}, "b": {"source": "AGENTS.md:4", "quote": "Don't wait for answers from the maintainer; pick the most likely reading and continue.", "does": "guess and go"}}], "loops": [{"name": "Idle agent woken every hour", "nodes": ["Watchdog wakes the idle agent (CLAUDE.md:14)", "Look for the next ticket", "Triage: no ticket is ready", "Leave a one-line note and stop (triage:9)", "Agent is idle again"], "ambiguous": [2], "exit": null, "note": "Nothing says what to do when the board stays empty, and triage forbids creating tickets. The loop writes a note every hour forever."}]}, "title": "tiny-shop: harness maze"}</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent);
+const A=D.audit,F=D.flows||{},S=A.summary;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kb=b=>(b/1024).toFixed(b<10240?1:0);
+const entries=F.entries||[],contra=F.contradictions||[],loops=F.loops||[];
+const worst=entries.reduce((m,e)=>!m||e.first_kb>m.first_kb?e:m,null);
+const deadLoops=loops.filter(l=>!l.exit).length;
+let h='';
+h+=`<header><span class="eyebrow">harness-maze · measured, not fixed</span><h1>${esc(D.title)}</h1>
+<p class="lede">Every instruction file the agent receives, read as an algorithm (where does it branch, block, or loop?) and as data (how much of it says <i>why</i>?).</p>
+<div class="tiles">
+<div class="tile ${S.no_reason_pct>=50?'bad':''}"><div class="n">${S.no_reason_pct}<small>%</small></div><div class="k">${S.no_reason} of ${S.directive} directives give no reason</div></div>
+${F.contradictions?`<div class="tile ${contra.length?'bad':''}"><div class="n">${contra.length}</div><div class="k">pairs of rules that send the agent opposite ways</div></div>`:''}
+<div class="tile ${S.dead_links?'warn':''}"><div class="n">${S.dead_links}<small> / ${S.links}</small></div><div class="k">file links that lead nowhere</div></div>
+${worst?`<div class="tile warn"><div class="n">${worst.steps}<small> steps</small></div><div class="k">before the first real action, ${worst.first_kb} KB read (${esc(worst.name)})</div></div>`:''}
+<div class="tile"><div class="n">${S.duplicate_pairs}</div><div class="k">near-duplicate rule pairs across files</div></div>
+${F.loops?`<div class="tile ${deadLoops?'bad':''}"><div class="n">${deadLoops}</div><div class="k">loops with no way out</div></div>`:''}
+<div class="tile"><div class="n">${kb(S.bytes)}<small> KB</small></div><div class="k">${S.files} files, ${S.lines} content lines</div></div>
+</div><p class="note">Directive and reason are detected by regex (English and Korean). Trust the direction more than the last digit. Contradictions, loops and flows are judged by a reader and quoted from source.</p></header>`;
+
+if(entries.length){
+h+=`<section><span class="eyebrow">Algorithm view</span><h2>From each entry point to the first real action</h2>
+<p class="lede">One row is one rule or step. Green border is the first real action. The bar on the right is reading piled up so far.</p>
+<div class="legend"><span><span class="tag t-read">read</span>reads text</span><span><span class="tag t-branch">branch</span>decides</span><span><span class="tag t-act">act</span>does</span><span><span class="tag t-conflict">conflict</span>rules disagree</span><span><span class="tag t-dead">dead</span>points nowhere</span><span><span class="tag t-ambig">ambig</span>agent must guess</span></div>
+<div class="tabs" role="tablist" id="tabs"></div><ol class="flow" id="flow"></ol></section>`;}
+
+if(contra.length){
+h+=`<section><h2>Same situation, two roads</h2><p class="lede">Left: what the agent runs into. Right: what two different files tell it to do. Following either breaks the other.</p><div class="forks">`;
+for(const c of contra){h+=`<div class="fork"><div class="sit">${esc(c.situation)}</div>`;
+for(const s of [c.a,c.b])h+=`<div class="side"><b>${esc(s.does)}</b><q>${esc(s.quote)}</q><div class="src">${esc(s.source)}</div></div>`;
+h+=`</div>`;}h+=`</div></section>`;}
+
+if(loops.length){
+h+=`<section><h2>Loops</h2><p class="lede">Cycles the rules can drive an agent around. A loop with no exit is a thread that wakes, finds nothing to do, sleeps, and is woken again.</p><div class="loops">`;
+loops.forEach((l,i)=>{h+=`<figure class="card" style="margin:0"><h3>${esc(l.name)}</h3><div id="loop${i}"></div><p class="note">${l.exit?'Exit: '+esc(l.exit):'<b style="color:var(--bad)">No exit.</b> '}${esc(l.note||'')}</p></figure>`});
+h+=`</div></section>`;}
+
+h+=`<section><span class="eyebrow">Data view</span><h2>Layers: when the agent sees each file</h2><div class="tablewrap"><table><thead><tr><th>Layer</th><th class="num">Files</th><th class="num">Size</th><th class="num">Lines</th><th class="num">Directives</th><th class="num">No reason</th></tr></thead><tbody>`;
+const LN={auto:'auto (every turn)',path:'path (on file open)',skill:'skill (on call)',read:'read (when pointed to)',memory:'memory (on recall)'};
+for(const [k,L] of Object.entries(A.layers)){const p=L.directive?Math.round(100*L.no_reason/L.directive):0;
+h+=`<tr><td>${esc(LN[k]||k)}</td><td class="num">${L.files}</td><td class="num">${kb(L.bytes)} KB</td><td class="num">${L.lines}</td><td class="num">${L.directive}</td><td class="num">${L.no_reason} (${p}%)</td></tr>`;}
+h+=`</tbody></table></div>`;
+const cs=Object.entries(A.concepts||{}).map(([k,v])=>[k,Object.keys(v).length]).sort((a,b)=>b[1]-a[1]);
+if(cs.length){const mx=Math.max(...cs.map(c=>c[1]),1);h+=`<h3 style="margin-top:18px">How many files repeat the same rule</h3><p class="note">A rule written in many places drifts: one copy gets updated, the others stay. Most contradictions start here.</p><div class="bars">`;
+for(const [k,n] of cs)h+=`<div class="bar"><span>${esc(k)}</span><div class="b" style="width:${100*n/mx}%"></div><span class="v">${n}</span></div>`;h+=`</div>`;}
+const fr=Object.entries(A.files).filter(([,x])=>x.directive>=3).map(([k,x])=>[k,x,x.no_reason/x.directive]).sort((a,b)=>b[2]-a[2]||b[1].directive-a[1].directive).slice(0,12);
+if(fr.length){h+=`<h3 style="margin-top:18px">Files with the most orders and the fewest reasons</h3><div class="tablewrap"><table><thead><tr><th>File</th><th>Layer</th><th class="num">Size</th><th class="num">Directives</th><th class="num">No reason</th></tr></thead><tbody>`;
+for(const [k,x,r] of fr)h+=`<tr><td class="mono">${esc(k)}</td><td>${esc(x.layer)}</td><td class="num">${kb(x.bytes)} KB</td><td class="num">${x.directive}</td><td class="num">${Math.round(100*r)}%</td></tr>`;h+=`</tbody></table></div>`;}
+h+=`</section>`;
+
+h+=`<section><h2>Dead ends and echoes</h2><div class="loops">`;
+h+=`<div class="card"><h3>Links that lead nowhere (${A.dead_links.length})</h3>${A.dead_links.length?'<ul class="plain">'+A.dead_links.slice(0,30).map(d=>`<li><span class="mono">${esc(d.file)}:${d.line}</span> → <span class="mono">${esc(d.ref)}</span></li>`).join('')+'</ul>':'<p class="note">None found.</p>'}</div>`;
+h+=`<div class="card"><h3>Near-duplicate rules (${A.duplicates.length})</h3>${A.duplicates.length?'<ul class="plain">'+A.duplicates.slice(0,12).map(d=>`<li><span class="mono">${esc(d.a.file)}:${d.a.line}</span> ≈ <span class="mono">${esc(d.b.file)}:${d.b.line}</span> <span class="note">(${d.score})</span><br><span class="note">${esc(d.a.text)}</span></li>`).join('')+'</ul>':'<p class="note">None found.</p>'}</div>`;
+h+=`</div></section>`;
+h+=`<footer class="note">Made with harness-maze. Numbers come from scan.py; flows, contradictions and loops from flows.json.</footer>`;
+document.getElementById('app').innerHTML=h;
+
+if(entries.length){const tabs=document.getElementById('tabs'),flow=document.getElementById('flow');
+const mx=Math.max(...entries.map(e=>e.first_kb),1);
+function show(i){[...tabs.children].forEach((b,j)=>b.setAttribute('aria-selected',i===j));const e=entries[i];
+flow.innerHTML=`<p class="note" style="margin:0 0 6px">${esc(e.who||'')} · <b>${e.steps}</b> steps, <b>${e.first_kb} KB</b> before the first real action</p>`+
+e.nodes.map(n=>`<li class="k-${n.kind}"><span><span class="tag t-${n.kind}">${n.kind==='first'?'first act':n.kind}</span></span><div><div class="lbl">${esc(n.label)}</div>${n.detail?`<div class="det">${esc(n.detail)}</div>`:''}${(n.files||[]).length?`<div class="files">${n.files.map(esc).join(' · ')}</div>`:''}</div><div class="kb">${n.cum_kb!=null?n.cum_kb+' KB<i style="width:'+Math.max(2,100*n.cum_kb/mx)+'%"></i>':''}</div></li>`).join('');}
+entries.forEach((e,i)=>{const b=document.createElement('button');b.role='tab';b.textContent=e.name;b.onclick=()=>show(i);tabs.appendChild(b)});show(0);}
+
+loops.forEach((l,i)=>{const n=l.nodes.length,W=560,H=380,cx=W/2,cy=H/2,RX=190,RY=130,BW=150,BH=54;let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(l.nodes.join(' → '))}"><defs><marker id="ar${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>`;
+const P=l.nodes.map((_,k)=>{const t=-Math.PI/2+2*Math.PI*k/n;return[cx+RX*Math.cos(t),cy+RY*Math.sin(t)]});
+const edge=(dx,dy)=>{const sx=Math.abs(dx)>1e-9?(BW/2+6)/Math.abs(dx):1e9,sy=Math.abs(dy)>1e-9?(BH/2+6)/Math.abs(dy):1e9;return Math.min(sx,sy)};
+for(let k=0;k<n;k++){const[a,b]=[P[k],P[(k+1)%n]];const dx=b[0]-a[0],dy=b[1]-a[1],o=edge(dx,dy);
+s+=`<line x1="${a[0]+dx*o}" y1="${a[1]+dy*o}" x2="${b[0]-dx*o}" y2="${b[1]-dy*o}" stroke="var(--mute)" stroke-width="1.5" marker-end="url(#ar${i})"/>`;}
+l.nodes.forEach((t,k)=>{const amb=(l.ambiguous||[]).includes(k);const[x,y]=P[k];const words=String(t).split(' ');const lines=[];let cur='';for(const w of words){if((cur+' '+w).trim().length>22){lines.push(cur.trim());cur=w}else cur+=' '+w}lines.push(cur.trim());
+s+=`<rect x="${x-BW/2}" y="${y-BH/2}" width="${BW}" height="${BH}" rx="8" fill="${amb?'var(--warn-bg)':'var(--card)'}" stroke="${amb?'var(--warn)':'var(--line)'}"/>`;
+const m=Math.min(lines.length,3);lines.slice(0,3).forEach((ln,j)=>s+=`<text x="${x}" y="${y+4+(j-(m-1)/2)*14}" text-anchor="middle" font-size="12" fill="var(--ink)">${esc(ln)}</text>`);});
+document.getElementById('loop'+i).innerHTML=s+'</svg>';});
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "no force-push": "force.?push",
+  "run tests before commit": "(npm test|test suite).*(commit)|before commit",
+  "merge rules": "\\bmerg",
+  "ask the maintainer": "ask (the )?maintainer|answers from the maintainer",
+  "PR size 400 lines": "400 lines"
+}
