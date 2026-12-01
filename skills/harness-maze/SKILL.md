@@ -24,9 +24,13 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/harness-maze/scripts/scan.py <repo-root> -o
 - `scan.py` finds the usual files on its own (see `DEFAULT_SOURCES` in the script). README, CONTRIBUTING.md, `.github/` docs and memory files are not picked up unless you include them. Add anything else the harness points to with `--include GLOB:LAYER`, where LAYER is `auto`, `path`, `skill`, `read` or `memory`. A doc the agent is told to read is part of the harness.
 - Several repos that one agent sees together: pass every root. Labels get a repo prefix.
 - If you know the rules that show up everywhere (say, "no force-push"), write `concepts.json` as `{"rule name": "regex"}` and pass `--concepts concepts.json` to count where each one is repeated.
+- Links are followed: a markdown link or backticked path in a scanned file pulls that file in as `read`, up to `--follow-depth` links deep (default 3, `0` turns it off). Each followed file records who linked it; what was not followed is listed under `meta.unfollowed`.
+- Symlinked folders are read and listed under `meta.symlinks`. Pass `--no-follow-symlinks` to list them without reading.
+- Text the agent gets from outside the repo (a platform system prompt, a pasted policy) can join the audit with `--external NAME=FILE`. Its units are labelled `ext:NAME` and can be quoted as `ext:NAME:LINE`.
+- Rules that name a script or command are traced to it. The `tools` section lists each one with its problems: the file is missing, a flag the rule uses does not appear in the script, a data file the script reads is missing or has not changed in `--stale-days` days (dates from git by default; `--dates mtime` or `off`). Two tools that do the same job are listed as forks.
 - If `${CLAUDE_PLUGIN_ROOT}` is empty (the skill was copied, not installed as a plugin), use the path of this skill's folder instead.
 
-Read the one-line summary it prints. Keep `audit.json`: `records` holds every rule unit (one list item, paragraph or table row) with its `file`, `line` and text, which you will quote from.
+Read the one-line summary it prints. Keep `audit.json`: `meta` records the tool version, the options and a fingerprint of the harness text, so a later audit can be compared with this one; `records` holds every rule unit (one list item, paragraph or table row) with its `file`, `line` and text, which you will quote from.
 
 The directive / reason counts at this point are a guess from word lists (English and Korean). If the summary says some units are in a language with no word list, those are not counted at all yet. Either way, do step 2.
 
@@ -48,6 +52,8 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/harness-maze/scripts/label.py apply audit.j
 ```
 
 Up to 150 units you judge all of them and the counts are exact. Above that `label.py` samples, and prints an estimate with a 95% interval and how often the word list agreed with you. Report that interval, not a single number. Pass `--all` to `sample` if the owner wants every unit judged.
+
+The sample is ordered by a hash of each unit's text, so the same harness gives the same sample. On a re-audit pass `--reuse old-labels.json` to `sample`: units whose text has not changed keep their answers, even if they moved, and only new text is left to judge. To check how far two readers agree, have both judge the same sample and run `label.py agree first.json second.json` (agreement and Cohen's kappa for the order/no-order call and for the full label, plus every unit they disagree on; below 0.6 the readers do not share a definition yet).
 
 ### 3. Find the entry points
 
@@ -71,7 +77,7 @@ Every entry ends at one `first` node. Name the files on each `read` node with th
 
 ### 5. Find contradictions and loops
 
-- **Contradiction**: one situation, two quotes, two different actions. Quote the lines verbatim with `file:line`, copying from `audit.json` `records`; `render.py` rejects a quote that is not at the line you cite. If you need to stretch a reading to make them clash, it is not a contradiction; mark it `ambig` in the flow instead.
+- **Contradiction**: one situation, two quotes, two different actions. Quote the lines verbatim with `file:line`, copying from `audit.json` `records`; `render.py` rejects a quote that is not at the line you cite. If one side comes from text that was not scanned and cannot be (a prompt you can only paraphrase from memory, a file you may not share), mark that side `"unverified": "why"`; only that side goes unchecked and the page says so. Text you can share goes in with `--external` instead. If you need to stretch a reading to make them clash, it is not a contradiction; mark it `ambig` in the flow instead.
 - **Loop**: a cycle the rules can drive (wake → check → nothing to do → stop → wake). Say what would end it. If nothing does, `exit` is `null`.
 - Near-duplicate pairs in `audit.json` are the best place to look: copies drift apart, and drift becomes contradiction.
 
@@ -87,14 +93,24 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/harness-maze/scripts/render.py audit.json f
 
 ### 7. Report
 
-Lead with four numbers: % of directives with no reason, contradictions, steps and KB before the first action (worst entry), loops with no exit. Then the two or three findings that explain most of the maze, each with its quotes. Attach `maze.html`.
+Lead with four numbers: % of directives with no reason, contradictions, steps and KB before the first action (worst entry), loops with no exit. Add the tools with a problem and the tool forks if there are any. Then the two or three findings that explain most of the maze, each with its quotes. Attach `maze.html`.
 
 Say plainly how each number was made. Directive / reason: judged by you on every unit, or on a sample with the interval `label.py` printed, or (if step 2 was skipped) a word-list guess. Contradictions and flows are your reading; the quotes let the owner check it.
+
+On a re-audit, compare with the last one before reporting a change:
+
+```bash
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/harness-maze/scripts/compare.py old-audit.json audit.json
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/harness-maze/scripts/compare.py --git <repo> <old-ref> WORKTREE -- <scan args>
+```
+
+The first form says whether the change came from the harness, from the tool (version, options, counting method) or from both. When it says both, use the second form: it rescans the old ref with the current tool, so every difference it shows is the harness.
 
 If the owner asks what to do next, [references/reading-the-map.md](references/reading-the-map.md) lists what each finding usually means. Propose; don't apply.
 
 ## Limits
 
-- The word-list guess misses directives phrased as plain description and finds only about two in three reasons (measured: `eval/RESULTS.md` in the repo). It covers English and Korean only. Step 2 is what makes the number hold in other languages.
+- The word-list guess misses directives phrased as plain description and finds only about two in three reasons (measured: `eval/RESULTS.md` in the repo). It covers English and Korean only; a unit in another language is set aside per unit, not per file. Step 2 is what makes the number hold in other languages.
+- Tool tracing reads the rule text and the script source only. It does not run anything, finds only data paths written as quoted strings in the script, and cannot tell a flag that is built at runtime from one that is gone.
 - KB read is a lower bound: it counts files once and ignores tool output and conversation.
 - The algorithm view is only as good as the trace. Two people tracing the same entry should get close results; if they don't, the harness itself is ambiguous there, and that is a finding.

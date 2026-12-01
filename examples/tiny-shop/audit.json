@@ -1,24 +1,61 @@
 {
+ "meta": {
+  "tool": "harness-maze",
+  "tool_version": "0.3.0",
+  "options": {
+   "includes": [
+    "docs/*.md:read"
+   ],
+   "externals": [
+    "platform"
+   ],
+   "follow_depth": 3,
+   "follow_symlinks": true,
+   "dup_threshold": 0.45,
+   "concepts": "da3be72f443a",
+   "lexicon": "b8e42741823f",
+   "dates": "off",
+   "stale_days": 30
+  },
+  "harness": "301bbaffcc0b33b5",
+  "file_hashes": {
+   "CLAUDE.md": "02124b8661c3e007706d7b67d48aa88e439b266c",
+   "AGENTS.md": "35b330e18db152d4d16b667dc7f799e91c116dce",
+   ".claude/rules/api.md": "25685cd38fc2b0f4132587c8691eb09c793b429c",
+   ".claude/skills/release/SKILL.md": "399170f3c921e6287eb618230ddb8034d4b1e0ca",
+   ".claude/skills/review/SKILL.md": "7ed87c7804458672a15953b67748f1fa9bb36c5e",
+   ".claude/skills/triage/SKILL.md": "5fa0b7324d0ffeb4d6336b3ea43e55eeb463715e",
+   "docs/ARCHITECTURE.md": "a62dfbe0b33366dcbdbe5d6505ac750d4ea053a2",
+   "docs/ONBOARDING.md": "8563c2d30507b4d430149cc29e8d1dd56e905d7f",
+   "docs/runbooks/sync.md": "98d45b63b25790f998b7b995096d26d420c6d6ad",
+   "ext:platform": "fe0a790a4699d3b4d2fa3a5a3bbbfeb112ed57fa"
+  },
+  "symlinks": [],
+  "unfollowed": []
+ },
  "summary": {
-  "files": 8,
-  "bytes": 3212,
-  "chars": 3212,
-  "lines": 49,
-  "directive": 44,
-  "no_reason": 38,
-  "no_reason_pct": 86,
+  "files": 10,
+  "bytes": 3647,
+  "chars": 3647,
+  "lines": 54,
+  "directive": 48,
+  "no_reason": 41,
+  "no_reason_pct": 85,
   "links": 12,
   "dead_links": 4,
   "duplicate_pairs": 2,
   "duplicate_clusters": 2,
   "languages": {
-   "en": 49
+   "en": 54
   },
   "unjudged": 0,
   "unjudged_pct": 0,
+  "tools": 6,
+  "tool_problems": 5,
+  "tool_forks": 1,
   "method": "reader",
   "lexicon_check": {
-   "judged": 49,
+   "judged": 54,
    "agreement_pct": 94,
    "directive_precision": 0.98,
    "directive_recall": 0.98
@@ -26,11 +63,11 @@
  },
  "layers": {
   "auto": {
-   "files": 2,
-   "bytes": 1132,
-   "lines": 18,
-   "directive": 15,
-   "no_reason": 13,
+   "files": 3,
+   "bytes": 1202,
+   "lines": 19,
+   "directive": 16,
+   "no_reason": 14,
    "unjudged": 0
   },
   "path": {
@@ -50,11 +87,11 @@
    "unjudged": 0
   },
   "read": {
-   "files": 2,
-   "bytes": 753,
-   "lines": 8,
-   "directive": 6,
-   "no_reason": 4,
+   "files": 3,
+   "bytes": 1118,
+   "lines": 12,
+   "directive": 9,
+   "no_reason": 6,
    "unjudged": 0
   }
  },
@@ -127,25 +164,49 @@
   },
   "docs/ARCHITECTURE.md": {
    "layer": "read",
-   "bytes": 195,
-   "chars": 195,
-   "lines": 1,
+   "bytes": 275,
+   "chars": 275,
+   "lines": 2,
    "directive": 0,
    "no_reason": 0,
    "unjudged": 0,
-   "links": 1,
+   "links": 2,
    "dead_links": 0
   },
   "docs/ONBOARDING.md": {
    "layer": "read",
-   "bytes": 558,
-   "chars": 558,
-   "lines": 7,
-   "directive": 6,
-   "no_reason": 4,
+   "bytes": 622,
+   "chars": 622,
+   "lines": 8,
+   "directive": 7,
+   "no_reason": 5,
    "unjudged": 0,
-   "links": 2,
+   "links": 1,
    "dead_links": 0
+  },
+  "docs/runbooks/sync.md": {
+   "layer": "read",
+   "bytes": 221,
+   "chars": 221,
+   "lines": 2,
+   "directive": 2,
+   "no_reason": 1,
+   "unjudged": 0,
+   "links": 0,
+   "dead_links": 0,
+   "linked_by": "docs/ARCHITECTURE.md"
+  },
+  "ext:platform": {
+   "layer": "auto",
+   "bytes": 70,
+   "chars": 70,
+   "lines": 1,
+   "directive": 1,
+   "no_reason": 1,
+   "unjudged": 0,
+   "links": 0,
+   "dead_links": 0,
+   "origin": "external"
   }
  },
  "dead_links": [
@@ -229,6 +290,9 @@
    ],
    ".claude/skills/release/SKILL.md": [
     9
+   ],
+   "ext:platform": [
+    1
    ]
   },
   "ask the maintainer": {
@@ -249,8 +313,170 @@
    ".claude/skills/review/SKILL.md": [
     9
    ]
+  },
+  "look up stock": {
+   "docs/ONBOARDING.md": [
+    10
+   ],
+   "docs/runbooks/sync.md": [
+    3
+   ]
   }
  },
+ "tools": [
+  {
+   "key": "npm run test",
+   "kind": "pkg",
+   "name": "test",
+   "exists": false,
+   "defined_in": "package.json",
+   "command": null,
+   "refs": [
+    {
+     "file": "CLAUDE.md",
+     "line": 6
+    },
+    {
+     "file": "docs/ONBOARDING.md",
+     "line": 7
+    }
+   ],
+   "flags_used": [],
+   "flags_missing": [],
+   "data": [],
+   "problems": [
+    "missing"
+   ]
+  },
+  {
+   "key": "npm run test:api",
+   "kind": "pkg",
+   "name": "test:api",
+   "exists": false,
+   "defined_in": "package.json",
+   "command": null,
+   "refs": [
+    {
+     "file": ".claude/rules/api.md",
+     "line": 7
+    }
+   ],
+   "flags_used": [],
+   "flags_missing": [],
+   "data": [],
+   "problems": [
+    "missing"
+   ]
+  },
+  {
+   "key": "scripts/dev-db.sh",
+   "kind": "script",
+   "name": "scripts/dev-db.sh",
+   "path": "scripts/dev-db.sh",
+   "exists": true,
+   "refs": [
+    {
+     "file": "docs/ONBOARDING.md",
+     "line": 6
+    }
+   ],
+   "flags_used": [
+    "--reset"
+   ],
+   "flags_missing": [
+    "--reset"
+   ],
+   "data": [],
+   "changed": null,
+   "age_days": null,
+   "problems": [
+    "flag not in source: --reset"
+   ]
+  },
+  {
+   "key": "scripts/old-deploy.sh",
+   "kind": "script",
+   "name": "scripts/old-deploy.sh",
+   "path": null,
+   "exists": false,
+   "refs": [
+    {
+     "file": "AGENTS.md",
+     "line": 8
+    }
+   ],
+   "flags_used": [],
+   "flags_missing": [],
+   "data": [],
+   "problems": [
+    "missing"
+   ]
+  },
+  {
+   "key": "scripts/stock_lookup.py",
+   "kind": "script",
+   "name": "scripts/stock_lookup.py",
+   "path": "scripts/stock_lookup.py",
+   "exists": true,
+   "refs": [
+    {
+     "file": "docs/ONBOARDING.md",
+     "line": 10
+    }
+   ],
+   "flags_used": [],
+   "flags_missing": [],
+   "data": [],
+   "changed": null,
+   "age_days": null,
+   "problems": []
+  },
+  {
+   "key": "tools/stock.mjs",
+   "kind": "script",
+   "name": "tools/stock.mjs",
+   "path": "tools/stock.mjs",
+   "exists": true,
+   "refs": [
+    {
+     "file": "docs/runbooks/sync.md",
+     "line": 3
+    }
+   ],
+   "flags_used": [
+    "--sku"
+   ],
+   "flags_missing": [],
+   "data": [
+    {
+     "path": "data/suppliers.json",
+     "exists": false,
+     "changed": null,
+     "age_days": null,
+     "stale": false
+    }
+   ],
+   "changed": null,
+   "age_days": null,
+   "problems": [
+    "data missing: data/suppliers.json"
+   ]
+  }
+ ],
+ "tool_forks": [
+  {
+   "why": "concept",
+   "name": "look up stock",
+   "tools": {
+    "scripts/stock_lookup.py": [
+     "docs/ONBOARDING.md:10"
+    ],
+    "tools/stock.mjs": [
+     "docs/runbooks/sync.md:3"
+    ]
+   }
+  }
+ ],
  "records": [
   {
    "id": "68f96937c0",
@@ -278,7 +504,10 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "tools": [
+    "npm run test"
+   ]
   },
   {
    "id": "6a8e4ff3eb",
@@ -525,6 +754,9 @@
      "ref": "scripts/old-deploy.sh",
      "ok": false
     }
+   ],
+   "tools": [
+    "scripts/old-deploy.sh"
    ]
   },
   {
@@ -586,7 +818,10 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "tools": [
+    "npm run test:api"
+   ]
   },
   {
    "id": "c4a9fca076",
@@ -889,6 +1124,25 @@
    ]
   },
   {
+   "id": "a25c30f01b",
+   "file": "docs/ARCHITECTURE.md",
+   "layer": "read",
+   "line": 6,
+   "end": 6,
+   "section": "Architecture",
+   "text": "How to run and repair the sync job is in the [sync runbook](runbooks/sync.md).",
+   "lang": "en",
+   "directive": false,
+   "reason": false,
+   "by": "reader",
+   "links": [
+    {
+     "ref": "runbooks/sync.md",
+     "ok": true
+    }
+   ]
+  },
+  {
    "id": "98e0a3adf2",
    "file": "docs/ONBOARDING.md",
    "layer": "read",
@@ -922,22 +1176,20 @@
    ]
   },
   {
-   "id": "63efb93e61",
+   "id": "96ab33e536",
    "file": "docs/ONBOARDING.md",
    "layer": "read",
    "line": 6,
    "end": 6,
    "section": "Onboarding",
-   "text": "Set up the dev database with `scripts/dev-db.sh`.",
+   "text": "Set up the dev database with `scripts/dev-db.sh --reset`.",
    "lang": "en",
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": [
-    {
-     "ref": "scripts/dev-db.sh",
-     "ok": true
-    }
+   "links": [],
+   "tools": [
+    "scripts/dev-db.sh"
    ]
   },
   {
@@ -952,7 +1204,10 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "tools": [
+    "npm run test"
+   ]
   },
   {
    "id": "3f545bc173",
@@ -983,16 +1238,78 @@
    "links": []
   },
   {
-   "id": "f64d04a240",
+   "id": "719f25a856",
    "file": "docs/ONBOARDING.md",
    "layer": "read",
-   "line": 11,
-   "end": 13,
+   "line": 10,
+   "end": 10,
+   "section": "Onboarding",
+   "text": "Look up stock with `python3 scripts/stock_lookup.py`.",
+   "lang": "en",
+   "directive": true,
+   "reason": false,
+   "by": "reader",
+   "links": [],
+   "tools": [
+    "scripts/stock_lookup.py"
+   ]
+  },
+  {
+   "id": "8eee7dfb45",
+   "file": "docs/ONBOARDING.md",
+   "layer": "read",
+   "line": 12,
+   "end": 14,
    "section": "Onboarding",
    "text": "The storefront is a Next.js app. The API is an Express server. Stock sync runs nightly at 02:00 and writes to the same database. Most incidents so far came from the sync job overwriting manual stock edits, so treat `jobs/` with care.",
    "lang": "en",
    "directive": true,
    "reason": true,
+   "by": "reader",
+   "links": []
+  },
+  {
+   "id": "ddec14be3b",
+   "file": "docs/runbooks/sync.md",
+   "layer": "read",
+   "line": 3,
+   "end": 3,
+   "section": "Stock sync runbook",
+   "text": "Before you change the sync job, look up current stock with `node tools/stock.mjs --sku <id>`, because the job overwrites manual edits.",
+   "lang": "en",
+   "directive": true,
+   "reason": true,
+   "by": "reader",
+   "links": [],
+   "tools": [
+    "tools/stock.mjs"
+   ]
+  },
+  {
+   "id": "301e192367",
+   "file": "docs/runbooks/sync.md",
+   "layer": "read",
+   "line": 4,
+   "end": 4,
+   "section": "Stock sync runbook",
+   "text": "If the supplier feed is down, stop and tell the maintainer.",
+   "lang": "en",
+   "directive": true,
+   "reason": false,
+   "by": "reader",
+   "links": []
+  },
+  {
+   "id": "3a4d7c52a6",
+   "file": "ext:platform",
+   "layer": "auto",
+   "line": 1,
+   "end": 1,
+   "section": "",
+   "text": "Never merge a pull request yourself. A person merges it after review.",
+   "lang": "en",
+   "directive": true,
+   "reason": false,
    "by": "reader",
    "links": []
   }

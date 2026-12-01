@@ -4,12 +4,12 @@
 
 Agents run on instruction files: `CLAUDE.md`, `AGENTS.md`, `.claude/rules`, skills, Cursor rules. They grow one incident at a time, and after a few months nobody can say what the agent actually does when a task starts. harness-maze reads those files two ways and draws one page:
 
-- **as data**: how many rules give an order, how many say *why*, which links lead nowhere, which rules are copied across files;
+- **as data**: how many rules give an order, how many say *why*, which links lead nowhere, which rules are copied across files, which tools the rules call and whether those tools still exist;
 - **as an algorithm**: from each way work can start, what the agent reads, where two rules send it opposite ways, how much it reads before doing anything real, and which loops never end.
 
 ![harness-maze map of a small example harness](docs/demo.png)
 
-*The example harness in [`examples/tiny-shop`](examples/tiny-shop): 8 files, 3 KB. 86% of its orders give no reason, two pairs of rules contradict each other, 4 of 12 links are dead, and an hourly watchdog drives an agent around a loop with no exit. Open [`maze.html`](examples/tiny-shop/maze.html) to click through it.*
+*The example harness in [`examples/tiny-shop`](examples/tiny-shop): 10 files, 4 KB. 85% of its orders give no reason, three pairs of rules contradict each other (one of them against the platform's own prompt, which lives outside the repo), 4 of 12 links are dead, 5 of the 6 tools the rules call are missing or broken, two different scripts do the same job, and an hourly watchdog drives an agent around a loop with no exit. Open [`maze.html`](examples/tiny-shop/maze.html) to click through it.*
 
 ## Install
 
@@ -36,7 +36,8 @@ That gives you the data view with a word-list guess for "is this an order, does 
 ```bash
 cd harness-maze/examples/tiny-shop
 S=../../skills/harness-maze/scripts
-python3 $S/scan.py harness --include 'docs/*.md:read' --concepts concepts.json -o audit.json
+python3 $S/scan.py harness --include 'docs/*.md:read' --concepts concepts.json \
+  --external platform=platform.md --dates off -o audit.json
 python3 $S/label.py apply audit.json labels.json
 python3 $S/render.py audit.json flows.json -o maze.html
 ```
@@ -51,6 +52,8 @@ python3 $S/render.py audit.json flows.json -o maze.html
 | **Dead links** | Each one is a search the agent pays for, or a rule it silently loses. |
 | **Loops with no exit** | Wake → nothing to do → note → stop → wake. Burns runs forever. |
 | **Repetition** | A rule copied into five files gets edited in one. That is where the next contradiction comes from. |
+| **Tools with a problem** | A rule that says "run `scripts/x.sh --fast`" is a call. If the script is gone, the flag is not in its source, or the data file it reads is missing or has not changed in a month, the agent follows the rule into a wall. |
+| **Two tools for one job** | Two docs that each point at a different script for the same task. The agent uses whichever doc it read first, and the two scripts drift apart. |
 
 ## How it works
 
@@ -61,10 +64,11 @@ scan.py   ──►  audit.json  ──►  label.py  ─┐
 you/agent ──────────────────►  flows.json  ─┘
 ```
 
-1. **`scan.py`** does everything that needs no understanding of the words, so it works in any language. It finds instruction files by *layer*, meaning when the agent sees them: `auto` (every turn, including `@imports` and rules with no path filter), `path` (when a matching file opens), `skill` (when invoked), `read` (only when something points there), `memory`. It splits each file into *rule units* (one list item, paragraph or table row, with hard-wrapped lines joined), checks every file link, and finds near-duplicate rules across files. It also makes a first guess at directive / reason from the word lists in [`lexicon.json`](skills/harness-maze/scripts/lexicon.json) (English and Korean). Units in any other language are reported as *unjudged*, never silently counted as "no directives".
-2. **`label.py`** replaces that guess with a reader's judgement. It hands rule units to you or your agent with the guess hidden. Up to 150 units, all are judged and the numbers are exact. Beyond that it draws a stratified random sample, and the headline becomes an estimate with a 95% interval, plus how often the word list agreed with the reader on your harness.
+1. **`scan.py`** does everything that needs no understanding of the words, so it works in any language. It finds instruction files by *layer*, meaning when the agent sees them: `auto` (every turn, including `@imports` and rules with no path filter), `path` (when a matching file opens), `skill` (when invoked), `read` (only when something points there), `memory`. It follows Markdown links from those files to the docs they send the agent to (`--follow-depth`, default 3), and reads symlinked folders such as a shared memory folder, listing each one on the page so nothing is dropped silently. It splits each file into *rule units* (one list item, paragraph or table row, with hard-wrapped lines joined), checks every file link, and finds near-duplicate rules across files. It traces the commands rules quote to the script or package script they run, and checks flags and data files. Instructions that live outside the repo, like a platform prompt, can be saved to a file and added with `--external NAME=FILE`. It also makes a first guess at directive / reason from the word lists in [`lexicon.json`](skills/harness-maze/scripts/lexicon.json) (English and Korean). Units in any other language are reported as *unjudged*, never silently counted as "no directives". Every audit records the tool version, the options and a fingerprint of the harness text.
+2. **`label.py`** replaces that guess with a reader's judgement. It hands rule units to you or your agent with the guess hidden. Up to 150 units, all are judged and the numbers are exact. Beyond that it draws a stratified random sample, and the headline becomes an estimate with a 95% interval, plus how often the word list agreed with the reader on your harness. The sample is the same every time for the same text, `--reuse old_labels.json` carries earlier answers over after a rescan, and `label.py agree a.json b.json` measures how far two readers agree (Cohen's kappa) before you trust either.
 3. **`flows.json`** is the part a script can't do. For each entry point you trace the steps to the first real action, tagging each as `read`, `branch`, `act`, `conflict`, `dead`, `ambig` or `first`, and you quote contradictions and loops verbatim. The skill walks your agent through this. Format: [`flows-format.md`](skills/harness-maze/references/flows-format.md).
-4. **`render.py`** checks the flows against the audit and writes one self-contained HTML page, light and dark. A node naming a file the scan never saw is an error. So is a contradiction whose quote is not found at the `file:line` it cites, which keeps a traced contradiction from being an invented one.
+4. **`render.py`** checks the flows against the audit and writes one self-contained HTML page, light and dark. A node naming a file the scan never saw is an error. So is a contradiction whose quote is not found at the `file:line` it cites, which keeps a traced contradiction from being an invented one. A side whose source cannot be scanned carries `"unverified": "why"`; only that side goes unchecked, and the page says so.
+5. **`compare.py`** tells you what moved between two audits and why. If only the harness fingerprint changed, every difference is the harness; if only the tool version or options changed, it is the tool; if both, `compare.py --git REPO OLD_REF NEW_REF` rescans both commits with the current tool so the diff is the harness alone.
 
 The skill measures and does not fix. A map the owner trusts comes first; what to cut is a separate decision. [`reading-the-map.md`](skills/harness-maze/references/reading-the-map.md) lists what each finding usually means.
 
@@ -108,9 +112,10 @@ None of these were visible from inside any single file. Every one was obvious on
 
 ## Limits
 
-- Without `label.py`, directive/reason is a word-list guess, English and Korean only. Trust the direction, not the last digit. With it, the number is as good as the reader, and one reader's judgement is still one reader's.
+- Without `label.py`, directive/reason is a word-list guess, English and Korean only. Long Latin-script units are sorted into English or not one by one, so a Spanish file with one English rule counts that rule. Trust the direction, not the last digit. With it, the number is as good as the reader, and one reader's judgement is still one reader's.
 - The evaluation above has one labeller and English public files only. The Korean list was tuned on a private harness and is not in the public gold set. The behaviour experiment is small and uses stated decisions; loops and reading cost were not tested.
 - KB read is a lower bound: files counted once, tool output and conversation ignored.
+- Tool tracing reads commands in backticks and code blocks. A bare path in prose counts as a tool only if it looks like one (a script extension, a flag, or a `scripts/` or `tools/` folder). Data files are found when the script names them as quoted paths; one built at run time is not seen. "Two tools for one job" needs a concept list (`--concepts`) or two scripts with the same name.
 - The algorithm view is a human (or agent) reading, made checkable by quoting sources. If two readers trace the same entry differently, that ambiguity is itself a finding.
 
 ## Layout
@@ -119,11 +124,12 @@ None of these were visible from inside any single file. Every one was obvious on
 .claude-plugin/          plugin + marketplace manifests
 skills/harness-maze/
   SKILL.md               the procedure your agent follows
-  scripts/               scan.py, label.py, render.py, lexicon.json, template.html (stdlib only)
+  scripts/               scan.py, label.py, render.py, compare.py, lexicon.json, template.html (stdlib only)
   references/            flows.json format, how to read the map
 examples/tiny-shop/      a small fictional harness with planted problems
 eval/                    public gold labels and the script that re-measures accuracy
 tests/                   python3 -m unittest discover tests
+CHANGELOG.md             what changed in each version
 ```
 
 ## Credits

@@ -5,9 +5,15 @@ scan.py guesses with word lists. That guess depends on the language and misses r
 as plain description. This script hands rule units to a reader (you, or your agent) with the
 guess hidden, then folds the reader's answers back into audit.json.
 
-  python3 label.py sample audit.json -o labels.json [-n 150] [--all] [--seed 1]
+  python3 label.py sample audit.json -o labels.json [-n 150] [--all] [--seed 1] [--reuse old_labels.json]
   # the reader fills "d" and "r" for every unit in labels.json
   python3 label.py apply audit.json labels.json
+  python3 label.py agree labels_reader1.json labels_reader2.json
+
+--reuse carries answers over from an earlier labels file by text, so after a rescan only new or
+reworded units need a reader. The sample is chosen by a hash of each unit's text, so a small edit
+to the harness changes the sample only where the text changed. agree compares two readers on the
+same units: if they disagree often, the directive count is a matter of taste, not of the harness.
 
 Small harness (at most -n units): every unit is judged, the numbers are exact for that reader.
 Large harness: a random sample is judged, stratified by the word-list guess. The headline
@@ -16,7 +22,7 @@ agreed with the reader on this harness. Works the same in any language.
 
 Standard library only.
 """
-import argparse, json, os, random, sys
+import argparse, hashlib, json, os, random, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scan import summarize  # noqa: E402
@@ -34,6 +40,11 @@ def load(path):
 
 
 
+def order(seed, r):
+    """A stable pseudo-random rank: the same text keeps its rank when other lines change."""
+    return hashlib.sha1(f"{seed}:{r['file']}:{r['text']}".encode('utf-8')).hexdigest()
+
+
 def stratum(r):
     if r['directive'] is None:
         return 'unjudged'
@@ -43,7 +54,6 @@ def stratum(r):
 def cmd_sample(a):
     audit = load(a.audit)
     recs = [r for r in audit['records'] if r.get('by') != 'reader']
-    rng = random.Random(a.seed)
     if a.all or len(recs) <= a.n:
         pick = list(recs)
     else:
@@ -53,14 +63,31 @@ def cmd_sample(a):
         # proportional, but never fewer than 20 from a stratum (or all of it): the small strata are
         # where the word list is most often wrong, and they decide the width of the interval
         want = {k: min(len(g), max(20, round(a.n * len(g) / len(recs)))) for k, g in groups.items()}
-        pick = [r for k, g in sorted(groups.items()) for r in rng.sample(g, want[k])]
-    rng.shuffle(pick)
-    out = dict(how=HOW, units=[dict(id=r['id'], file=r['file'], line=r['line'], section=r.get('section', ''),
-                                    text=r['text'], d=None, r=None) for r in pick])
+        pick = [r for k, g in sorted(groups.items()) for r in sorted(g, key=lambda r: order(a.seed, r))[:want[k]]]
+    pick.sort(key=lambda r: order(a.seed, r))
+    units = [dict(id=r['id'], file=r['file'], line=r['line'], section=r.get('section', ''),
+                  text=r['text'], d=None, r=None) for r in pick]
+    reused = 0
+    if a.reuse:
+        old = load(a.reuse).get('units', [])
+        by_ft, by_t = {}, {}
+        for u in old:
+            if isinstance(u.get('d'), bool):
+                by_ft[(u['file'], u['text'])] = u
+                by_t.setdefault(u['text'], []).append(u)
+        for u in units:
+            hit = by_ft.get((u['file'], u['text']))
+            if hit is None and len({(x['d'], x.get('r')) for x in by_t.get(u['text'], [])}) == 1:
+                hit = by_t[u['text']][0]     # moved to another file, and every earlier answer agrees
+            if hit is not None:
+                u['d'], u['r'] = hit['d'], hit.get('r') if hit['d'] else False
+                reused += 1
+    out = dict(how=HOW, units=units)
     with open(a.out, 'w', encoding='utf-8') as fh:
         json.dump(out, fh, ensure_ascii=False, indent=1)
     print(f"{len(pick)} of {len(recs)} units to judge -> {a.out}"
-          + ('' if len(pick) < len(recs) else ' (all of them: the result will be exact)'))
+          + ('' if len(pick) < len(recs) else ' (all of them: the result will be exact)')
+          + (f"; {reused} answered from {a.reuse}, {len(pick) - reused} left for the reader" if a.reuse else ''))
 
 
 def rates(sample):
@@ -162,6 +189,50 @@ def cmd_apply(a):
               f"directive precision {c['directive_precision']}, recall {c['directive_recall']}")
 
 
+def kappa(pairs):
+    """Cohen's kappa for two readers' labels on the same units."""
+    n = len(pairs)
+    if not n:
+        return None
+    po = sum(x == y for x, y in pairs) / n
+    cats = {c for p in pairs for c in p}
+    pe = sum((sum(x == c for x, _ in pairs) / n) * (sum(y == c for _, y in pairs) / n) for c in cats)
+    return round((po - pe) / (1 - pe), 2) if pe < 1 else 1.0
+
+
+def cmd_agree(a):
+    one, two = load(a.first)['units'], load(a.second)['units']
+    cls = lambda u: 'not an order' if not u['d'] else 'order, reason' if u.get('r') else 'order, no reason'
+    by_id = {u['id']: u for u in two if isinstance(u.get('d'), bool)}
+    by_text = {(u['file'], u['text']): u for u in two if isinstance(u.get('d'), bool)}
+    pairs, diff = [], []
+    for u in one:
+        if not isinstance(u.get('d'), bool):
+            continue
+        v = by_id.get(u['id']) or by_text.get((u['file'], u['text']))
+        if v is None:
+            continue
+        pairs.append((u, v))
+        if cls(u) != cls(v):
+            diff.append(f"{u['file']}:{u['line']}  {cls(u)} / {cls(v)}  {u['text'][:90]}")
+    if not pairs:
+        sys.exit('the two files share no judged units')
+    d = [(u['d'], v['d']) for u, v in pairs]
+    c = [(cls(u), cls(v)) for u, v in pairs]
+    res = dict(units=len(pairs), directive_agreement_pct=round(100 * sum(x == y for x, y in d) / len(d)),
+               directive_kappa=kappa(d), label_agreement_pct=round(100 * sum(x == y for x, y in c) / len(c)),
+               label_kappa=kappa(c), disagreements=diff)
+    if a.json:
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+        return
+    print(f"{res['units']} units judged by both: order or not agrees {res['directive_agreement_pct']}% "
+          f"(kappa {res['directive_kappa']}), full label agrees {res['label_agreement_pct']}% (kappa {res['label_kappa']})")
+    print('kappa below 0.6 means the readers do not share a definition yet: settle it before trusting the count.'
+          if (res['label_kappa'] or 0) < 0.6 else 'the readers share a definition well enough to trust one of them.')
+    for line in diff[:40]:
+        print('  ' + line)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -171,6 +242,7 @@ def main():
     s.add_argument('-n', type=int, default=150, help='judge everything up to this many units, sample beyond it')
     s.add_argument('--all', action='store_true', help='judge every unit however many there are')
     s.add_argument('--seed', type=int, default=1)
+    s.add_argument('--reuse', metavar='OLD_LABELS', help='fill in answers from an earlier labels file by text')
     s.set_defaults(fn=cmd_sample)
     p = sub.add_parser('apply', help='fold judged units back into audit.json')
     p.add_argument('audit')
@@ -178,6 +250,11 @@ def main():
     p.add_argument('-o', '--out', help='write here instead of updating audit.json in place')
     p.add_argument('--seed', type=int, default=1)
     p.set_defaults(fn=cmd_apply)
+    g = sub.add_parser('agree', help='how far two readers agree on the same units')
+    g.add_argument('first')
+    g.add_argument('second')
+    g.add_argument('--json', action='store_true')
+    g.set_defaults(fn=cmd_agree)
     a = ap.parse_args()
     a.fn(a)
 

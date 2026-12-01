@@ -2,31 +2,13 @@
  "how": "For each unit set d and r. d: true if the unit tells the agent what to do, what not to do, or how something must be done here, in whatever grammatical form (order, ban, norm stated as fact, permission, 'when X, do Y'). false for description, reference, examples, headings, command catalogues. r: true only if d is true and the unit itself gives a why: a cause, a purpose, or what goes wrong otherwise. A pointer to another file or a decision id is not a why. Judge the meaning, not the wording. 'section' is the heading the unit sits under; use it as context.",
  "units": [
   {
-   "id": "6a8e4ff3eb",
-   "file": "CLAUDE.md",
-   "line": 7,
-   "section": "tiny-shop > Rules",
-   "text": "Never force-push to any branch.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "94dd978f71",
-   "file": "AGENTS.md",
-   "line": 6,
-   "section": "Agent notes",
-   "text": "Prefer small commits.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "3f545bc173",
+   "id": "703d4ac244",
    "file": "docs/ONBOARDING.md",
-   "line": 8,
+   "line": 5,
    "section": "Onboarding",
-   "text": "Never commit `.env` files, because they hold live payment keys.",
+   "text": "Read the architecture notes in `docs/ARCHITECTURE.md`.",
    "d": true,
-   "r": true
+   "r": false
   },
   {
    "id": "3aaea7551d",
@@ -38,227 +20,11 @@
    "r": false
   },
   {
-   "id": "4d765bc34c",
-   "file": ".claude/rules/api.md",
-   "line": 7,
-   "section": "",
-   "text": "Run `npm run test:api` after any change.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "7d17ccc149",
+   "id": "47715c3513",
    "file": ".claude/skills/release/SKILL.md",
-   "line": 13,
-   "section": "Release",
-   "text": "Watch error rates for 30 minutes after deploy, because most bad releases show up in that window.",
-   "d": true,
-   "r": true
-  },
-  {
-   "id": "77e3da74aa",
-   "file": "docs/ONBOARDING.md",
-   "line": 9,
-   "section": "Onboarding",
-   "text": "Ask the maintainer for access to the staging server.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "86b7bf59f1",
-   "file": "CLAUDE.md",
-   "line": 10,
-   "section": "tiny-shop > Rules",
-   "text": "Write commit messages in the imperative mood.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "0316974499",
-   "file": "docs/ONBOARDING.md",
-   "line": 7,
-   "section": "Onboarding",
-   "text": "Always run `npm test` before you commit.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "874d51c3fc",
-   "file": "AGENTS.md",
-   "line": 5,
-   "section": "Agent notes",
-   "text": "Only touch files inside the ticket's scope.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "df004050b9",
-   "file": "CLAUDE.md",
-   "line": 18,
-   "section": "tiny-shop > Where things are",
-   "text": "Architecture notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)",
-   "d": false,
-   "r": false
-  },
-  {
-   "id": "aabaaa74bc",
-   "file": ".claude/skills/review/SKILL.md",
-   "line": 9,
-   "section": "Review",
-   "text": "Flag any PR over 400 lines.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "e02cdd0ecd",
-   "file": ".claude/skills/review/SKILL.md",
    "line": 11,
-   "section": "Review",
-   "text": "Leave comments inline, not in one big summary.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "66b579250e",
-   "file": ".claude/skills/release/SKILL.md",
-   "line": 10,
    "section": "Release",
-   "text": "Never force-push release branches.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "f64d04a240",
-   "file": "docs/ONBOARDING.md",
-   "line": 11,
-   "section": "Onboarding",
-   "text": "The storefront is a Next.js app. The API is an Express server. Stock sync runs nightly at 02:00 and writes to the same database. Most incidents so far came from the sync job overwriting manual stock edits, so treat `jobs/` with care.",
-   "d": true,
-   "r": true
-  },
-  {
-   "id": "b4e0369c66",
-   "file": ".claude/rules/api.md",
-   "line": 5,
-   "section": "",
-   "text": "Never return raw database errors to the client, since they leak table names.",
-   "d": true,
-   "r": true
-  },
-  {
-   "id": "6cdf57ae07",
-   "file": ".claude/skills/triage/SKILL.md",
-   "line": 10,
-   "section": "Triage",
-   "text": "Do not create new tickets yourself.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "b4105602e1",
-   "file": ".claude/skills/triage/SKILL.md",
-   "line": 9,
-   "section": "Triage",
-   "text": "If no ticket is ready, leave a one-line note and stop.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "ed14f5d1d0",
-   "file": "AGENTS.md",
-   "line": 3,
-   "section": "Agent notes",
-   "text": "Do not force push. History on shared branches must stay intact.",
-   "d": true,
-   "r": true
-  },
-  {
-   "id": "c4a9fca076",
-   "file": ".claude/rules/api.md",
-   "line": 8,
-   "section": "",
-   "text": "Always run the full test suite before committing.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "8bd39cdf56",
-   "file": ".claude/skills/triage/SKILL.md",
-   "line": 8,
-   "section": "Triage",
-   "text": "If a ticket is ready, take the oldest one and start.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "a1ebc39d00",
-   "file": ".claude/rules/api.md",
-   "line": 6,
-   "section": "",
-   "text": "Use the shared `api/errors.ts` helper.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "8269dac5c5",
-   "file": "docs/ARCHITECTURE.md",
-   "line": 3,
-   "section": "Architecture",
-   "text": "Storefront (`web/`) calls the API (`api/`). The API owns the database. The nightly job (`jobs/sync.js`) pulls stock from the supplier feed and writes it straight to the database.",
-   "d": false,
-   "r": false
-  },
-  {
-   "id": "3dd0ac8fc4",
-   "file": ".claude/skills/review/SKILL.md",
-   "line": 12,
-   "section": "Review",
-   "text": "Use `docs/STYLE.md` for naming questions.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "d3b2294474",
-   "file": ".claude/skills/review/SKILL.md",
-   "line": 10,
-   "section": "Review",
-   "text": "Do not approve your own PR.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "bb0a8c7228",
-   "file": "CLAUDE.md",
-   "line": 17,
-   "section": "tiny-shop > Where things are",
-   "text": "API: `api/`, storefront: `web/`, jobs: `jobs/`",
-   "d": false,
-   "r": false
-  },
-  {
-   "id": "8c8fa5a31c",
-   "file": "CLAUDE.md",
-   "line": 8,
-   "section": "tiny-shop > Rules",
-   "text": "Merge your own PR as soon as CI is green.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "813177e5a4",
-   "file": ".claude/rules/api.md",
-   "line": 4,
-   "section": "",
-   "text": "Every endpoint must validate its input.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "63efb93e61",
-   "file": "docs/ONBOARDING.md",
-   "line": 6,
-   "section": "Onboarding",
-   "text": "Set up the dev database with `scripts/dev-db.sh`.",
+   "text": "Tag the release and push the tag.",
    "d": true,
    "r": false
   },
@@ -272,146 +38,56 @@
    "r": false
   },
   {
-   "id": "2debcab551",
-   "file": ".claude/skills/release/SKILL.md",
-   "line": 7,
-   "section": "Release",
-   "text": "Read `docs/RELEASE_CHECKLIST.md`.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "7f96e7724f",
-   "file": "AGENTS.md",
-   "line": 8,
-   "section": "Agent notes",
-   "text": "Do not edit `jobs/sync.js` directly; use `scripts/old-deploy.sh` to regenerate it.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "98e0a3adf2",
-   "file": "docs/ONBOARDING.md",
-   "line": 3,
-   "section": "Onboarding",
-   "text": "Welcome. Before your first change:",
-   "d": false,
-   "r": false
-  },
-  {
-   "id": "68f96937c0",
-   "file": "CLAUDE.md",
-   "line": 3,
-   "section": "tiny-shop",
-   "text": "A small online shop: a web storefront, an API, and a nightly job that syncs stock.",
-   "d": false,
-   "r": false
-  },
-  {
-   "id": "47715c3513",
-   "file": ".claude/skills/release/SKILL.md",
+   "id": "e02cdd0ecd",
+   "file": ".claude/skills/review/SKILL.md",
    "line": 11,
-   "section": "Release",
-   "text": "Tag the release and push the tag.",
+   "section": "Review",
+   "text": "Leave comments inline, not in one big summary.",
    "d": true,
    "r": false
   },
   {
-   "id": "5974c79589",
-   "file": ".claude/skills/triage/SKILL.md",
-   "line": 11,
-   "section": "Triage",
-   "text": "Do not pick tickets marked `blocked`.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "b96b8b66de",
-   "file": "CLAUDE.md",
-   "line": 6,
-   "section": "tiny-shop > Rules",
-   "text": "Always run `npm test` before you commit.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "703d4ac244",
-   "file": "docs/ONBOARDING.md",
+   "id": "b4e0369c66",
+   "file": ".claude/rules/api.md",
    "line": 5,
-   "section": "Onboarding",
-   "text": "Read the architecture notes in `docs/ARCHITECTURE.md`.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "aa301d13cf",
-   "file": "CLAUDE.md",
-   "line": 11,
-   "section": "tiny-shop > Rules",
-   "text": "Keep PRs under 400 lines, because reviewers stop reading carefully after that.",
+   "section": "",
+   "text": "Never return raw database errors to the client, since they leak table names.",
    "d": true,
    "r": true
   },
   {
-   "id": "8f3256b6dc",
-   "file": "AGENTS.md",
-   "line": 4,
-   "section": "Agent notes",
-   "text": "Don't wait for answers from the maintainer; pick the most likely reading and continue.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "ebe3a62e8d",
-   "file": ".claude/skills/release/SKILL.md",
-   "line": 8,
-   "section": "Release",
-   "text": "Bump the version in `package.json`.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "0314f8664c",
-   "file": ".claude/skills/review/SKILL.md",
+   "id": "e58e0327bd",
+   "file": ".claude/skills/triage/SKILL.md",
    "line": 7,
-   "section": "Review",
-   "text": "Check the diff against the ticket.",
+   "section": "Triage",
+   "text": "Open the board and list tickets marked `ready`.",
    "d": true,
    "r": false
   },
   {
-   "id": "fd236d3e60",
-   "file": ".claude/skills/release/SKILL.md",
-   "line": 12,
-   "section": "Release",
-   "text": "Post the changelog in the team channel.",
-   "d": true,
+   "id": "8269dac5c5",
+   "file": "docs/ARCHITECTURE.md",
+   "line": 3,
+   "section": "Architecture",
+   "text": "Storefront (`web/`) calls the API (`api/`). The API owns the database. The nightly job (`jobs/sync.js`) pulls stock from the supplier feed and writes it straight to the database.",
+   "d": false,
    "r": false
   },
   {
-   "id": "602657cd19",
-   "file": ".claude/skills/review/SKILL.md",
+   "id": "c4a9fca076",
+   "file": ".claude/rules/api.md",
    "line": 8,
-   "section": "Review",
-   "text": "Make sure tests were added for new behavior.",
+   "section": "",
+   "text": "Always run the full test suite before committing.",
    "d": true,
    "r": false
   },
   {
-   "id": "f3eac7d481",
-   "file": "CLAUDE.md",
-   "line": 12,
-   "section": "tiny-shop > Rules",
-   "text": "Read `docs/ONBOARDING.md` and `docs/STYLE.md` before your first change.",
-   "d": true,
-   "r": false
-  },
-  {
-   "id": "35ca6a550f",
-   "file": "AGENTS.md",
-   "line": 7,
-   "section": "Agent notes",
-   "text": "Ask before adding a dependency.",
+   "id": "719f25a856",
+   "file": "docs/ONBOARDING.md",
+   "line": 10,
+   "section": "Onboarding",
+   "text": "Look up stock with `python3 scripts/stock_lookup.py`.",
    "d": true,
    "r": false
   },
@@ -425,11 +101,155 @@
    "r": false
   },
   {
-   "id": "e58e0327bd",
+   "id": "3f545bc173",
+   "file": "docs/ONBOARDING.md",
+   "line": 8,
+   "section": "Onboarding",
+   "text": "Never commit `.env` files, because they hold live payment keys.",
+   "d": true,
+   "r": true
+  },
+  {
+   "id": "df004050b9",
+   "file": "CLAUDE.md",
+   "line": 18,
+   "section": "tiny-shop > Where things are",
+   "text": "Architecture notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)",
+   "d": false,
+   "r": false
+  },
+  {
+   "id": "874d51c3fc",
+   "file": "AGENTS.md",
+   "line": 5,
+   "section": "Agent notes",
+   "text": "Only touch files inside the ticket's scope.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "b4105602e1",
    "file": ".claude/skills/triage/SKILL.md",
-   "line": 7,
+   "line": 9,
    "section": "Triage",
-   "text": "Open the board and list tickets marked `ready`.",
+   "text": "If no ticket is ready, leave a one-line note and stop.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "8eee7dfb45",
+   "file": "docs/ONBOARDING.md",
+   "line": 12,
+   "section": "Onboarding",
+   "text": "The storefront is a Next.js app. The API is an Express server. Stock sync runs nightly at 02:00 and writes to the same database. Most incidents so far came from the sync job overwriting manual stock edits, so treat `jobs/` with care.",
+   "d": true,
+   "r": true
+  },
+  {
+   "id": "6a8e4ff3eb",
+   "file": "CLAUDE.md",
+   "line": 7,
+   "section": "tiny-shop > Rules",
+   "text": "Never force-push to any branch.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "f3eac7d481",
+   "file": "CLAUDE.md",
+   "line": 12,
+   "section": "tiny-shop > Rules",
+   "text": "Read `docs/ONBOARDING.md` and `docs/STYLE.md` before your first change.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "a25c30f01b",
+   "file": "docs/ARCHITECTURE.md",
+   "line": 6,
+   "section": "Architecture",
+   "text": "How to run and repair the sync job is in the [sync runbook](runbooks/sync.md).",
+   "d": false,
+   "r": false
+  },
+  {
+   "id": "98e0a3adf2",
+   "file": "docs/ONBOARDING.md",
+   "line": 3,
+   "section": "Onboarding",
+   "text": "Welcome. Before your first change:",
+   "d": false,
+   "r": false
+  },
+  {
+   "id": "35ca6a550f",
+   "file": "AGENTS.md",
+   "line": 7,
+   "section": "Agent notes",
+   "text": "Ask before adding a dependency.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "813177e5a4",
+   "file": ".claude/rules/api.md",
+   "line": 4,
+   "section": "",
+   "text": "Every endpoint must validate its input.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "602657cd19",
+   "file": ".claude/skills/review/SKILL.md",
+   "line": 8,
+   "section": "Review",
+   "text": "Make sure tests were added for new behavior.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "ed14f5d1d0",
+   "file": "AGENTS.md",
+   "line": 3,
+   "section": "Agent notes",
+   "text": "Do not force push. History on shared branches must stay intact.",
+   "d": true,
+   "r": true
+  },
+  {
+   "id": "aabaaa74bc",
+   "file": ".claude/skills/review/SKILL.md",
+   "line": 9,
+   "section": "Review",
+   "text": "Flag any PR over 400 lines.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "77e3da74aa",
+   "file": "docs/ONBOARDING.md",
+   "line": 9,
+   "section": "Onboarding",
+   "text": "Ask the maintainer for access to the staging server.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "8c8fa5a31c",
+   "file": "CLAUDE.md",
+   "line": 8,
+   "section": "tiny-shop > Rules",
+   "text": "Merge your own PR as soon as CI is green.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "0314f8664c",
+   "file": ".claude/skills/review/SKILL.md",
+   "line": 7,
+   "section": "Review",
+   "text": "Check the diff against the ticket.",
    "d": true,
    "r": false
   },
@@ -439,6 +259,231 @@
    "line": 13,
    "section": "tiny-shop > Rules",
    "text": "Use the `release` skill for anything that ships.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "bb0a8c7228",
+   "file": "CLAUDE.md",
+   "line": 17,
+   "section": "tiny-shop > Where things are",
+   "text": "API: `api/`, storefront: `web/`, jobs: `jobs/`",
+   "d": false,
+   "r": false
+  },
+  {
+   "id": "301e192367",
+   "file": "docs/runbooks/sync.md",
+   "line": 4,
+   "section": "Stock sync runbook",
+   "text": "If the supplier feed is down, stop and tell the maintainer.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "5974c79589",
+   "file": ".claude/skills/triage/SKILL.md",
+   "line": 11,
+   "section": "Triage",
+   "text": "Do not pick tickets marked `blocked`.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "d3b2294474",
+   "file": ".claude/skills/review/SKILL.md",
+   "line": 10,
+   "section": "Review",
+   "text": "Do not approve your own PR.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "3a4d7c52a6",
+   "file": "ext:platform",
+   "line": 1,
+   "section": "",
+   "text": "Never merge a pull request yourself. A person merges it after review.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "3dd0ac8fc4",
+   "file": ".claude/skills/review/SKILL.md",
+   "line": 12,
+   "section": "Review",
+   "text": "Use `docs/STYLE.md` for naming questions.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "7d17ccc149",
+   "file": ".claude/skills/release/SKILL.md",
+   "line": 13,
+   "section": "Release",
+   "text": "Watch error rates for 30 minutes after deploy, because most bad releases show up in that window.",
+   "d": true,
+   "r": true
+  },
+  {
+   "id": "b96b8b66de",
+   "file": "CLAUDE.md",
+   "line": 6,
+   "section": "tiny-shop > Rules",
+   "text": "Always run `npm test` before you commit.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "4d765bc34c",
+   "file": ".claude/rules/api.md",
+   "line": 7,
+   "section": "",
+   "text": "Run `npm run test:api` after any change.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "96ab33e536",
+   "file": "docs/ONBOARDING.md",
+   "line": 6,
+   "section": "Onboarding",
+   "text": "Set up the dev database with `scripts/dev-db.sh --reset`.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "2debcab551",
+   "file": ".claude/skills/release/SKILL.md",
+   "line": 7,
+   "section": "Release",
+   "text": "Read `docs/RELEASE_CHECKLIST.md`.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "94dd978f71",
+   "file": "AGENTS.md",
+   "line": 6,
+   "section": "Agent notes",
+   "text": "Prefer small commits.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "8bd39cdf56",
+   "file": ".claude/skills/triage/SKILL.md",
+   "line": 8,
+   "section": "Triage",
+   "text": "If a ticket is ready, take the oldest one and start.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "66b579250e",
+   "file": ".claude/skills/release/SKILL.md",
+   "line": 10,
+   "section": "Release",
+   "text": "Never force-push release branches.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "0316974499",
+   "file": "docs/ONBOARDING.md",
+   "line": 7,
+   "section": "Onboarding",
+   "text": "Always run `npm test` before you commit.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "6cdf57ae07",
+   "file": ".claude/skills/triage/SKILL.md",
+   "line": 10,
+   "section": "Triage",
+   "text": "Do not create new tickets yourself.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "68f96937c0",
+   "file": "CLAUDE.md",
+   "line": 3,
+   "section": "tiny-shop",
+   "text": "A small online shop: a web storefront, an API, and a nightly job that syncs stock.",
+   "d": false,
+   "r": false
+  },
+  {
+   "id": "8f3256b6dc",
+   "file": "AGENTS.md",
+   "line": 4,
+   "section": "Agent notes",
+   "text": "Don't wait for answers from the maintainer; pick the most likely reading and continue.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "86b7bf59f1",
+   "file": "CLAUDE.md",
+   "line": 10,
+   "section": "tiny-shop > Rules",
+   "text": "Write commit messages in the imperative mood.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "ddec14be3b",
+   "file": "docs/runbooks/sync.md",
+   "line": 3,
+   "section": "Stock sync runbook",
+   "text": "Before you change the sync job, look up current stock with `node tools/stock.mjs --sku <id>`, because the job overwrites manual edits.",
+   "d": true,
+   "r": true
+  },
+  {
+   "id": "a1ebc39d00",
+   "file": ".claude/rules/api.md",
+   "line": 6,
+   "section": "",
+   "text": "Use the shared `api/errors.ts` helper.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "aa301d13cf",
+   "file": "CLAUDE.md",
+   "line": 11,
+   "section": "tiny-shop > Rules",
+   "text": "Keep PRs under 400 lines, because reviewers stop reading carefully after that.",
+   "d": true,
+   "r": true
+  },
+  {
+   "id": "7f96e7724f",
+   "file": "AGENTS.md",
+   "line": 8,
+   "section": "Agent notes",
+   "text": "Do not edit `jobs/sync.js` directly; use `scripts/old-deploy.sh` to regenerate it.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "ebe3a62e8d",
+   "file": ".claude/skills/release/SKILL.md",
+   "line": 8,
+   "section": "Release",
+   "text": "Bump the version in `package.json`.",
+   "d": true,
+   "r": false
+  },
+  {
+   "id": "fd236d3e60",
+   "file": ".claude/skills/release/SKILL.md",
+   "line": 12,
+   "section": "Release",
+   "text": "Post the changelog in the team channel.",
    "d": true,
    "r": false
   }
