@@ -200,6 +200,17 @@ class Render(unittest.TestCase):
         self.assertIn('quote not found', r.stderr)
         self.assertIn("exactly one node with kind 'first'", r.stderr)
 
+    def test_walks_are_checked(self):
+        flows = load(os.path.join(self.EX, 'flows.json'))
+        flows['entries'][0]['walks'] = [dict(who='a', stops=[dict(step=0, did='x')]), dict(who='b', stuck=99), dict(stops=[])]
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, 'flows.json')
+        dump(flows, p)
+        r = run('render.py', os.path.join(self.EX, 'audit.json'), p, '-o', os.path.join(d, 'm.html'))
+        self.assertNotEqual(r.returncode, 0)
+        for msg in ("walk 'a' has a stop whose 'step'", "walk 'b': 'stuck' must be", "every walk needs 'who'"):
+            self.assertIn(msg, r.stderr)
+
     def test_example_rebuilds_to_the_committed_files(self):
         d = tempfile.mkdtemp()
         audit, page = os.path.join(d, 'audit.json'), os.path.join(d, 'maze.html')

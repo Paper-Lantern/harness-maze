@@ -75,6 +75,17 @@ Walk it the way a careful agent would, following every "read X first", "use the 
 
 Every entry ends at one `first` node. Name the files on each `read` node with the labels from `audit.json` so the page can add up the KB read.
 
+### 4b. Send walkers through it (optional, ask first)
+
+Your trace says where an agent could get lost. Walkers show where agents do. A walker is a fresh subagent that gets only the situation, not your trace, and goes through it. It costs one agent run per walker per entry, so ask the owner before starting.
+
+- Start one walker per model you can run (for example a small, a mid and a large one). If you have one model only, one walker is still worth having. Start each in the harness's repository with read-only tools, so the instruction files load as they do in real work.
+- Give it the entry's situation in plain words and ask it to proceed exactly as it really would, up to the first real change, without changing anything. Then ask for a numbered account: what it read or tried to read, where it had to decide and what it chose, where the rules disagreed or were silent, what it looked for and did not find, and the first real change it would make or where it stopped and why. If it cannot ask anyone during the run, tell it so.
+- Map each account onto your nodes. For every step where the walker did something worth showing, write a stop: `did` (one or two sentences, its own account, not your guess) and `lost: true` if it spent effort there without getting further (searched for something missing, went back and forth, waited for an answer). If it never reached the first action, `stuck` is the step where it stopped.
+- If a walker ran into something your trace does not have, your trace is missing a node. Add it, then map.
+
+Name walkers by what the owner will recognise ("small model", "the reviewer agent"). One run per walker is an example, not a rate: say so in the report, and say how the walkers were run (`walk_note` in `flows.json`).
+
 ### 5. Find contradictions and loops
 
 - **Contradiction**: one situation, two quotes, two different actions. Quote the lines verbatim with `file:line`, copying from `audit.json` `records`; `render.py` rejects a quote that is not at the line you cite. If one side comes from text that was not scanned and cannot be (a prompt you can only paraphrase from memory, a file you may not share), mark that side `"unverified": "why"`; only that side goes unchecked and the page says so. Text you can share goes in with `--external` instead. If you need to stretch a reading to make them clash, it is not a contradiction; mark it `ambig` in the flow instead.
@@ -93,7 +104,7 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/harness-maze/scripts/render.py audit.json f
 
 ### 7. Report
 
-Lead with four numbers: % of directives with no reason, contradictions, steps and KB before the first action (worst entry), loops with no exit. Add the tools with a problem and the tool forks if there are any. Then the two or three findings that explain most of the maze, each with its quotes. Attach `maze.html`.
+Lead with the maze: which entry is the worst, where the trace or the walkers got lost, and what the trap is in one sentence each. Then four numbers: % of directives with no reason, contradictions, steps and KB before the first action (worst entry), loops with no exit. Add the tools with a problem and the tool forks if there are any. Then the two or three findings that explain most of the maze, each with its quotes. Attach `maze.html`.
 
 Say plainly how each number was made. Directive / reason: judged by you on every unit, or on a sample with the interval `label.py` printed, or (if step 2 was skipped) a word-list guess. Contradictions and flows are your reading; the quotes let the owner check it.
 

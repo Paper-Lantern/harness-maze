@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- **The page opens on a maze.** Each entry point is drawn as a real maze with one way through: the steps of the trace sit along it in order, and every dead end, conflict and guess is a shaded side passage. Loops are rings in the corners. Pick a marker to read the step, or press "Walk it" to follow the route. The numbers, contradictions, loops and data tables now come after it as the evidence. Works with the keyboard, on a phone, in light and dark, and without motion when the reader asks for none.
+- **Walkers.** New optional `walks` on an entry record what separate agents did when sent through it with only the situation (new step 4b in `SKILL.md`). Each is drawn as a coloured line over the maze that turns into a side passage where it lost time and ends where it stopped. The example now carries three walkers per entry; none of the nine runs reached the first real action.
+- The example trace gained a step the walkers found and the trace had missed: the triage skill says "open the board" and nothing says where the board is.
+- The layout is made from the trace by a fixed rule, so the same `flows.json` gives the same maze. The walls carry no data, and the page says so.
+
 ## 0.4.0
 
 Three ideas from knowledge engineering (a taxonomy, an ontology of topics, a knowledge graph) were each tested against the evaluation sets before anything was changed. One helped and is in; two did not and are written up in `eval/RESULTS.md`.

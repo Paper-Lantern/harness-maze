@@ -2,6 +2,12 @@
 
 What each finding usually means, and what owners tend to do about it. Use this to propose next steps, not to apply them.
 
+## The maze
+
+Each entry point is drawn as a maze with one way through. The numbered markers are the steps of the trace in order; the shaded side passages are its traps: a dead end (a pointer to something that is not there), a conflict (two rules pull opposite ways) and a guess (the rules are silent). A ring in a corner is a loop. Only the order of the steps, the traps and the loops come from the trace. The walls are filler laid out by a fixed rule, and a longer corridor between two steps means more KB read there, not more rules.
+
+If walkers were sent through, each coloured line is one agent's run. Where a line turns into a side passage, that agent lost time there; a square is where it stopped for good. A trap that every walker walks past is cheap. A trap where they all stop is the first thing to fix. When walkers stop somewhere the trace sails through, believe the walkers and look at what the trace assumed.
+
 ## Directives with no reason (high %)
 
 A rule without a reason can only be obeyed or broken. The agent cannot tell when it applies, so it over-applies it, or drops it when another rule sounds more urgent. Rules with a reason ("…because reviewers stop reading after 400 lines") can be applied with judgment, and can be deleted with confidence when the reason goes away.

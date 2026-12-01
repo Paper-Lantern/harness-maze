@@ -36,7 +36,7 @@ Standard library only.
 import argparse, hashlib, json, os, re, shlex, subprocess, sys, time, unicodedata
 from collections import defaultdict
 
-VERSION = '0.4.0'
+VERSION = '0.5.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
