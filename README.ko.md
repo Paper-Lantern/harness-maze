@@ -52,7 +52,7 @@ python3 harness-maze/skills/harness-maze/scripts/render.py audit.json -o maze.ht
 
 ## 현장 기록
 
-이 방법은 실제로 쓰던 하네스를 점검하다 나왔다. 한 사람, 에이전트 여럿, 사고 뒤에 적은 규칙 여섯 달 치. 익명화한 숫자:
+이 방법은 실제로 쓰이던 하네스를 점검하다 나왔다. 그 숫자:
 
 | | |
 |---|---|
@@ -71,6 +71,10 @@ python3 harness-maze/skills/harness-maze/scripts/render.py audit.json -o maze.ht
 - 지시/이유 판별은 정규식이다. 끝자리보다 방향을 믿자. 지금은 영어와 한국어만.
 - 읽는 양은 하한이다. 파일은 한 번만 세고 도구 출력과 대화는 넣지 않는다.
 - 알고리즘 보기는 사람(또는 에이전트)의 읽기를 원문 인용으로 확인할 수 있게 만든 것이다. 두 사람이 같은 시작점을 다르게 따라간다면, 그 모호함 자체가 발견이다.
+
+## 라이선스
+
+[MIT](LICENSE)
 
 ## 만든 사람
 

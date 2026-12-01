@@ -66,7 +66,7 @@ The skill measures and does not fix. A map the owner trusts comes first; what to
 
 ## Field note
 
-The method came out of auditing a real production harness: one person, several agents, about six months of rules written after incidents. The numbers, anonymized:
+The method came out of auditing a real harness in daily use. The numbers:
 
 | | |
 |---|---|
@@ -100,6 +100,10 @@ examples/tiny-shop/      a small fictional harness with planted problems
 ## Credits
 
 Plugin and marketplace layout follow the [Claude Code plugin docs](https://code.claude.com/docs/en/plugin-marketplaces). The skill format follows Anthropic's Agent Skills (`SKILL.md` with frontmatter, scripts and references loaded on demand).
+
+## License
+
+[MIT](LICENSE)
 
 ## Author
 

@@ -14,5 +14,6 @@
     "skills",
     "audit",
     "prompt-engineering"
-  ]
+  ],
+  "license": "MIT"
 }
