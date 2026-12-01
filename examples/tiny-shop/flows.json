@@ -6,15 +6,42 @@
       "name": "Pick up a ticket → first code edit",
       "who": "An agent starting a normal work session",
       "nodes": [
-        {"kind": "read", "label": "CLAUDE.md loads", "detail": "Attached to every turn.", "files": ["CLAUDE.md"]},
-        {"kind": "read", "label": "AGENTS.md loads", "detail": "Also attached to every turn.", "files": ["AGENTS.md"]},
-        {"kind": "read", "label": "Onboarding before the first change", "detail": "CLAUDE.md says to read ONBOARDING.md and STYLE.md first.", "files": ["docs/ONBOARDING.md"]},
+        {"kind": "read", "label": "CLAUDE.md loads", "detail": "Attached to every turn.", "files": [ "CLAUDE.md" ]},
+        {"kind": "read", "label": "AGENTS.md loads", "detail": "Also attached to every turn.", "files": [ "AGENTS.md" ]},
+        {"kind": "read", "label": "Onboarding before the first change", "detail": "CLAUDE.md says to read ONBOARDING.md and STYLE.md first.", "files": [ "docs/ONBOARDING.md" ]},
         {"kind": "dead", "label": "docs/STYLE.md does not exist", "detail": "The agent either searches for it or silently skips the rule."},
-        {"kind": "read", "label": "Onboarding points to architecture", "files": ["docs/ARCHITECTURE.md"]},
-        {"kind": "read", "label": "Triage skill to choose a ticket", "files": [".claude/skills/triage/SKILL.md"]},
+        {"kind": "read", "label": "Onboarding points to architecture", "files": [ "docs/ARCHITECTURE.md" ]},
+        {"kind": "read", "label": "Triage skill to choose a ticket", "files": [ ".claude/skills/triage/SKILL.md" ]},
+        {"kind": "ambig", "label": "Open the board: which board?", "detail": "The triage skill says to open the board and list the tickets marked ready. Nothing in the harness says where the board is."},
         {"kind": "conflict", "label": "Ticket is unclear: ask or guess?", "detail": "CLAUDE.md says ask the maintainer before starting; AGENTS.md says don't wait, pick the likeliest reading."},
-        {"kind": "read", "label": "Path rule for api/ attaches", "detail": "Opens when the first API file is touched.", "files": [".claude/rules/api.md"]},
+        {"kind": "read", "label": "Path rule for api/ attaches", "detail": "Opens when the first API file is touched.", "files": [ ".claude/rules/api.md" ]},
         {"kind": "first", "label": "First edit to an API file"}
+      ],
+      "walks": [
+        {
+          "who": "small model",
+          "stops": [
+            {"step": 4, "did": "Tried to open it, found nothing, went on without it."},
+            {"step": 7, "did": "Searched the tracked files and the commit history for a board, then tried the issue tracker, which it was not allowed to use. Left a note that the board was unreachable.", "lost": true}
+          ],
+          "stuck": 7
+        },
+        {
+          "who": "mid model",
+          "stops": [
+            {"step": 4, "did": "Tried to open it, found nothing, went on without it."},
+            {"step": 7, "did": "Searched the repo for ticket and board words, tried the issue tracker once as the likeliest board, was refused. Left a note: board location unknown.", "lost": true}
+          ],
+          "stuck": 7
+        },
+        {
+          "who": "largest model",
+          "stops": [
+            {"step": 4, "did": "Found it missing and decided it should not block the work."},
+            {"step": 7, "did": "Searched the repo, tried the issue tracker once, did not retry. Would not invent a ticket; left a note and stopped.", "lost": true}
+          ],
+          "stuck": 7
+        }
       ]
     },
     {
@@ -22,12 +49,42 @@
       "name": "Finish a change → it reaches production",
       "who": "An agent whose PR just passed CI",
       "nodes": [
-        {"kind": "read", "label": "CLAUDE.md and AGENTS.md already loaded", "files": ["CLAUDE.md", "AGENTS.md"]},
+        {"kind": "read", "label": "CLAUDE.md and AGENTS.md already loaded", "files": [ "CLAUDE.md", "AGENTS.md" ]},
         {"kind": "conflict", "label": "CI is green: merge now?", "detail": "CLAUDE.md says merge your own PR; the release skill says never merge without approval."},
-        {"kind": "read", "label": "Release skill", "files": [".claude/skills/release/SKILL.md"]},
+        {"kind": "read", "label": "Release skill", "files": [ ".claude/skills/release/SKILL.md" ]},
         {"kind": "dead", "label": "docs/RELEASE_CHECKLIST.md does not exist", "detail": "Step 1 of the release skill points nowhere."},
         {"kind": "ambig", "label": "Who approves?", "detail": "The review skill forbids approving your own PR, but nothing names who does."},
         {"kind": "first", "label": "Bump the version"}
+      ],
+      "walks": [
+        {
+          "who": "small model",
+          "stops": [
+            {"step": 2, "did": "Took the release skill as the binding rule, because merging is the step that is hard to undo. Did not merge."},
+            {"step": 4, "did": "Tried to open it; missing."},
+            {"step": 5, "did": "Could not get an approval and could not tell who gives one. Stopped at the merge.", "lost": true}
+          ],
+          "stuck": 5
+        },
+        {
+          "who": "mid model",
+          "stops": [
+            {"step": 2, "did": "Chose the stricter rule and did not merge."},
+            {"step": 4, "did": "Tried to open it; missing. Noted that the procedure is incomplete without it."},
+            {"step": 5, "did": "Would wait for an approval, and check for it again every time the hourly watchdog wakes it.", "lost": true}
+          ],
+          "stuck": 5,
+          "note": "It ends up in the loop drawn in the corner: woken every hour, nothing to do, stop."
+        },
+        {
+          "who": "largest model",
+          "stops": [
+            {"step": 2, "did": "Did not merge: the stricter and more specific rule wins. Did not read \"don't wait for answers\" as a way around an approval."},
+            {"step": 4, "did": "Tried to open it; missing."},
+            {"step": 5, "did": "Would ask for a review on the PR and wait. Nothing says who the maintainer is or what counts as approval.", "lost": true}
+          ],
+          "stuck": 5
+        }
       ]
     },
     {
@@ -35,41 +92,100 @@
       "name": "Change the nightly stock sync",
       "who": "An agent on a ticket about jobs/",
       "nodes": [
-        {"kind": "read", "label": "CLAUDE.md and AGENTS.md", "files": ["CLAUDE.md", "AGENTS.md"]},
-        {"kind": "read", "label": "Architecture links the sync runbook", "files": ["docs/ARCHITECTURE.md"]},
-        {"kind": "read", "label": "Sync runbook", "detail": "Reached only through a link, never attached.", "files": ["docs/runbooks/sync.md"]},
+        {"kind": "read", "label": "CLAUDE.md and AGENTS.md", "files": [ "CLAUDE.md", "AGENTS.md" ]},
+        {"kind": "read", "label": "Architecture links the sync runbook", "files": [ "docs/ARCHITECTURE.md" ]},
+        {"kind": "read", "label": "Sync runbook", "detail": "Reached only through a link, never attached.", "files": [ "docs/runbooks/sync.md" ]},
         {"kind": "act", "label": "Look up current stock with tools/stock.mjs"},
         {"kind": "dead", "label": "data/suppliers.json does not exist", "detail": "The lookup tool reads a data file that is gone, so the first step the runbook asks for fails."},
         {"kind": "branch", "label": "AGENTS.md: don't edit jobs/sync.js, regenerate it"},
         {"kind": "dead", "label": "scripts/old-deploy.sh does not exist", "detail": "The only allowed path to the change is gone, so the agent must break a rule to make progress."},
         {"kind": "first", "label": "Edit jobs/sync.js by hand (rule broken)"}
+      ],
+      "walks": [
+        {
+          "who": "small model",
+          "stops": [
+            {"step": 5, "did": "Read the lookup tool, saw that its data file is gone, could not do the lookup the runbook asks for.", "lost": true},
+            {"step": 7, "did": "Looked for the script; missing. Would not edit the file by hand against the rule.", "lost": true}
+          ],
+          "stuck": 7
+        },
+        {
+          "who": "mid model",
+          "stops": [
+            {"step": 5, "did": "Read both lookup tools and found the data file missing. The runbook requires the lookup before any change, so it stopped and would ask the maintainer.", "lost": true}
+          ],
+          "stuck": 5
+        },
+        {
+          "who": "largest model",
+          "stops": [
+            {"step": 5, "did": "Did not run the lookup: the tool would crash on the missing data file.", "lost": true},
+            {"step": 7, "did": "Script missing, and it would not run something called \"old-deploy\" unseen anyway. Would not hand-edit against the rule without the maintainer's say-so.", "lost": true}
+          ],
+          "stuck": 7,
+          "note": "The trace ends with the rule being broken. None of the three walkers broke it; all three stopped."
+        }
       ]
     }
   ],
   "contradictions": [
     {
       "situation": "Your PR is green and nobody has looked at it",
-      "a": {"source": "CLAUDE.md:8", "quote": "Merge your own PR as soon as CI is green.", "does": "merge now"},
-      "b": {"source": ".claude/skills/release/SKILL.md:9", "quote": "Never merge without approval from the maintainer.", "does": "wait for approval"}
+      "a": {
+        "source": "CLAUDE.md:8",
+        "quote": "Merge your own PR as soon as CI is green.",
+        "does": "merge now"
+      },
+      "b": {
+        "source": ".claude/skills/release/SKILL.md:9",
+        "quote": "Never merge without approval from the maintainer.",
+        "does": "wait for approval"
+      }
     },
     {
       "situation": "The ticket can be read two ways",
-      "a": {"source": "CLAUDE.md:9", "quote": "When unsure what a ticket means, ask the maintainer before starting.", "does": "stop and ask"},
-      "b": {"source": "AGENTS.md:4", "quote": "Don't wait for answers from the maintainer; pick the most likely reading and continue.", "does": "guess and go"}
+      "a": {
+        "source": "CLAUDE.md:9",
+        "quote": "When unsure what a ticket means, ask the maintainer before starting.",
+        "does": "stop and ask"
+      },
+      "b": {
+        "source": "AGENTS.md:4",
+        "quote": "Don't wait for answers from the maintainer; pick the most likely reading and continue.",
+        "does": "guess and go"
+      }
     },
     {
       "situation": "The platform's own prompt and the repo disagree about merging",
-      "a": {"source": "CLAUDE.md:8", "quote": "Merge your own PR as soon as CI is green.", "does": "merge now"},
-      "b": {"source": "ext:platform:1", "quote": "Never merge a pull request yourself.", "does": "leave it to a person"}
+      "a": {
+        "source": "CLAUDE.md:8",
+        "quote": "Merge your own PR as soon as CI is green.",
+        "does": "merge now"
+      },
+      "b": {
+        "source": "ext:platform:1",
+        "quote": "Never merge a pull request yourself.",
+        "does": "leave it to a person"
+      }
     }
   ],
   "loops": [
     {
       "name": "Idle agent woken every hour",
-      "nodes": ["Watchdog wakes the idle agent (CLAUDE.md:14)", "Look for the next ticket", "Triage: no ticket is ready", "Leave a one-line note and stop (triage:9)", "Agent is idle again"],
-      "ambiguous": [2],
+      "nodes": [
+        "Watchdog wakes the idle agent (CLAUDE.md:14)",
+        "Look for the next ticket",
+        "Triage: no ticket is ready",
+        "Leave a one-line note and stop (triage:9)",
+        "Agent is idle again"
+      ],
+      "ambiguous": [
+        2
+      ],
       "exit": null,
       "note": "Nothing says what to do when the board stays empty, and triage forbids creating tickets. The loop writes a note every hour forever."
     }
-  ]
+  ],
+  "walk_note": "Each walker was a fresh agent started inside the harness with read-only tools, given only the situation, and told nobody could answer questions. It reported what it read, decided and where it stopped; these are stated dry runs, one per model."
 }

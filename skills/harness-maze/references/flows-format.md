@@ -34,7 +34,33 @@ Each node:
 | `files` | no | labels exactly as they appear in `audit.json` → `files` |
 | `kb` | no | extra KB read that is not a scanned file (a long tool output, a web page) |
 
+The page draws each entry as a maze. The steps sit in order along the one way through it, and every `dead`, `conflict` and `ambig` node gets a side passage that goes nowhere. The walls are laid out by a fixed rule from the trace, so the same `flows.json` always gives the same maze; nodes after `first` are not drawn.
+
 Reading cost = each named file counted once + any `kb`, summed over nodes before `first`. Steps = nodes before `first`.
+
+## walks (optional, inside an entry)
+
+What separate agents did when they were sent through the entry with only the situation (step 4b of the skill). The page draws each walker as a coloured line over the maze: it turns into the side passage wherever the walker lost time and ends where the walker stopped. Up to four are drawn.
+
+```json
+"walks": [
+  {"who": "small model",
+   "stops": [
+     {"step": 4, "did": "Tried to open it, found nothing, went on without it."},
+     {"step": 7, "did": "Searched the repo and the commit history for a board, found none, left a note.", "lost": true}
+   ],
+   "stuck": 7,
+   "note": "optional: one line shown under this walker's result"}
+]
+```
+
+| field | required | meaning |
+|---|---|---|
+| `who` | yes | the name shown for this walker |
+| `stops` | no | what it did at a step. `step` is the number shown on the page (the first node is 1), `did` is its own account in a sentence or two, `lost: true` means it spent effort there without getting further |
+| `stuck` | no | the step where it stopped for good. Leave it out if it reached the first real action |
+
+At the top level, `"walk_note": "..."` says how the walkers were run (which tools, whether they could ask anyone, how many runs each). It is shown under the maze. One run per walker is an example of what can happen, not a rate.
 
 ## contradictions
 

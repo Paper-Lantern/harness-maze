@@ -78,6 +78,20 @@ def check_flows(fl, files, records=None):
                     errs.append(f"{e.get('id')}: node '{n.get('label')}' names file {f!r} not in audit.json")
             if not isinstance(n.get('kb', 0), (int, float)) or n.get('kb', 0) < 0:
                 errs.append(f"{e.get('id')}: node '{n.get('label')}' has a kb that is not a number")
+        n_nodes = len(e.get('nodes', []))
+        for w in e.get('walks', []):
+            who = w.get('who') if isinstance(w, dict) else None
+            if not (isinstance(who, str) and who.strip()):
+                errs.append(f"{e.get('id')}: every walk needs 'who' (which agent or model walked it)")
+                continue
+            ok = lambda v: isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= n_nodes
+            for s in w.get('stops', []):
+                if not (isinstance(s, dict) and ok(s.get('step'))):
+                    errs.append(f"{e.get('id')}: walk {who!r} has a stop whose 'step' is not a step number from 1 to {n_nodes}")
+                elif not isinstance(s.get('lost', False), bool):
+                    errs.append(f"{e.get('id')}: walk {who!r} step {s['step']}: 'lost' must be true or false")
+            if w.get('stuck') is not None and not ok(w['stuck']):
+                errs.append(f"{e.get('id')}: walk {who!r}: 'stuck' must be a step number from 1 to {n_nodes}, or left out")
         if kinds.count('first') != 1:
             errs.append(f"{e.get('id')}: needs exactly one node with kind 'first' (the first real action), has {kinds.count('first')}")
     for c in fl.get('contradictions', []):
