@@ -41,7 +41,7 @@ Open `labels.json`. For each unit set `d` and `r` to `true` or `false`, in place
 - `d`: the unit tells the agent what to do, what not to do, or how something must be done here. The grammar does not matter: an order, a ban, a norm stated as fact ("Functions get an `async_` prefix"), a permission, "when X, do Y". Not `d`: description of the codebase, command catalogues, examples, lead-in lines.
 - `r`: only when `d` is true. The unit itself says why: a cause, a purpose, or what goes wrong otherwise. A pointer to another file, a decision id or "(see X)" is not a why.
 
-Judge the meaning, in whatever language the harness is written. The word-list guess is hidden from you on purpose; do not look it up in `audit.json`. Then:
+Judge the meaning, in whatever language the harness is written. Use the strongest model you have for this step: in tests, small models disagreed with themselves most about what counts as a reason. The word-list guess is hidden from you on purpose; do not look it up in `audit.json`. Then:
 
 ```bash
 python3 ${CLAUDE_PLUGIN_ROOT}/skills/harness-maze/scripts/label.py apply audit.json labels.json

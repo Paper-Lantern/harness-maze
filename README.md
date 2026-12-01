@@ -78,7 +78,17 @@ Checked against 300 rule units drawn at random from 23 public instruction files 
 | word lists on rule units | 0.89 | 0.67 / 0.78 | 75% |
 | reader on a sample (`label.py`) | the reader is the measure | | 95% interval held the true value in 98% of 400 simulated audits, about 16 points wide at 120 judged units |
 
-Two things this showed. A third of content lines in real files sit inside a rule that wraps over several lines, so reading line by line splits rules from their reasons. And no word list finds a reason reliably, because reasons are ordinary prose; that is why the reader path exists. Method, caveats and how to re-run: [`eval/RESULTS.md`](eval/RESULTS.md).
+Two things this showed. A third of content lines in real files sit inside a rule that wraps over several lines, so reading line by line splits rules from their reasons. And no word list finds a reason reliably, because reasons are ordinary prose; that is why the reader path exists. Fresh agents given the same units agreed with the labels at directive F1 0.87 to 0.96, and all but one of six runs landed within four points of the 80%.
+
+## Does it matter to the agent
+
+A small experiment, 220 fresh agent sessions on constructed situations:
+
+- **Reasons.** The same four rules, with and without "because …". On edge cases where the letter of a rule applies but its reason does not, agents over-applied the rule in 90% of runs without the reason and 62% with it. The two larger models went from 50% to 81–88% reason-consistent decisions; the small model did not move.
+- **Contradictions.** Agents did not behave at random. They mostly obeyed the more cautious of two clashing rules, so the owner's newer "don't wait, pick a reading" lost 9 times out of 10 until the old rule was deleted. After cleanup: 10 of 10.
+- **Dead links.** With the style guide missing, 0 of 10 agents found a naming rule and they spent 5.3 turns looking. With the link repaired, 10 of 10 in 2.9 turns.
+
+These are stated decisions in made-up situations with ten runs per cell, so read them as a first check, not proof. Method, every answer, caveats and how to re-run: [`eval/RESULTS.md`](eval/RESULTS.md).
 
 ## Field note
 
@@ -99,7 +109,7 @@ None of these were visible from inside any single file. Every one was obvious on
 ## Limits
 
 - Without `label.py`, directive/reason is a word-list guess, English and Korean only. Trust the direction, not the last digit. With it, the number is as good as the reader, and one reader's judgement is still one reader's.
-- The evaluation above has one labeller and English public files only. The Korean list was tuned on a private harness and is not in the public gold set. Whether cleaning up what the map shows makes an agent behave better has not been measured here.
+- The evaluation above has one labeller and English public files only. The Korean list was tuned on a private harness and is not in the public gold set. The behaviour experiment is small and uses stated decisions; loops and reading cost were not tested.
 - KB read is a lower bound: files counted once, tool output and conversation ignored.
 - The algorithm view is a human (or agent) reading, made checkable by quoting sources. If two readers trace the same entry differently, that ambiguity is itself a finding.
 
