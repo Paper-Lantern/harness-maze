@@ -248,6 +248,25 @@ class ToolsFromRules(unittest.TestCase):
                          [('concept', ['scripts/a.sh', 'tools/b.py'])])
 
 
+    def test_no_false_positives_from_script_args_shims_and_example_paths(self):
+        d = tree({'CLAUDE.md': ('- Run `node scripts/run.mjs case.txt -- --point 3 --sec 5`.\n'
+                                '- Run `python tools/sync.py --fast`.\n'
+                                '- Run `python tools/notes.py --dry`.\n'),
+                  'scripts/run.mjs': 'console.log(process.argv)\n',
+                  'tools/sync.py': 'from sync import main\nmain()\n',
+                  'tools/sync/__init__.py': 'def main():\n    flag = "--fast"\n',
+                  'tools/notes.py': ('"""Usage: notes.py --dry\n\nReads docs/x.md and a.md for example."""\n'
+                                     '# e.g. data/sample.json\n'
+                                     'import argparse\n'
+                                     'argparse.ArgumentParser().add_argument("--dry", help="like out/report.jsonl")\n'
+                                     'open("out/log.jsonl", "a")\n'
+                                     'open("data/real.csv")\n')})
+        a = scan.scan([d], dates='off')
+        rows = {t['key']: t['problems'] for t in a['tools']}
+        self.assertEqual(rows.get('scripts/run.mjs', []), [])
+        self.assertEqual(rows.get('tools/sync.py', []), [])
+        self.assertEqual(rows['tools/notes.py'], ['data missing: data/real.csv'])
+
 class External(unittest.TestCase):
     def test_external_file_is_quotable_and_one_side_can_stay_unverified(self):
         d = tree({'CLAUDE.md': '- Merge your own PR when CI is green.\n'})

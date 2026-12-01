@@ -36,7 +36,7 @@ Standard library only.
 import argparse, hashlib, json, os, re, shlex, subprocess, sys, time, unicodedata
 from collections import defaultdict
 
-VERSION = '0.3.0'
+VERSION = '0.3.1'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
@@ -474,6 +474,73 @@ PKG_BUILTIN = {'install', 'i', 'ci', 'add', 'remove', 'rm', 'uninstall', 'update
 NPM_DIRECT = {'test', 't', 'start', 'stop', 'restart'}
 DATA_RX = re.compile(r'''['"`]([\w.@\-]+(?:/[\w.@\-]+)+\.(?:json|jsonl|ndjson|csv|tsv|sql|ya?ml|toml|db|sqlite|md|txt))['"`]''')
 FLAG_RX = re.compile(r'(?<![\w-])(--[A-Za-z][\w-]*)')
+PLACEHOLDER = {'x', 'y', 'z', 'a', 'b', 'c', 'foo', 'bar', 'baz', 'example', 'sample', 'file', 'path', 'name', 'my', 'your'}
+WRITE_RX = re.compile(r'''open\([^)]*,\s*['"][wax]|write_?(?:text|bytes|File(?:Sync)?)|appendFile|createWriteStream|'''
+                      r'''makedirs|mkdir|\.dump\(|>>?\s*['"]?[\w.]''')
+EXAMPLE_RX = re.compile(r'(?i)\bhelp\s*=|\busage\b|\be\.g\.|\bexample|\bfor instance\b|예[:)：]|예시|예를 들')
+PY_IMPORT = re.compile(r'^\s*(?:from\s+(\.*[\w.]*)\s+import|import\s+([\w.]+))', re.M)
+JS_IMPORT = re.compile(r'''(?:from\s+|require\(\s*|import\(\s*|^\s*import\s+)['"](\.{1,2}/[^'"]+)['"]''', re.M)
+SH_SOURCE = re.compile(r'''(?:^|[\s;&|])(?:source|\.|bash|sh|python3?|node)\s+['"]?([\w.@\-/$\{\}]+\.(?:sh|py|mjs|cjs|js))''', re.M)
+
+
+def own_args(args):
+    """The arguments a tool itself takes: everything after a lone `--` belongs to whatever it runs next."""
+    return re.split(r'(?:^|\s)--(?=\s|$)', args or '', maxsplit=1)[0]
+
+
+def code_only(src, path):
+    """Source with comments and docstrings blanked, line count kept, so example paths in prose do not count."""
+    src = re.sub(r'(?s)(\"\"\"|\'\'\').*?\1', lambda m: '\n' * m.group(0).count('\n'), src)
+    if path.endswith(('.js', '.mjs', '.cjs', '.ts')):
+        src = re.sub(r'(?s)/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), src)
+        src = re.sub(r'(?m)^\s*//.*$', '', src)
+    else:
+        src = re.sub(r'(?m)^\s*#.*$', '', src)
+    return src
+
+
+def data_refs(src, path):
+    """Data paths a script reads: quoted in code, not in a comment, help or usage text, not written, not a placeholder."""
+    out = set()
+    for line in code_only(src, path).split('\n'):
+        if EXAMPLE_RX.search(line) or WRITE_RX.search(line):
+            continue
+        for ref in DATA_RX.findall(line):
+            stem = os.path.splitext(os.path.basename(ref))[0].lower()
+            if stem in PLACEHOLDER or '$' in ref or '{' in ref:
+                continue
+            out.add(ref)
+    return out
+
+
+def local_modules(path, src):
+    """Files a script hands its work to: local imports, a same-name package, sourced scripts. One step."""
+    d, out = os.path.dirname(path), []
+    stem = os.path.splitext(os.path.basename(path))[0]
+    if path.endswith('.py'):
+        names = [m.group(1) or m.group(2) for m in PY_IMPORT.finditer(src)] + [stem]
+        for n in names:
+            rel = n.lstrip('.').replace('.', '/')
+            if not rel:
+                continue
+            for cand in (os.path.join(d, rel + '.py'), os.path.join(d, rel)):
+                if os.path.isfile(cand) and cand != path:
+                    out.append(cand)
+                elif os.path.isdir(cand):
+                    for r, _, fs in os.walk(cand):
+                        out += [os.path.join(r, f) for f in sorted(fs) if f.endswith('.py')]
+    elif path.endswith(('.js', '.mjs', '.cjs', '.ts')):
+        for ref in JS_IMPORT.findall(src):
+            for cand in (ref, ref + '.js', ref + '.mjs', ref + '.ts', os.path.join(ref, 'index.js')):
+                c = os.path.normpath(os.path.join(d, cand))
+                if os.path.isfile(c):
+                    out.append(c)
+                    break
+    for ref in SH_SOURCE.findall(src):
+        c = os.path.normpath(os.path.join(d, ref))
+        if '$' not in ref and os.path.isfile(c) and c != path:
+            out.append(c)
+    return out[:50]
 
 
 def commands(text):
@@ -574,14 +641,21 @@ class Tools:
             src = read_text(path)
         except OSError:
             return
-        for fl in FLAG_RX.findall(args or ''):
+        flags = FLAG_RX.findall(own_args(args))
+        if flags and any(fl not in src for fl in flags):
+            for m in local_modules(path, src):
+                try:
+                    src += '\n' + read_text(m)
+                except OSError:
+                    pass
+        for fl in flags:
             if fl not in row['flags_used']:
                 row['flags_used'].append(fl)
             if fl not in src and fl not in row['flags_missing']:
                 row['flags_missing'].append(fl)
         if row['data'] is None:
             row['data'] = []
-            for ref in sorted(set(DATA_RX.findall(src))):
+            for ref in sorted(data_refs(read_text(path), path)):
                 p = self.find(ref, [root or os.path.dirname(path), os.path.dirname(path)])
                 t = self.changed(p, root)
                 age = self.age(t)
