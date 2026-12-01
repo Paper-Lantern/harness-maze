@@ -740,15 +740,17 @@ class Tools:
         return rows
 
 
-def near_concept(text, key, pat, reach=120):
-    """Does the rule tie this tool to the concept? A long unit (one row of a decision table) can name the
-    concept and several tools for other reasons; only a tool named within reach of the concept counts."""
-    name = key.rsplit('/', 1)[-1]
-    spots = [m.start() for m in re.finditer(re.escape(name), text)]
-    if not spots:
-        return True
-    hits = [m.start() for m in re.finditer(pat, text, re.I)]
-    return any(abs(a - b) <= reach for a in spots for b in hits)
+def tied_to_concept(text, keys, pat):
+    """Tools a unit ties to the concept. A long unit (one row of a decision table) can name the concept and
+    several tools for other reasons, so each mention of the concept claims only the tool named nearest to it.
+    A tool whose name is not in the text (a package script, a make target) is kept."""
+    spots = {k: [m.start() for m in re.finditer(re.escape(k.rsplit('/', 1)[-1]), text)] for k in keys}
+    found = {k: v for k, v in spots.items() if v}
+    out = {k for k in keys if k not in found}
+    for m in re.finditer(pat, text, re.I):
+        if found:
+            out.add(min(found, key=lambda k: min(abs(x - m.start()) for x in found[k])))
+    return [k for k in keys if k in out]
 
 
 def tool_forks(tools, recs, concepts):
@@ -759,9 +761,8 @@ def tool_forks(tools, recs, concepts):
         keys = defaultdict(list)
         for r in recs:
             if r.get('tools') and re.search(pat, r['text'], re.I):
-                for k in r['tools']:
-                    if near_concept(r['text'], k, pat):
-                        keys[k].append(f"{r['file']}:{r['line']}")
+                for k in tied_to_concept(r['text'], r['tools'], pat):
+                    keys[k].append(f"{r['file']}:{r['line']}")
         if len(keys) > 1:
             out.append(dict(why='concept', name=name, tools={k: v for k, v in sorted(keys.items())}))
     stems = defaultdict(list)

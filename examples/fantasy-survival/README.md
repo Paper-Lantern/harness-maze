@@ -22,13 +22,15 @@ The source repositories are private, so only the page and the trace are here; `a
 - **A rule built on a premise that no longer holds.** A skill says threads never talk to the owner directly, so only the coordinator records what the owner says. On the platform this studio uses, the owner writes straight into threads. Two walkers opened that skill, found it was not for them, and had no other procedure.
 - **One request, several targets.** "Redraw the flag": there are three flags on screen, and another thread is rebuilding one of them. Two walkers stopped to ask which; the large model picked one and went on.
 
-**What the scan got right and wrong**, checked by hand:
+**What 0.6.0 adds, from this run.** Two of the traps above are now measured. `attention` sets commits per code folder in the last 30 days against how often the rules name it: the battle-code folder had 23% of the commits and 3% of the mentions and is the first folder flagged. `line_refs` checks every line number a rule names: the "around line 1165" comes up with 9 commits to that file since the rule was written, alongside four others. The page in this folder is drawn with 0.6.0 and without the owner's list of known exceptions, so it shows the raw 32 dead links and 7 tool problems; all 32 links and 6 of the 7 tools point at run outputs, local settings, test data or the previous project's repo, which the owner lists as expected. The one left is the content registry below.
+
+**What the scan got right and wrong**, checked by hand (0.5.0):
 
 | finding | verdict |
 |---|---|
 | tool with a problem: a content registry script reads three docs that no longer exist | real. An art skill tells agents to run `--check`, and it prints an error |
 | near-duplicate pairs | 2 of 3 are the same rule copied into the two always-loaded files, one of them drifted (one copy lost a clause) |
-| tool fork: the merge check and the determinism lint "do the same job" | false. Both tools are named in one row of the decision table, and every tool in a matching unit was counted for the concept |
+| tool fork: the merge check and the determinism lint "do the same job" | false. Both tools are named in one row of the decision table, and every tool in a matching unit was counted for the concept. Fixed in 0.6.0: each mention of the concept claims only the nearest tool |
 
 **Walkers need checking too.** The small model reported a missing section that is there, and read a table and a sentence that agree as a contradiction. The `did` lines on the page are the walkers' own accounts; where one was wrong, the page says so.
 
