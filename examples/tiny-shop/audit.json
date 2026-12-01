@@ -1,7 +1,7 @@
 {
  "meta": {
   "tool": "harness-maze",
-  "tool_version": "0.5.0",
+  "tool_version": "0.6.0",
   "options": {
    "includes": [
     "docs/*.md:read"
@@ -15,7 +15,8 @@
    "concepts": "da3be72f443a",
    "lexicon": "b8e42741823f",
    "dates": "off",
-   "stale_days": 30
+   "stale_days": 30,
+   "active_days": 30
   },
   "harness": "301bbaffcc0b33b5",
   "file_hashes": {
@@ -53,6 +54,9 @@
   "tools": 6,
   "tool_problems": 5,
   "tool_forks": 1,
+  "line_refs": 0,
+  "stale_line_refs": 0,
+  "attention_flags": 0,
   "method": "reader",
   "lexicon_check": {
    "judged": 54,
@@ -477,6 +481,7 @@
    }
   }
  ],
+ "line_refs": [],
  "records": [
   {
    "id": "68f96937c0",

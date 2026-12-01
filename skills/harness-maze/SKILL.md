@@ -28,6 +28,8 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/harness-maze/scripts/scan.py <repo-root> -o
 - Symlinked folders are read and listed under `meta.symlinks`. Pass `--no-follow-symlinks` to list them without reading.
 - Text the agent gets from outside the repo (a platform system prompt, a pasted policy) can join the audit with `--external NAME=FILE`. Its units are labelled `ext:NAME` and can be quoted as `ext:NAME:LINE`.
 - Rules that name a script or command are traced to it. The `tools` section lists each one with its problems: the file is missing, a flag the rule uses does not appear in the script, a data file the script reads is missing or has not changed in `--stale-days` days (dates from git by default; `--dates mtime` or `off`). Two tools that do the same job are listed as forks.
+- Two drift checks need git. `line_refs` lists every line a rule names (`app.py:120`, `line 120`, `120줄`), whether it is past the end of the file, and how many commits changed the file after the rule was written. `attention` sets commits per code folder over `--active-days` (default 30) against how often the rules name that folder or a file in it; a busy folder the rules hardly name is flagged. In a walk, that flag is where to expect an agent searching the wrong code.
+- For CI, `--fail-on dead_links,tool_problems,stale_line_refs` exits 1 when any of those counts is above zero.
 - If `${CLAUDE_PLUGIN_ROOT}` is empty (the skill was copied, not installed as a plugin), use the path of this skill's folder instead.
 
 Read the one-line summary it prints. Keep `audit.json`: `meta` records the tool version, the options and a fingerprint of the harness text, so a later audit can be compared with this one; `records` holds every rule unit (one list item, paragraph or table row) with its `file`, `line` and text, which you will quote from.
@@ -105,7 +107,7 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/harness-maze/scripts/render.py audit.json f
 
 ### 7. Report
 
-Lead with the maze: which entry is the worst, where the trace or the walkers got lost, and what the trap is in one sentence each. Then four numbers: % of directives with no reason, contradictions, steps and KB before the first action (worst entry), loops with no exit. Add the tools with a problem and the tool forks if there are any. Then the two or three findings that explain most of the maze, each with its quotes. Attach `maze.html`.
+Lead with the maze: which entry is the worst, where the trace or the walkers got lost, and what the trap is in one sentence each. Then four numbers: % of directives with no reason, contradictions, steps and KB before the first action (worst entry), loops with no exit. Add the tools with a problem and the tool forks if there are any, the line refs that moved and the folders flagged in `attention`. Then the two or three findings that explain most of the maze, each with its quotes. Attach `maze.html`.
 
 Say plainly how each number was made. Directive / reason: judged by you on every unit, or on a sample with the interval `label.py` printed, or (if step 2 was skipped) a word-list guess. Contradictions and flows are your reading; the quotes let the owner check it.
 

@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
+- **Line numbers that moved.** `line_refs` in `audit.json` and a card on the page: every line a rule names (`app.py:120`, `line 120`, `120줄`, `120행`), whether it is past the end of the file, and how many commits changed the file after the rule's line was written (git blame against git log). On the real-harness example it found the "around line 1165" that a walker tripped over; the code had moved to line 1803 across 9 commits.
+- **Where the work is, where the rules point.** `attention`: commits per code folder over `--active-days` (default 30) against rule units that name the folder or a file in it, with a flag when the two part ways. On the real-harness example the folder holding the current game's battle code had 23% of the commits and 2% of the mentions, the trap all three walkers hit, and the first folder flagged.
+- **`--fail-on KEY[,KEY...]`** for CI: exit 1 when any named count is above zero.
+- **Fewer false tool forks.** In a long unit (a row of a decision table) only a tool named near the concept counts toward it. The one fork the real-harness example reported was two tools named for different reasons in the same row.
+- README: a section on neighbouring tools (agnix, driftlint, claude-md-doctor) and what each is better at.
 - New example, `examples/fantasy-survival`: a real game studio harness walked by three models through three situations, with what the scan got right and wrong, checked by hand.
 - Step 4b asks walkers for a work log instead of an account of their reasoning (one model's safeguards refused the old wording on every run), and says to check walker reports before drawing them.
 

@@ -388,3 +388,81 @@ class Version(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def git_repo(files):
+    """A repo with one commit per item of files (a list of dicts), dated a day apart."""
+    d = tree({})
+    env = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@example.com',
+               GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@example.com')
+    subprocess.run(['git', 'init', '-q', d], check=True)
+    for i, step in enumerate(files):
+        for rel, body in step.items():
+            p = os.path.join(d, *rel.split('/'))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'w', encoding='utf-8') as fh:
+                fh.write(body)
+        stamp = f'@{1_800_000_000 + i * 86400} +0000'
+        e = dict(env, GIT_AUTHOR_DATE=stamp, GIT_COMMITTER_DATE=stamp)
+        subprocess.run(['git', '-C', d, 'add', '-A'], check=True, env=e)
+        subprocess.run(['git', '-C', d, 'commit', '-q', '-m', f'c{i}'], check=True, env=e)
+    return d
+
+
+class Drift(unittest.TestCase):
+    def test_finds_line_refs_in_several_spellings(self):
+        import drift
+        refs = drift.find_line_refs('See `app/main.py:12`, `lib/x.gd` 1165줄 근처, and `util.ts` line 40.')
+        self.assertEqual(refs, [('app/main.py', 12), ('lib/x.gd', 1165), ('util.ts', 40)])
+
+    def test_line_ref_past_the_end_and_moved_since(self):
+        code = ''.join(f'line {i}\n' for i in range(50))
+        d = git_repo([{'CLAUDE.md': '# Rules\n\n- The guard is in `src/app.py:40`.\n- Also `src/app.py:80`.\n',
+                       'src/app.py': code},
+                      {'src/app.py': 'new\n' + code},
+                      {'src/app.py': 'newer\n' + code}])
+        a = scan.scan([d], dates='git', active_days=0)
+        rows = {x['target_line']: x for x in a['line_refs']}
+        self.assertEqual(rows[40]['changed_since'], 2)
+        self.assertIn('past the end', rows[80]['problem'])
+        self.assertEqual(a['summary']['stale_line_refs'], 2)
+
+    def test_no_dates_no_history_check(self):
+        d = tree({'CLAUDE.md': '- See `src/app.py:2`.\n', 'src/app.py': 'a\nb\nc\n'})
+        a = scan.scan([d], dates='off')
+        self.assertEqual(a['line_refs'][0].get('problem'), None)
+        self.assertNotIn('attention', a)
+
+    def test_attention_flags_a_busy_folder_the_rules_never_name(self):
+        steps = [{'CLAUDE.md': '- Combat lives in `src/old/fight.py` and `src/old/rules.py`.\n',
+                  'src/old/fight.py': 'x\n', 'src/old/rules.py': 'x\n', 'src/new/battle.py': 'x\n'}]
+        steps += [{'src/new/battle.py': f'x{i}\n'} for i in range(6)]
+        d = git_repo(steps)
+        import drift
+        recs = scan.scan([d], dates='off')['records']
+        att = drift.attention(recs, [d], False, days=100000, min_commits=1)
+        by = {r['folder']: r for r in att['folders']}
+        self.assertEqual(by['src/new']['flag'], 'busy, rarely named')
+        self.assertEqual(by['src/new']['mentions'], 0)
+        self.assertGreater(by['src/old']['mentions'], 0)
+
+
+class Forks(unittest.TestCase):
+    def test_tool_far_from_the_concept_in_one_long_row_is_not_a_fork(self):
+        row = ('| d1 | Before merging run `node tools/merge-check.mjs <PR>` yourself. ' + 'Background. ' * 20 +
+               'Lints are widened (`tools/lint-time.mjs`) to catch wall-clock use. |\n')
+        d = tree({'CLAUDE.md': '# Rules\n\n| id | rule |\n|---|---|\n' + row,
+                  'tools/merge-check.mjs': '//\n', 'tools/lint-time.mjs': '//\n'})
+        c = os.path.join(d, 'c.json')
+        dump({'merge check': 'merge-check|before merging'}, c)
+        a = scan.scan([d], concepts_path=c, dates='off')
+        self.assertEqual(a['tool_forks'], [])
+
+
+class FailOn(unittest.TestCase):
+    def test_exit_code_follows_the_counts(self):
+        d = tree({'CLAUDE.md': '- Read [guide](docs/missing.md).\n'})
+        out = os.path.join(d, 'a.json')
+        self.assertEqual(run('scan.py', d, '-o', out, '--dates', 'off', '--fail-on', 'dead_links').returncode, 1)
+        self.assertEqual(run('scan.py', d, '-o', out, '--dates', 'off', '--fail-on', 'tool_problems').returncode, 0)
+        self.assertNotEqual(run('scan.py', d, '-o', out, '--dates', 'off', '--fail-on', 'nope').returncode, 0)

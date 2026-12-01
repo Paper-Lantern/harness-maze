@@ -48,6 +48,14 @@ A rule that says "run X" is only as good as X. A missing script, a flag the scri
 
 Two scripts that answer the same question will drift, and the rules that name them will start to disagree. Pick one, point every rule at it, and remove the other.
 
+## Line numbers that moved
+
+A line number in a rule is a promise about a file that keeps changing. Past the end, it is a dead link; changed since, it may still be right but nobody has checked. Point at a function or a search string instead of a number, or drop the number.
+
+## Where the work is, where the rules point
+
+"Busy, rarely named" is the dangerous one: the team works there every day, and the docs the rules send the agent to describe something else. Check the code map or architecture doc for that folder first. "Named often, little work" is usually a tool folder (fine) or a system being retired whose docs still sit on the main road.
+
 ## What the scan could not see
 
 `meta.unfollowed` lists links past the follow depth, `meta.symlinks` the linked folders, and the summary the units in a language with no word list. If a finding depends on one of those, say so; the map is silent there, not clean.

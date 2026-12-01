@@ -35,6 +35,8 @@ python3 harness-maze/skills/harness-maze/scripts/scan.py path/to/repo -o audit.j
 python3 harness-maze/skills/harness-maze/scripts/render.py audit.json -o maze.html
 ```
 
+In CI, `--fail-on dead_links,tool_problems,stale_line_refs` makes `scan.py` exit 1 when any of those counts is above zero.
+
 That gives you the data view with a word-list guess for "is this an order, does it say why". To have a reader judge that instead (any language, with an error bar), and to add the algorithm view, see below. To rebuild the example exactly:
 
 ```bash
@@ -58,6 +60,8 @@ python3 $S/render.py audit.json flows.json -o maze.html
 | **Repetition** | A rule copied into five files gets edited in one. That is where the next contradiction comes from. |
 | **Tools with a problem** | A rule that says "run `scripts/x.sh --fast`" is a call. If the script is gone, the flag is not in its source, or the data file it reads is missing or has not changed in a month, the agent follows the rule into a wall. |
 | **Two tools for one job** | Two docs that each point at a different script for the same task. The agent uses whichever doc it read first, and the two scripts drift apart. |
+| **Line numbers that moved** | "The guard is around line 1165 of `level.gd`." Each line a rule names is checked against the file: is it still there, and how many commits changed the file after the rule was written. The agent opens the right file at the wrong place. |
+| **Where the work is, where the rules point** | Commits per code folder in the last 30 days against how often the rules name that folder or a file in it. A folder the team is busy in that the harness hardly names usually means a map that describes the previous system: every link opens, and the agent still looks in the wrong place. |
 
 ## How it works
 
@@ -122,12 +126,25 @@ The method came out of auditing a real harness in daily use. The numbers (taken 
 
 None of these were visible from inside any single file. Every one was obvious on the map.
 
+## Other tools in this space
+
+Linters for instruction files have grown up alongside this one. They are the better choice when you want a fast check in CI or the editor, and harness-maze is not trying to replace them:
+
+| | what it is good at |
+|---|---|
+| [agnix](https://github.com/agent-sh/agnix) | hundreds of format rules for CLAUDE.md, AGENTS.md, skills, hooks and MCP across many agents; editor plugins, LSP, autofix |
+| [driftlint](https://github.com/alifurkangokce/driftlint) | claims the code no longer supports: dead paths and commands, size budgets, twin files drifting; SARIF, PR-only diffs, a baseline |
+| [claude-md-doctor](https://github.com/agent-clinic/claude-md-doctor) | size and token vitals, dead references, countable claims checked against the repo, a backtest of rules against past sessions |
+
+What harness-maze adds is the algorithm view: which files an agent actually reads from each way work starts, where two rules pull it opposite ways, how much it reads before the first real action, and, with walkers, where agents of different sizes really get lost. The [real-harness example](examples/fantasy-survival) is the case for it: the data view was clean, and the walkers still found a code map that describes the previous game. From these tools it borrowed `--fail-on` for CI and the idea that a rule is a claim about the code that can go stale, which became the line-number and attention checks.
+
 ## Limits
 
 - Without `label.py`, directive/reason is a word-list guess, English and Korean only. Long Latin-script units are sorted into English or not one by one, so a Spanish file with one English rule counts that rule. Trust the direction, not the last digit. With it, the number is as good as the reader, and one reader's judgement is still one reader's.
 - The evaluation above has one labeller and English public files only. The Korean list was tuned on a private harness and is not in the public gold set. The behaviour experiment is small and uses stated decisions; loops and reading cost were not tested. Agreement between two tracers was measured on two harnesses only.
 - KB read is a lower bound: files counted once, tool output and conversation ignored.
-- Tool tracing reads commands in backticks and code blocks. A bare path in prose counts as a tool only if it looks like one (a script extension, a flag, or a `scripts/` or `tools/` folder). Flags are looked for in the script and the local modules it imports. Data files are found when the script names them as quoted paths it reads, outside comments and help text; one built at run time is not seen. "Two tools for one job" needs a concept list (`--concepts`) or two scripts with the same name.
+- Tool tracing reads commands in backticks and code blocks. A bare path in prose counts as a tool only if it looks like one (a script extension, a flag, or a `scripts/` or `tools/` folder). Flags are looked for in the script and the local modules it imports. Data files are found when the script names them as quoted paths it reads, outside comments and help text; one built at run time is not seen. "Two tools for one job" needs a concept list (`--concepts`) or two scripts with the same name, and in a long unit counts only a tool named near the concept.
+- Line numbers are found when a file name is followed by `:120`, `line 120` or `120줄`/`120행`. "Changed since" needs git on both files and only says the file moved, not that the line did. Attention reads git history and code files only; a generated or vendored folder can look busy.
 - The algorithm view is a human (or agent) reading, made checkable by quoting sources. If two readers trace the same entry differently, that ambiguity is itself a finding.
 
 ## Layout
