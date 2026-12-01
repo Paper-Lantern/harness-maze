@@ -1,7 +1,7 @@
 {
  "meta": {
   "tool": "harness-maze",
-  "tool_version": "0.3.1",
+  "tool_version": "0.4.0",
   "options": {
    "includes": [
     "docs/*.md:read"
@@ -490,7 +490,8 @@
    "directive": false,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "fact"
   },
   {
    "id": "b96b8b66de",
@@ -507,7 +508,8 @@
    "links": [],
    "tools": [
     "npm run test"
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "6a8e4ff3eb",
@@ -521,7 +523,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "8c8fa5a31c",
@@ -535,7 +538,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "999c757060",
@@ -549,7 +553,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "86b7bf59f1",
@@ -563,7 +568,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "aa301d13cf",
@@ -577,7 +583,8 @@
    "directive": true,
    "reason": true,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "f3eac7d481",
@@ -600,7 +607,8 @@
      "ref": "docs/STYLE.md",
      "ok": false
     }
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "c1cfc67444",
@@ -614,7 +622,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "3aaea7551d",
@@ -628,7 +637,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "bb0a8c7228",
@@ -642,7 +652,8 @@
    "directive": false,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "pointer"
   },
   {
    "id": "df004050b9",
@@ -661,7 +672,8 @@
      "ref": "docs/ARCHITECTURE.md",
      "ok": true
     }
-   ]
+   ],
+   "kind": "pointer"
   },
   {
    "id": "ed14f5d1d0",
@@ -675,7 +687,8 @@
    "directive": true,
    "reason": true,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "8f3256b6dc",
@@ -689,7 +702,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "874d51c3fc",
@@ -703,7 +717,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "94dd978f71",
@@ -717,7 +732,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "35ca6a550f",
@@ -731,7 +747,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "7f96e7724f",
@@ -757,7 +774,8 @@
    ],
    "tools": [
     "scripts/old-deploy.sh"
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "813177e5a4",
@@ -771,7 +789,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "b4e0369c66",
@@ -785,7 +804,8 @@
    "directive": true,
    "reason": true,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "a1ebc39d00",
@@ -804,7 +824,8 @@
      "ref": "api/errors.ts",
      "ok": true
     }
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "4d765bc34c",
@@ -821,7 +842,8 @@
    "links": [],
    "tools": [
     "npm run test:api"
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "c4a9fca076",
@@ -835,7 +857,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "2debcab551",
@@ -854,7 +877,8 @@
      "ref": "docs/RELEASE_CHECKLIST.md",
      "ok": false
     }
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "ebe3a62e8d",
@@ -873,7 +897,8 @@
      "ref": "package.json",
      "ok": true
     }
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "2f386901b7",
@@ -887,7 +912,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "66b579250e",
@@ -901,7 +927,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "47715c3513",
@@ -915,7 +942,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "fd236d3e60",
@@ -929,7 +957,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "7d17ccc149",
@@ -943,7 +972,8 @@
    "directive": true,
    "reason": true,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "0314f8664c",
@@ -957,7 +987,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "602657cd19",
@@ -971,7 +1002,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "aabaaa74bc",
@@ -985,7 +1017,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "d3b2294474",
@@ -999,7 +1032,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "e02cdd0ecd",
@@ -1013,7 +1047,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "3dd0ac8fc4",
@@ -1032,7 +1067,8 @@
      "ref": "docs/STYLE.md",
      "ok": false
     }
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "e58e0327bd",
@@ -1046,7 +1082,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "8bd39cdf56",
@@ -1060,7 +1097,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "b4105602e1",
@@ -1074,7 +1112,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "6cdf57ae07",
@@ -1088,7 +1127,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "5974c79589",
@@ -1102,7 +1142,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "8269dac5c5",
@@ -1121,7 +1162,8 @@
      "ref": "jobs/sync.js",
      "ok": true
     }
-   ]
+   ],
+   "kind": "fact"
   },
   {
    "id": "a25c30f01b",
@@ -1140,7 +1182,8 @@
      "ref": "runbooks/sync.md",
      "ok": true
     }
-   ]
+   ],
+   "kind": "pointer"
   },
   {
    "id": "98e0a3adf2",
@@ -1154,7 +1197,8 @@
    "directive": false,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "other"
   },
   {
    "id": "703d4ac244",
@@ -1173,7 +1217,8 @@
      "ref": "docs/ARCHITECTURE.md",
      "ok": true
     }
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "96ab33e536",
@@ -1190,7 +1235,8 @@
    "links": [],
    "tools": [
     "scripts/dev-db.sh"
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "0316974499",
@@ -1207,7 +1253,8 @@
    "links": [],
    "tools": [
     "npm run test"
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "3f545bc173",
@@ -1221,7 +1268,8 @@
    "directive": true,
    "reason": true,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "77e3da74aa",
@@ -1235,7 +1283,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "719f25a856",
@@ -1252,7 +1301,8 @@
    "links": [],
    "tools": [
     "scripts/stock_lookup.py"
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "8eee7dfb45",
@@ -1266,7 +1316,8 @@
    "directive": true,
    "reason": true,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "ddec14be3b",
@@ -1283,7 +1334,8 @@
    "links": [],
    "tools": [
     "tools/stock.mjs"
-   ]
+   ],
+   "kind": "rule"
   },
   {
    "id": "301e192367",
@@ -1297,7 +1349,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   },
   {
    "id": "3a4d7c52a6",
@@ -1311,7 +1364,8 @@
    "directive": true,
    "reason": false,
    "by": "reader",
-   "links": []
+   "links": [],
+   "kind": "rule"
   }
  ]
 }

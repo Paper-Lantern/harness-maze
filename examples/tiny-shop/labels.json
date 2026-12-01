@@ -1,5 +1,5 @@
 {
- "how": "For each unit set d and r. d: true if the unit tells the agent what to do, what not to do, or how something must be done here, in whatever grammatical form (order, ban, norm stated as fact, permission, 'when X, do Y'). false for description, reference, examples, headings, command catalogues. r: true only if d is true and the unit itself gives a why: a cause, a purpose, or what goes wrong otherwise. A pointer to another file or a decision id is not a why. Judge the meaning, not the wording. 'section' is the heading the unit sits under; use it as context.",
+ "how": "For each unit set kind and r. Judge the meaning, in whatever language it is written, not the wording. 'section' is the heading the unit sits under; use it as context.\n\nkind, exactly one of:\n- \"rule\": it says what the agent must, should, may or must not do, or how something is to be done in this project. The grammar does not matter: orders and bans, permissions, conditionals (\"when X, do Y\"), routing (\"for X, use the Y skill\"), steps of a procedure, and conventions about how things are written, named or structured, even when stated as plain fact or as a bare list (\"Functions get an `async_` prefix\").\n- \"fact\": it says how the system, a tool or the world is or behaves, even when a careful agent would adjust to it (\"imports don't need `.js` extensions\", what a tool requires to run). The test: the agent can break a rule; it cannot break a fact.\n- \"pointer\": it says where something is or what something is, without telling the agent to do anything: a file and what it holds, a command and what it does, \"the rules for X live in Y\".\n- \"data\": one row of a glossary, mapping or value table: a term and its replacement, a category and its limit. It is material a rule elsewhere refers to. If the row spells out an instruction of its own (a ban, a \"must\"), it is a rule.\n- \"other\": a lead-in or label with no content of its own (\"Ask first\", \"When editing existing code:\"), an example, a fragment.\nA unit that mixes a fact or a pointer with a rule is a rule.\n\nr, true or false, only for a rule: does the unit itself say why? True when some part of it gives a cause for the rule, the purpose of following it, or what goes wrong otherwise. It need not say \"because\", and it can be a separate sentence or a parenthesis (\"The suite runs under xdist, so refresh snapshots with -n0\", \"they go stale as soon as the file changes\").\nr is false when the extra text only\n- narrows, restates or illustrates the rule: conditions, exceptions, examples, \"X, not Y\";\n- states the task the step performs (\"run `make fmt` to format the code\"): that is what the step does, not why the rule exists;\n- points somewhere or cites authority: \"see X\", a file, a decision id or a date, \"this is mandatory\". Who decided a rule, or when, is not why.\nA quick test: delete the candidate text. If the agent would still know exactly what to do but no longer what the rule protects, it was a reason.",
  "units": [
   {
    "id": "703d4ac244",
@@ -7,7 +7,7 @@
    "line": 5,
    "section": "Onboarding",
    "text": "Read the architecture notes in `docs/ARCHITECTURE.md`.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -16,7 +16,7 @@
    "line": 14,
    "section": "tiny-shop > Rules",
    "text": "A watchdog wakes any idle agent every hour. When woken, look for the next ticket.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -25,7 +25,7 @@
    "line": 11,
    "section": "Release",
    "text": "Tag the release and push the tag.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -34,7 +34,7 @@
    "line": 9,
    "section": "Release",
    "text": "Never merge without approval from the maintainer.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -43,7 +43,7 @@
    "line": 11,
    "section": "Review",
    "text": "Leave comments inline, not in one big summary.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -52,7 +52,7 @@
    "line": 5,
    "section": "",
    "text": "Never return raw database errors to the client, since they leak table names.",
-   "d": true,
+   "kind": "rule",
    "r": true
   },
   {
@@ -61,7 +61,7 @@
    "line": 7,
    "section": "Triage",
    "text": "Open the board and list tickets marked `ready`.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -70,7 +70,7 @@
    "line": 3,
    "section": "Architecture",
    "text": "Storefront (`web/`) calls the API (`api/`). The API owns the database. The nightly job (`jobs/sync.js`) pulls stock from the supplier feed and writes it straight to the database.",
-   "d": false,
+   "kind": "fact",
    "r": false
   },
   {
@@ -79,7 +79,7 @@
    "line": 8,
    "section": "",
    "text": "Always run the full test suite before committing.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -88,7 +88,7 @@
    "line": 10,
    "section": "Onboarding",
    "text": "Look up stock with `python3 scripts/stock_lookup.py`.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -97,7 +97,7 @@
    "line": 9,
    "section": "tiny-shop > Rules",
    "text": "When unsure what a ticket means, ask the maintainer before starting.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -106,7 +106,7 @@
    "line": 8,
    "section": "Onboarding",
    "text": "Never commit `.env` files, because they hold live payment keys.",
-   "d": true,
+   "kind": "rule",
    "r": true
   },
   {
@@ -115,7 +115,7 @@
    "line": 18,
    "section": "tiny-shop > Where things are",
    "text": "Architecture notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)",
-   "d": false,
+   "kind": "pointer",
    "r": false
   },
   {
@@ -124,7 +124,7 @@
    "line": 5,
    "section": "Agent notes",
    "text": "Only touch files inside the ticket's scope.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -133,7 +133,7 @@
    "line": 9,
    "section": "Triage",
    "text": "If no ticket is ready, leave a one-line note and stop.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -142,7 +142,7 @@
    "line": 12,
    "section": "Onboarding",
    "text": "The storefront is a Next.js app. The API is an Express server. Stock sync runs nightly at 02:00 and writes to the same database. Most incidents so far came from the sync job overwriting manual stock edits, so treat `jobs/` with care.",
-   "d": true,
+   "kind": "rule",
    "r": true
   },
   {
@@ -151,7 +151,7 @@
    "line": 7,
    "section": "tiny-shop > Rules",
    "text": "Never force-push to any branch.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -160,7 +160,7 @@
    "line": 12,
    "section": "tiny-shop > Rules",
    "text": "Read `docs/ONBOARDING.md` and `docs/STYLE.md` before your first change.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -169,7 +169,7 @@
    "line": 6,
    "section": "Architecture",
    "text": "How to run and repair the sync job is in the [sync runbook](runbooks/sync.md).",
-   "d": false,
+   "kind": "pointer",
    "r": false
   },
   {
@@ -178,7 +178,7 @@
    "line": 3,
    "section": "Onboarding",
    "text": "Welcome. Before your first change:",
-   "d": false,
+   "kind": "other",
    "r": false
   },
   {
@@ -187,7 +187,7 @@
    "line": 7,
    "section": "Agent notes",
    "text": "Ask before adding a dependency.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -196,7 +196,7 @@
    "line": 4,
    "section": "",
    "text": "Every endpoint must validate its input.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -205,7 +205,7 @@
    "line": 8,
    "section": "Review",
    "text": "Make sure tests were added for new behavior.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -214,7 +214,7 @@
    "line": 3,
    "section": "Agent notes",
    "text": "Do not force push. History on shared branches must stay intact.",
-   "d": true,
+   "kind": "rule",
    "r": true
   },
   {
@@ -223,7 +223,7 @@
    "line": 9,
    "section": "Review",
    "text": "Flag any PR over 400 lines.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -232,7 +232,7 @@
    "line": 9,
    "section": "Onboarding",
    "text": "Ask the maintainer for access to the staging server.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -241,7 +241,7 @@
    "line": 8,
    "section": "tiny-shop > Rules",
    "text": "Merge your own PR as soon as CI is green.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -250,7 +250,7 @@
    "line": 7,
    "section": "Review",
    "text": "Check the diff against the ticket.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -259,7 +259,7 @@
    "line": 13,
    "section": "tiny-shop > Rules",
    "text": "Use the `release` skill for anything that ships.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -268,7 +268,7 @@
    "line": 17,
    "section": "tiny-shop > Where things are",
    "text": "API: `api/`, storefront: `web/`, jobs: `jobs/`",
-   "d": false,
+   "kind": "pointer",
    "r": false
   },
   {
@@ -277,7 +277,7 @@
    "line": 4,
    "section": "Stock sync runbook",
    "text": "If the supplier feed is down, stop and tell the maintainer.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -286,7 +286,7 @@
    "line": 11,
    "section": "Triage",
    "text": "Do not pick tickets marked `blocked`.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -295,7 +295,7 @@
    "line": 10,
    "section": "Review",
    "text": "Do not approve your own PR.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -304,7 +304,7 @@
    "line": 1,
    "section": "",
    "text": "Never merge a pull request yourself. A person merges it after review.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -313,7 +313,7 @@
    "line": 12,
    "section": "Review",
    "text": "Use `docs/STYLE.md` for naming questions.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -322,7 +322,7 @@
    "line": 13,
    "section": "Release",
    "text": "Watch error rates for 30 minutes after deploy, because most bad releases show up in that window.",
-   "d": true,
+   "kind": "rule",
    "r": true
   },
   {
@@ -331,7 +331,7 @@
    "line": 6,
    "section": "tiny-shop > Rules",
    "text": "Always run `npm test` before you commit.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -340,7 +340,7 @@
    "line": 7,
    "section": "",
    "text": "Run `npm run test:api` after any change.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -349,7 +349,7 @@
    "line": 6,
    "section": "Onboarding",
    "text": "Set up the dev database with `scripts/dev-db.sh --reset`.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -358,7 +358,7 @@
    "line": 7,
    "section": "Release",
    "text": "Read `docs/RELEASE_CHECKLIST.md`.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -367,7 +367,7 @@
    "line": 6,
    "section": "Agent notes",
    "text": "Prefer small commits.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -376,7 +376,7 @@
    "line": 8,
    "section": "Triage",
    "text": "If a ticket is ready, take the oldest one and start.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -385,7 +385,7 @@
    "line": 10,
    "section": "Release",
    "text": "Never force-push release branches.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -394,7 +394,7 @@
    "line": 7,
    "section": "Onboarding",
    "text": "Always run `npm test` before you commit.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -403,7 +403,7 @@
    "line": 10,
    "section": "Triage",
    "text": "Do not create new tickets yourself.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -412,7 +412,7 @@
    "line": 3,
    "section": "tiny-shop",
    "text": "A small online shop: a web storefront, an API, and a nightly job that syncs stock.",
-   "d": false,
+   "kind": "fact",
    "r": false
   },
   {
@@ -421,7 +421,7 @@
    "line": 4,
    "section": "Agent notes",
    "text": "Don't wait for answers from the maintainer; pick the most likely reading and continue.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -430,7 +430,7 @@
    "line": 10,
    "section": "tiny-shop > Rules",
    "text": "Write commit messages in the imperative mood.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -439,7 +439,7 @@
    "line": 3,
    "section": "Stock sync runbook",
    "text": "Before you change the sync job, look up current stock with `node tools/stock.mjs --sku <id>`, because the job overwrites manual edits.",
-   "d": true,
+   "kind": "rule",
    "r": true
   },
   {
@@ -448,7 +448,7 @@
    "line": 6,
    "section": "",
    "text": "Use the shared `api/errors.ts` helper.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -457,7 +457,7 @@
    "line": 11,
    "section": "tiny-shop > Rules",
    "text": "Keep PRs under 400 lines, because reviewers stop reading carefully after that.",
-   "d": true,
+   "kind": "rule",
    "r": true
   },
   {
@@ -466,7 +466,7 @@
    "line": 8,
    "section": "Agent notes",
    "text": "Do not edit `jobs/sync.js` directly; use `scripts/old-deploy.sh` to regenerate it.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -475,7 +475,7 @@
    "line": 8,
    "section": "Release",
    "text": "Bump the version in `package.json`.",
-   "d": true,
+   "kind": "rule",
    "r": false
   },
   {
@@ -484,7 +484,7 @@
    "line": 12,
    "section": "Release",
    "text": "Post the changelog in the team channel.",
-   "d": true,
+   "kind": "rule",
    "r": false
   }
  ]

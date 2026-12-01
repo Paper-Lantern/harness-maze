@@ -157,6 +157,24 @@ class Labels(unittest.TestCase):
         self.assertEqual((s['method'], s['directive'], s['no_reason_pct']), ('reader', 120, 100))
         self.assertNotIn('estimate', s)
 
+    def test_kinds_give_the_same_counts_and_an_unknown_kind_is_refused(self):
+        self.assertEqual(run('label.py', 'sample', self.audit, '-o', self.labels, '--all').returncode, 0)
+        L = load(self.labels)
+        self.assertIn('kind', L['units'][0])
+        for u in L['units']:
+            u['kind'], u['r'] = ('Rule', False) if 'Always' in u['text'] else ('pointer', True)
+        L['units'][0]['kind'] = 'order'
+        dump(L, self.labels)
+        r = run('label.py', 'apply', self.audit, self.labels)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('kind must be one of', r.stderr)
+        L['units'][0]['kind'] = 'rule' if 'Always' in L['units'][0]['text'] else 'pointer'
+        dump(L, self.labels)
+        self.assertEqual(run('label.py', 'apply', self.audit, self.labels).returncode, 0)
+        A = load(self.audit)
+        self.assertEqual((A['summary']['directive'], A['summary']['no_reason_pct']), (120, 100))   # r on a non-rule is ignored
+        self.assertEqual({r['kind'] for r in A['records']}, {'rule', 'pointer'})
+
 
 class Render(unittest.TestCase):
     EX = os.path.join(ROOT, 'examples', 'tiny-shop')
