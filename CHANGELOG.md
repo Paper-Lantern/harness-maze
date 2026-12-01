@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New example, `examples/fantasy-survival`: a real game studio harness walked by three models through three situations, with what the scan got right and wrong, checked by hand.
+- Step 4b asks walkers for a work log instead of an account of their reasoning (one model's safeguards refused the old wording on every run), and says to check walker reports before drawing them.
+
 ## 0.5.0
 
 - **The page opens on a maze.** Each entry point is drawn as a real maze with one way through: the steps of the trace sit along it in order, and every dead end, conflict and guess is a shaded side passage. Loops are rings in the corners. Pick a marker to read the step, or press "Walk it" to follow the route. The numbers, contradictions, loops and data tables now come after it as the evidence. Works with the keyboard, on a phone, in light and dark, and without motion when the reader asks for none.

@@ -80,6 +80,12 @@ python3 harness-maze/skills/harness-maze/scripts/render.py audit.json -o maze.ht
 
 꾸민 상황에서 말로 밝힌 판단이고 칸마다 10번뿐이라, 증명이 아니라 첫 확인으로 읽어야 한다. 방법 · 모든 답변 · 한계 · 다시 돌리는 법: [`eval/RESULTS.md`](eval/RESULTS.md).
 
+## 실제 하네스를 걸어 보기
+
+![실제 하네스의 세 갈래를 세 모델이 걷는 모습](docs/fantasy-survival.gif)
+
+[`examples/fantasy-survival`](examples/fantasy-survival)은 매일 쓰는 게임 스튜디오 하네스(레포 둘, 파일 101개, 한국어)에 도구를 돌리고, 실제 상황 셋에 모델 셋을 걸려 본 기록이다. 데이터 쪽은 이미 깨끗했다(열리지 않는 링크 0, 고장 난 도구 1). 그런데도 에이전트는 헤맸다. 파일은 있지만 지난 게임을 그린 코드 지도, 일을 나눠 주는 쪽에만 쓰인 규칙, 플랫폼이 더는 지키지 않는 전제 위에 선 스킬에서다. 어느 것도 끊긴 링크가 아니라서 숫자는 움직이지 않았다. 찾아낸 것은 걷는 에이전트였다. [자세히](examples/fantasy-survival/README.md)
+
 ## 현장 기록
 
 이 방법은 실제로 쓰이던 하네스를 점검하다 나왔다. 그 숫자(v0.1 줄 단위 정규식으로 잰 값):
