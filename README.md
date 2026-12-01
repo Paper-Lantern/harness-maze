@@ -100,6 +100,12 @@ A small experiment, 220 fresh agent sessions on constructed situations:
 
 These are stated decisions in made-up situations with ten runs per cell, so read them as a first check, not proof. Method, every answer, caveats and how to re-run: [`eval/RESULTS.md`](eval/RESULTS.md).
 
+## A real harness, walked
+
+![Three models walking three entries of a real harness](docs/fantasy-survival.gif)
+
+[`examples/fantasy-survival`](examples/fantasy-survival) is the tool run on a game studio's harness in daily use (two repos, 101 files, in Korean), with three models sent through three real situations. Its data view was already clean, 0 dead links and 1 broken tool, and the agents still got lost: at a code map that exists but describes the previous game, at a rule written only for the side that hands out work, and at a skill built on a premise the platform no longer holds. None of these is a dead link, so none moved a number. The walkers are what found them. [What it showed](examples/fantasy-survival/README.md).
+
 ## Field note
 
 The method came out of auditing a real harness in daily use. The numbers (taken with the v0.1 line-by-line regex):
