@@ -22,7 +22,7 @@ One entry is one way work starts, traced to the first real action.
 | `id` | yes | short slug |
 | `name` | yes | shown on the tab, e.g. "Pick up a ticket → first code edit" |
 | `who` | no | who is in this situation |
-| `nodes` | yes | steps in order; exactly one should have kind `first` |
+| `nodes` | yes | steps in order; exactly one must have kind `first` |
 
 Each node:
 
@@ -46,7 +46,7 @@ Reading cost = each named file counted once + any `kb`, summed over nodes before
 }
 ```
 
-Quote verbatim. `does` is the action in three or four words.
+Quote verbatim. `does` is the action in three or four words. `source` is `file:line` with the file label from `audit.json`. `render.py` looks the quote up in the scanned text of that file: markdown marks, case and spacing are ignored and `...` may skip words, but a quote that is not there is an error, and one that sits on another line is reported with the right line. Text inside code blocks is not scanned; for a quote from there pass `--skip-quote-check`, and the page will say the quotes were not checked.
 
 ## loops
 

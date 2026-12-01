@@ -1,0 +1,38 @@
+{
+ "_about": "Word lists for the first-pass guess, one entry per language code that scan.py can assign to a rule unit. Every value is a list of regular expressions, joined with OR and matched case-insensitively against the unit after emphasis marks are stripped. 'directive' signals stand on their own. 'directive_weak' signals are ignored when 'not_directive' matches (a command catalogue line such as `cmd` - what it does). A language missing here is reported as unjudged instead of being counted as zero directives. Measured accuracy and how to re-measure: eval/RESULTS.md.",
+ "en": {
+  "directive": [
+   "\\b(must|never|always|do not|don't|doesn't need|should|shall|required?|requires|mandatory|only|avoid|make sure|ensure|prefer|forbidden|not allowed|need to|needs?|have to|has to|no more than|at most|at least|may not|cannot|can't|you (can|may)|is expected|are expected|is not necessary|not necessary|unnecessary|by default|instead of|rather than)\\b",
+   ", not\\b|\\bnot just\\b|^no\\b|\\bno [a-z]+ (is|are|gets?)\\b|→ ?(use|run)"
+  ],
+  "directive_weak": [
+   "(?:^|(?<=[.;:!?] )|(?<=[—–→] )|(?<=, )|(?<= - )|(?<=\\) )|(?<=\\band )|(?<=\\bthen )|(?<=\\bfirst )|(?<=\\balso )|(?<=\\binstead )|(?<=\\bjust ))(?:use|run|ask|wait|stop|merge|push|commit|write|read|keep|follow|check|put|add|open|call|create|update|delete|leave|tell|post|reply|save|record|mark|close|start|end|send|link|name|give|load|skip|treat|report|confirm|verify|bump|tag|take|watch|flag|pick|list|look|set|install|test|review|move|remove|rename|place|wire|match|import|define|double-check|fix|apply|include|pass|guard|derive|handle|implement|port|target|fetch|provide|inform|refer|resolve|suppress|document|inline|order|build|state|extend|regenerate|re-run|rerun|disclose|assume|summarize|redact|generate|show|enable|wrap|declare|register|mock|assert|raise|replace|specify|choose|try|consider|locate|make|go|let|edit|change|format|lint|explain|describe|search|find|comment|cite|mention|quote|validate|return|throw|export|avoid|prefer|ensure|do|don't|never|always|please|only|limit|restrict|reuse|share|split|group|sort|pin|lock|preserve|respect|honor|obey|notify|escalate|defer|delegate|prioriti[sz]e|focus|start with|begin|finish|complete|clean|reset|restart|rebuild|retry|convert|migrate|copy|paste|sync|fill|label|assign|request|approve|reject|block|allow|deny|grant|revoke|encrypt|log|print|output|emit|store|cache|clear|drop|ignore|exclude|disable|turn|switch|select|prefix|suffix|append|prepend|wrap|indent|align|capitali[sz]e|lowercase|uppercase|spell|translate|respond|answer|say|speak|think|plan|design|draft|propose|suggest|recommend|estimate|measure|count|compare|inspect|debug|trace|profile|reproduce|isolate|narrow)\\b"
+  ],
+  "not_directive": [
+   "^`[^`]+`(?: ?/ ?`[^`]+`)* ?(?:[-—–:]|\\[)",
+   "^\\[[^\\]]+\\]\\([^)]*\\)$"
+  ],
+  "reason": [
+   "\\b(because|since|so that|otherwise|in order to|to avoid|to prevent|to ensure|to keep|to make sure|the reason|incident|lesson|caused?|broke|so we|which means|this keeps|this avoids|due to|as (it|they|this|that)|is the point|the goal is|intentional(ly)?|by design|on purpose)\\b",
+   ", so\\b|; so\\b|\\bso (the|a|it|they|you|don't|do not|never|always)\\b",
+   "\\b(won't|would|silently|flak(e|es|y)|go(es)? stale|leaks?|conflicts? with|usually means|is blocked|are blocked|planned for removal|no useful|does nothing|adds nothing|can fail|will fail|fails? (when|if|on|under)|breaks? (when|if|on)|may differ|is public|are public|is lost|loses?)\\b",
+   "\\bfor (clarity|safety|consistency|readability|performance|security|compatibility|reproducibility)\\b",
+   "(?:;|—|–) (they|it|this|that|these|those|both)\\b|(?<=[.!] )(that|this|they|it|these|those) (is|are|was|were|will|can|may|text|changes?|means?|keeps?|makes?|lets?|run|runs|conflicts?)\\b"
+  ]
+ },
+ "ko": {
+  "directive": [
+   "(않는다|말라|마라|마세요|마십시오|금지|반드시|하지 말|말고|말 것|안 된다|면 된다|하라|하세요|하십시오|할 것|쓸 것|해야|필수|만 쓴다|없이)"
+  ],
+  "directive_weak": [
+   "(?<![있없같이니았었였했됐겠된하르])다(?=[.\\s(」),:]|$)"
+  ],
+  "not_directive": [
+   "^\\|"
+  ],
+  "reason": [
+   "(까닭|때문|덕분|이유|그래서|탓|사고|실수|교훈|원인|근거|목적|위해|위한|하려고|하려는|라서|니까|므로|왜냐)",
+   "(않게|않도록|수 있게|수 있도록|수 있어야|으니|이니|하니 |(다를|틀릴|깨질|막힐|잃을|샐) 수 있|생긴다|사라진다|깨진다|잃는다|막는다|막기|방지)"
+  ]
+ }
+}

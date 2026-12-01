@@ -10,7 +10,7 @@ Typical fix: for the rules that fire most, add the why in one clause. Rules nobo
 
 ## Contradictions
 
-Usually two files written at different times. The newer decision lives in one place; the old one was never removed. The agent picks whichever it read last or whichever sounds stricter, so behaviour looks random.
+Usually two files written at different times. The newer decision lives in one place; the old one was never removed. In tests the agent mostly picked whichever sounds stricter, and did so consistently. So the symptom is not random behaviour: it is a newer, looser decision that never takes effect while the old rule is still written down somewhere.
 
 Typical fix: decide once, keep the rule in one file, and have the other file point to it instead of restating it.
 
