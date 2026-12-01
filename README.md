@@ -46,7 +46,7 @@ python3 $S/render.py audit.json flows.json -o maze.html
 | Number | Why it matters |
 |---|---|
 | **Directives with no reason** | A rule with no *why* can only be obeyed or broken. The agent can't tell when it applies, so it over-applies it or drops it when something sounds more urgent. |
-| **Contradictions** | Same situation, two files, two actions. Usually an old rule nobody deleted. Behaviour looks random because the agent follows whichever it read last. |
+| **Contradictions** | Same situation, two files, two actions. Usually an old rule nobody deleted. The agent tends to obey the more cautious of the two, so the owner's newer decision quietly loses and nothing looks broken. |
 | **Steps and KB before the first action** | The reading tax on every task. Rules at the end of a long path get the least attention. |
 | **Dead links** | Each one is a search the agent pays for, or a rule it silently loses. |
 | **Loops with no exit** | Wake → nothing to do → note → stop → wake. Burns runs forever. |
