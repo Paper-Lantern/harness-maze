@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+Fewer false alarms in the `tools` section:
+
+- Arguments after a lone `--` belong to the script the runner starts (`node run.mjs case.txt -- --point 3`), so they are no longer checked against the runner's flags.
+- A flag that is not in the script itself is also looked for in the local modules it imports, including a package with the script's own name (a thin `sync.py` that hands off to `sync/`).
+- Data paths in comments, docstrings and help, usage or example text, paths the script writes, and placeholder names (`x.md`, `a.md`, `example.json`) no longer count as missing data.
+
 ## 0.3.0
 
 - **Links are followed.** A file the harness links to or names by path is scanned as `read`, up to `--follow-depth` links deep. Each file records who linked it; links left unfollowed are listed in `meta.unfollowed`.
