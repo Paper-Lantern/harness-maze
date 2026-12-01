@@ -9,13 +9,55 @@ flows.json is written by you or your agent and holds the *algorithm view*: entry
 the steps from each entry to the first real action, contradictions, and loops.
 See references/flows-format.md for the schema.
 """
-import argparse, html, json, os, sys
+import argparse, html, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KINDS = {'read', 'branch', 'act', 'first', 'conflict', 'dead', 'ambig'}
 
+def load(path):
+    with open(path, encoding='utf-8') as fh:
+        return json.load(fh)
 
-def check_flows(fl, files):
+
+
+def norm(s):
+    """Text as a reader compares it: no markdown marks, one space between words, lower case."""
+    return re.sub(r'\s+', ' ', re.sub(r'[`*_]|^\s*(?:[-+]|\d+[.)])\s+', '', str(s))).strip().lower()
+
+
+def check_quote(side, records):
+    """A contradiction is only checkable if its quote really is where it says. Returns an error or None."""
+    src, quote = str(side.get('source', '')), side.get('quote', '')
+    m = re.match(r'^(.*):(\d+)$', src)
+    if not m:
+        return f"source {src!r} must be file:line"
+    label, line = m.group(1), int(m.group(2))
+    units = [r for r in records if r['file'] == label]
+    if not units:
+        return f"source file {label!r} is not in audit.json"
+    parts = [p for p in (norm(x) for x in re.split(r'\.\.\.|…', quote)) if p]
+    if not parts:
+        return f"{src}: empty quote"
+
+    def holds(r):
+        text, at = norm(r['text']), 0
+        for p in parts:
+            at = text.find(p, at)
+            if at < 0:
+                return False
+            at += len(p)
+        return True
+
+    here = [r for r in units if r['line'] <= line <= r.get('end', r['line'])]
+    if any(holds(r) for r in here):
+        return None
+    for r in units:
+        if holds(r):
+            return f"{src}: the quote is at line {r['line']}, not {line}"
+    return f"{src}: quote not found in that file: {quote[:70]!r}"
+
+
+def check_flows(fl, files, records=None):
     """Fail loudly on malformed flows instead of drawing something misleading."""
     errs = []
     for e in fl.get('entries', []):
@@ -29,11 +71,21 @@ def check_flows(fl, files):
             for f in n.get('files', []):
                 if f not in files:
                     errs.append(f"{e.get('id')}: node '{n.get('label')}' names file {f!r} not in audit.json")
-        if 'first' not in kinds:
-            errs.append(f"{e.get('id')}: no node with kind 'first' (the first real action)")
+            if not isinstance(n.get('kb', 0), (int, float)) or n.get('kb', 0) < 0:
+                errs.append(f"{e.get('id')}: node '{n.get('label')}' has a kb that is not a number")
+        if kinds.count('first') != 1:
+            errs.append(f"{e.get('id')}: needs exactly one node with kind 'first' (the first real action), has {kinds.count('first')}")
     for c in fl.get('contradictions', []):
         if not all(k in c for k in ('situation', 'a', 'b')):
             errs.append(f"contradiction needs situation, a, b: {c}")
+            continue
+        for side in (c['a'], c['b']):
+            if not all(k in side for k in ('source', 'quote', 'does')):
+                errs.append(f"contradiction side needs source, quote, does: {side}")
+            elif records is not None:
+                err = check_quote(side, records)
+                if err:
+                    errs.append(err)
     for lp in fl.get('loops', []):
         if len(lp.get('nodes', [])) < 2:
             errs.append(f"loop needs at least 2 nodes: {lp.get('name')}")
@@ -63,18 +115,25 @@ def main():
     ap.add_argument('flows', nargs='?')
     ap.add_argument('-o', '--out', default='maze.html')
     ap.add_argument('--title', default='Harness maze')
+    ap.add_argument('--skip-quote-check', action='store_true',
+                    help='do not check contradiction quotes against the scanned text (the page will say so)')
     a = ap.parse_args()
-    audit = json.load(open(a.audit, encoding='utf-8'))
-    flows = json.load(open(a.flows, encoding='utf-8')) if a.flows else {}
-    check_flows(flows, audit['files'])
+    audit = load(a.audit)
+    flows = load(a.flows) if a.flows else {}
+    records = audit.get('records')
+    if a.flows and flows.get('contradictions') and records is None and not a.skip_quote_check:
+        sys.exit('audit.json has no records to check quotes against. Use the file scan.py wrote.')
+    check_flows(flows, audit['files'], None if a.skip_quote_check else records)
+    flows['quotes_checked'] = bool(flows.get('contradictions')) and not a.skip_quote_check
     for e in flows.get('entries', []):
         e['steps'], e['first_kb'] = reading_cost(e, audit['files'])
     audit.pop('records', None)  # keep the page small; the full lines stay in audit.json
     data = dict(audit=audit, flows=flows, title=flows.get('title') or a.title)
-    blob = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
+    blob = json.dumps(data, ensure_ascii=False).replace('<', '\\u003c')  # nothing in the data can end the script tag
     tpl = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
     page = tpl.replace('__TITLE__', html.escape(data['title'])).replace('__DATA__', blob)
-    open(a.out, 'w', encoding='utf-8').write(page)
+    with open(a.out, 'w', encoding='utf-8') as fh:
+        fh.write(page)
     print(f'wrote {a.out}')
 
 

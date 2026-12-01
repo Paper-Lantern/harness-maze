@@ -1,0 +1,2245 @@
+{
+ "about": "300 rule units drawn at random (seed 11) from 23 public instruction files fetched 2026-12-01, each judged by one reader (Claude) for d = directive and r = gives a reason. The text is not copied here: run.py fetches the files and matches units by a hash of their text, so units whose source changed since are skipped and counted. 'dev' units were looked at while tuning lexicon.json; 'test' units were not.",
+ "sources": {
+  "anthropics_claude-code-action_main_CLAUDE.md": {
+   "repo": "anthropics/claude-code-action",
+   "path": "CLAUDE.md",
+   "branch": "main",
+   "sha256": "efabf2a93f3080ff607b39ee0b30a8913b416ac922f3366b8b96e2983311adf4"
+  },
+  "vercel_next.js_canary_AGENTS.md": {
+   "repo": "vercel/next.js",
+   "path": "AGENTS.md",
+   "branch": "canary",
+   "sha256": "5bd444c982852875d90d44d01781ec3ceeb78f13ed40e05880b1da1edfa66637"
+  },
+  "langchain-ai_langchain_master_AGENTS.md": {
+   "repo": "langchain-ai/langchain",
+   "path": "AGENTS.md",
+   "branch": "master",
+   "sha256": "2d6d7ad9785af3e817ef80babe50a77d3b440c869644ebadebbbddc9589c694c"
+  },
+  "microsoft_vscode_main_.github_copilot-instructions.md": {
+   "repo": "microsoft/vscode",
+   "path": ".github/copilot-instructions.md",
+   "branch": "main",
+   "sha256": "aa92b95cb620664233a926bf63276d5101068d5d9d08aca9e288a7aedd3699a4"
+  },
+  "astral-sh_ruff_main_AGENTS.md": {
+   "repo": "astral-sh/ruff",
+   "path": "AGENTS.md",
+   "branch": "main",
+   "sha256": "34d055b8c7d2cfec3bbaceefa19ef6c21dffe8ed0c50bbd1cb4b68ca9cc98f5d"
+  },
+  "huggingface_transformers_main_AGENTS.md": {
+   "repo": "huggingface/transformers",
+   "path": "AGENTS.md",
+   "branch": "main",
+   "sha256": "fb4aa30042dd41ae132ca99af051039a30a0fbc357a4c96cef06196f74fadc14"
+  },
+  "denoland_deno_main_CLAUDE.md": {
+   "repo": "denoland/deno",
+   "path": "CLAUDE.md",
+   "branch": "main",
+   "sha256": "69015aad5ec6666900043d15d0d5a82bd961327821bd891659c14d6b0113f22f"
+  },
+  "denoland_deno_main_.github_copilot-instructions.md": {
+   "repo": "denoland/deno",
+   "path": ".github/copilot-instructions.md",
+   "branch": "main",
+   "sha256": "3ecf3a02d8dcc0809ef825805109886b3e52ee945e2719cd1f2a988620a15475"
+  },
+  "cloudflare_workers-sdk_main_AGENTS.md": {
+   "repo": "cloudflare/workers-sdk",
+   "path": "AGENTS.md",
+   "branch": "main",
+   "sha256": "162fee82e60f675c4dbc50e33fa04f816959786e98e141b6fb4087ae1a58d8c4"
+  },
+  "apache_airflow_main_AGENTS.md": {
+   "repo": "apache/airflow",
+   "path": "AGENTS.md",
+   "branch": "main",
+   "sha256": "26cce908c8ac201e034f493b2d0e9e57b73a789257d3240854093b8bd6c6043a"
+  },
+  "pytorch_pytorch_main_CLAUDE.md": {
+   "repo": "pytorch/pytorch",
+   "path": "CLAUDE.md",
+   "branch": "main",
+   "sha256": "de0504b096f386a45afe2b948021d168fabdc4f88aee859d1cdd536156bb8618"
+  },
+  "oven-sh_bun_main_CLAUDE.md": {
+   "repo": "oven-sh/bun",
+   "path": "CLAUDE.md",
+   "branch": "main",
+   "sha256": "a2454d2f4953f2c71410d815b3e4705f22c5b47e4f51e710d200dce3035c577b"
+  },
+  "anthropics_anthropic-sdk-python_main_CLAUDE.md": {
+   "repo": "anthropics/anthropic-sdk-python",
+   "path": "CLAUDE.md",
+   "branch": "main",
+   "sha256": "410752be2f4c3e526e414f2f01b9dd546cbaa0efe548ac6a222c0ebe8a626b26"
+  },
+  "modelcontextprotocol_typescript-sdk_main_CLAUDE.md": {
+   "repo": "modelcontextprotocol/typescript-sdk",
+   "path": "CLAUDE.md",
+   "branch": "main",
+   "sha256": "78743ae485f83731af79311d56fc0ffd79fb2cda79a9618ba3483e3a73cbe2b7"
+  },
+  "getsentry_sentry_master_AGENTS.md": {
+   "repo": "getsentry/sentry",
+   "path": "AGENTS.md",
+   "branch": "master",
+   "sha256": "df55f4930c8694d2924ebbc8478123e568e767acae9e3924c62259da94a8f347"
+  },
+  "PostHog_posthog_master_AGENTS.md": {
+   "repo": "PostHog/posthog",
+   "path": "AGENTS.md",
+   "branch": "master",
+   "sha256": "b303c62be972102950648b0689893c5a1436460c68a7313ff688c9a6a8ba0b6b"
+  },
+  "home-assistant_core_dev_AGENTS.md": {
+   "repo": "home-assistant/core",
+   "path": "AGENTS.md",
+   "branch": "dev",
+   "sha256": "e25eec10ca2e6ca3e87d799a31cd2b8e377dcee3535c7f1f8d825340aa7a449d"
+  },
+  "n8n-io_n8n_master_AGENTS.md": {
+   "repo": "n8n-io/n8n",
+   "path": "AGENTS.md",
+   "branch": "master",
+   "sha256": "d2c64d5a85a140ea3b61faebf26e21bb9ae5c2905aeefa16a155880a5d1c915b"
+  },
+  "grafana_grafana_main_AGENTS.md": {
+   "repo": "grafana/grafana",
+   "path": "AGENTS.md",
+   "branch": "main",
+   "sha256": "dba8859916aa1b705722dce162bf2e5189d80644e56e2613c3e4c066d0bc545d"
+  },
+  "withastro_astro_main_AGENTS.md": {
+   "repo": "withastro/astro",
+   "path": "AGENTS.md",
+   "branch": "main",
+   "sha256": "c24dda7ce409105f9a229749af4a5f1a6265583b7ef58a7971462bd4abd25857"
+  },
+  "sveltejs_svelte_main_AGENTS.md": {
+   "repo": "sveltejs/svelte",
+   "path": "AGENTS.md",
+   "branch": "main",
+   "sha256": "43c41bd42734c4c16ea310d605724975caf927eced93f7ce2039b4f273c24d28"
+  },
+  "apache_superset_master_AGENTS.md": {
+   "repo": "apache/superset",
+   "path": "AGENTS.md",
+   "branch": "master",
+   "sha256": "ac05a9fb6e0166927b50b01d92be403fe8a161ac4f1d6cd80308e9d191531d29"
+  },
+  "streamlit_streamlit_develop_AGENTS.md": {
+   "repo": "streamlit/streamlit",
+   "path": "AGENTS.md",
+   "branch": "develop",
+   "sha256": "eaaba9447f71cc31c9fd9a3260b2818ddef9343c473e1205f79ec9f0bc43e5b6"
+  }
+ },
+ "units": [
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "efab6b007194",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "2e1124882174",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "4d5b85bb6c98",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "withastro_astro_main_AGENTS.md",
+   "hash": "64d05752393c",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "3c6b3e3c96e2",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "cloudflare_workers-sdk_main_AGENTS.md",
+   "hash": "0abc239bd073",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "332d5edf703b",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "a7e17fe7f620",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "37157610e239",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "7a8f3b97c40c",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "54e4a8afc58e",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "e971338089d6",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "cda0d43cea3a",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "264f32842f45",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "352ccc6299e6",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "5d1f6d104644",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "astral-sh_ruff_main_AGENTS.md",
+   "hash": "fa492729929a",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "23899485f1b3",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "cdb678deb8ff",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "f14d5230f99d",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "67122fd649fb",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "6e6f451253f2",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "getsentry_sentry_master_AGENTS.md",
+   "hash": "a22ff42df732",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "b186203f1355",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "ac2b2a09f0fd",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "a9feaf381e99",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "streamlit_streamlit_develop_AGENTS.md",
+   "hash": "a3ac83eb8ae7",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "441242cf61aa",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "c69275b91465",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "0eb44679de64",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "withastro_astro_main_AGENTS.md",
+   "hash": "85ed278b3dee",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "088f2e39806c",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_claude-code-action_main_CLAUDE.md",
+   "hash": "fd3d46502e39",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "a34876df21a0",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "huggingface_transformers_main_AGENTS.md",
+   "hash": "92c80fc507ae",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "b41c0a2cc385",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_claude-code-action_main_CLAUDE.md",
+   "hash": "4610327d1b11",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "grafana_grafana_main_AGENTS.md",
+   "hash": "1208a29dc758",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "39bc747a05a7",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "19f2534e08de",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "21b19d61f9af",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "dc18f3c6dc38",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "b033a5a1524d",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "cfe55e8ba5c3",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "6c88d468100f",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "30e109ab0db7",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "3ee5a582e4cb",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "5ef8380cb911",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "3a8aaef3fefe",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "e2bf4d8f81d5",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "1bd0738ab15e",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "5bf6054c5dc2",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "fc341434eb98",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "1eec4abe8b08",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "25bf9b7484ce",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "54ed0bfbc1b9",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "213f707e87fc",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "1c0e9a43bb10",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "91588c33f395",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "4678365c4816",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "home-assistant_core_dev_AGENTS.md",
+   "hash": "638de83e3fac",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "7a5752b121db",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_claude-code-action_main_CLAUDE.md",
+   "hash": "498b1597992f",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "5790c0ec87e6",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "b9f0040ca495",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "c4552d786f12",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "b8c0a8720820",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "cafb30d3fe29",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "0316fac3b8d3",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "getsentry_sentry_master_AGENTS.md",
+   "hash": "0bfe8d476ab3",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "90e23f03b84f",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "90e0bf6c2cc5",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "fc4069076b75",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "cd8fb1249075",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "1159482ac3c6",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "cloudflare_workers-sdk_main_AGENTS.md",
+   "hash": "72f14b54e913",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "81193956bfdc",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "9d14eb41b4a8",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "withastro_astro_main_AGENTS.md",
+   "hash": "47290cab3ae6",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "df78a15f19c2",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "266d15e7651e",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "8ab8078e53d5",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "7b0a511d79b3",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "344f3365e38b",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "608e4807eadb",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "6cbbe5a1b462",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "df20413f0a08",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "4bd90ee16872",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "ab2801115d56",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "2af2666466be",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "ae9a6ab60d8f",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "1bce85514d93",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "8a1fe0cd71b2",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "3602158872e3",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "e8c74efa9d96",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "3dabff24496b",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "63386ab96f3f",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "sveltejs_svelte_main_AGENTS.md",
+   "hash": "70f161fe5b4a",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "grafana_grafana_main_AGENTS.md",
+   "hash": "88e581d95769",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "55230ccaddd5",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "b18b6445e24c",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "690ec061bf51",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "9ebc4f5bc0ff",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "874b53bfff3a",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "1d5c05e49c7f",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "be6c7af0dc8e",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "22c258b7099f",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "getsentry_sentry_master_AGENTS.md",
+   "hash": "ec0437b5c7a9",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "18490c6602d0",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "2bfba1ef781d",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "d9e830d1b929",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "de503ecce2b9",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "7381a079a7a4",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "2c2ac4086907",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "ebdd7cc9b700",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "cloudflare_workers-sdk_main_AGENTS.md",
+   "hash": "dd76fd5ebcbf",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "astral-sh_ruff_main_AGENTS.md",
+   "hash": "4643f1237b21",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "102a16c582b1",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "4aaaea6e90d1",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "grafana_grafana_main_AGENTS.md",
+   "hash": "ac1afc49d3e0",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "astral-sh_ruff_main_AGENTS.md",
+   "hash": "c34490233ef0",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "0a9581107d0f",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "6680a4bde576",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "8571598fbd18",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "8f117b2bbaf0",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "streamlit_streamlit_develop_AGENTS.md",
+   "hash": "a6e9f2737d5a",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "a2837f2a5b85",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "05e87b03e674",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "a014a664f572",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "febc08cac25c",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "grafana_grafana_main_AGENTS.md",
+   "hash": "19bcb6a99c74",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "06ed69ba7c79",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "f6317eafda23",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "grafana_grafana_main_AGENTS.md",
+   "hash": "919e58e6105d",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "withastro_astro_main_AGENTS.md",
+   "hash": "07606f35c5c8",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "870db23acf1c",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "cloudflare_workers-sdk_main_AGENTS.md",
+   "hash": "b03684399c42",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "a5feb8637a50",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "1186036f0620",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "dc25bb0ee20d",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "6d1762120df6",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "huggingface_transformers_main_AGENTS.md",
+   "hash": "c53c5eed1111",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "e560b0674c53",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "a95f968efab6",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "482fdb8ea7ab",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "64731b989d91",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "home-assistant_core_dev_AGENTS.md",
+   "hash": "37738482914a",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "67a468a40fa3",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "661fe20255a1",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "grafana_grafana_main_AGENTS.md",
+   "hash": "409246ab4bde",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "3a14ae5dea8e",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "b7879e9aa4bd",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "cloudflare_workers-sdk_main_AGENTS.md",
+   "hash": "ad332c0181d6",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "ebcc2e3e068b",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "c795ff2f6f49",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "8e074544ad46",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "90eed28f7d6b",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "d4f1053104b2",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "9d6aa6845750",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "c53263e696fc",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "8d69e39b9bb1",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "a87fa0343593",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "4c58b8b1aa51",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "b6d39cbe45f8",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "297c7dc0ef72",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "b686742e32b2",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "e7c4f22d8c0c",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "a3790bb693c7",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "22ca0b048a8f",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "a6e4686fb299",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "fd1e5f2f1089",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "9d59c20893c7",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "cd3eab92a6e2",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "60782e130dcc",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "c795df7b2285",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "08ecf6157733",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "c8ede2b80b0a",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "24f689f3b889",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "0f10ee64719a",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "ede2a263d6e4",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_claude-code-action_main_CLAUDE.md",
+   "hash": "4f8578cb806d",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "d225203e0da7",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "eacbf8c9a7ab",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "26b886668d91",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "f576660718b4",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "0e228ab8ecee",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "c8419f208996",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "d69fc2c48d04",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "b829407034fb",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "545d5d0907d4",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "8733aa9cfde4",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "grafana_grafana_main_AGENTS.md",
+   "hash": "3c6bf487dba6",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "c63737abd734",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "ecb04d5956c8",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "af6ce2816896",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "c8f4d7dd9d77",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "2554b2718927",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_claude-code-action_main_CLAUDE.md",
+   "hash": "f947b66025d8",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "a6df39b6ace6",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "9e453c0aa774",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "d7dd4861301a",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "091806faee21",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "3b9f637259d6",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "6eabcbd248d2",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "54260de27109",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "withastro_astro_main_AGENTS.md",
+   "hash": "860d7e0850ee",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "6f17354f94a9",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "grafana_grafana_main_AGENTS.md",
+   "hash": "5c246cf01758",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "9aea9d268317",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "9a147482f675",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "45660bfc586e",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "4cf856bcb377",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "a56bd67badd4",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "cloudflare_workers-sdk_main_AGENTS.md",
+   "hash": "3abe99164702",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "b23a79605312",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "sveltejs_svelte_main_AGENTS.md",
+   "hash": "d40fcb459a06",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "withastro_astro_main_AGENTS.md",
+   "hash": "8e48ac968ccb",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "getsentry_sentry_master_AGENTS.md",
+   "hash": "6abc19049e03",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "28fb38f404f5",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "dcd47c13f09b",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "grafana_grafana_main_AGENTS.md",
+   "hash": "7e01b7b8a532",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "streamlit_streamlit_develop_AGENTS.md",
+   "hash": "80f19caf10c7",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "dcfbaa492056",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "d18df732cba6",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "e552a094553e",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "69c671ad6e42",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "b56de29f7f7d",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "238c059044cf",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "withastro_astro_main_AGENTS.md",
+   "hash": "c7d9242a03cf",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "2dd444cb2603",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "e2476f3a0fa1",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "661f39604673",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "huggingface_transformers_main_AGENTS.md",
+   "hash": "8d329e7ff359",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "cloudflare_workers-sdk_main_AGENTS.md",
+   "hash": "1ae23d707be2",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "496a2d24aa37",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "b76680d389f2",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "huggingface_transformers_main_AGENTS.md",
+   "hash": "c5577e8ded88",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "1f92cd058558",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "30b3685acf3e",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "withastro_astro_main_AGENTS.md",
+   "hash": "c0bb42690cce",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "379b355d97d5",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "10d4060b68f3",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "75fd0bd43888",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "26b757dc9efd",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "996b8e97ff13",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "90fc5a46acd9",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "528f8508b7ac",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "501f9d221ecf",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "07934cdc2cef",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "295f5e6fc272",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "89d0c067fd0b",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "2b4b170c4c24",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "ac5734f56b88",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "home-assistant_core_dev_AGENTS.md",
+   "hash": "c5bfc042580e",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "0dfe80e9a1a8",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "c653db7c5892",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "4b2d59585e1b",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "b748fd24843d",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "5cc4ba2371f1",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "1909eb821c7a",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "0eb41b8b1f19",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "0eef04626e0d",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "df50c71c88d4",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "grafana_grafana_main_AGENTS.md",
+   "hash": "a462c7b2d4c3",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "cloudflare_workers-sdk_main_AGENTS.md",
+   "hash": "589b53956b54",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "b58d44132e81",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "c72ea9d4a2d2",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "cloudflare_workers-sdk_main_AGENTS.md",
+   "hash": "a4f08dd8a2e2",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "ee579b301beb",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "home-assistant_core_dev_AGENTS.md",
+   "hash": "2e3823274b01",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "b77cb58f3fcb",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "withastro_astro_main_AGENTS.md",
+   "hash": "31e198bab7f8",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "astral-sh_ruff_main_AGENTS.md",
+   "hash": "8eb0af04d74b",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "bff4c0625283",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_CLAUDE.md",
+   "hash": "60cb59970a47",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_claude-code-action_main_CLAUDE.md",
+   "hash": "4ccaa3a46015",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "pytorch_pytorch_main_CLAUDE.md",
+   "hash": "0e28a9cf2185",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "8e180d8519cf",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "aa8794ccfb47",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "36cd61c6037b",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "5d97678d7d27",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "84a1a3cfffa2",
+   "d": true,
+   "r": true,
+   "split": "test"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "c00ab166b1bf",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "withastro_astro_main_AGENTS.md",
+   "hash": "66084c3ea5f1",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "c9218bec2854",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "vercel_next.js_canary_AGENTS.md",
+   "hash": "55926015ba91",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "microsoft_vscode_main_.github_copilot-instructions.md",
+   "hash": "44baf482b87d",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "denoland_deno_main_.github_copilot-instructions.md",
+   "hash": "4332fdc34627",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "apache_airflow_main_AGENTS.md",
+   "hash": "0a27e55f4fa2",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "apache_superset_master_AGENTS.md",
+   "hash": "fc818e8e0469",
+   "d": true,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "getsentry_sentry_master_AGENTS.md",
+   "hash": "2b0ce423f078",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "oven-sh_bun_main_CLAUDE.md",
+   "hash": "231d8b333b1c",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "langchain-ai_langchain_master_AGENTS.md",
+   "hash": "1ce85c3d08c7",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "grafana_grafana_main_AGENTS.md",
+   "hash": "ae9d9822b43a",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "PostHog_posthog_master_AGENTS.md",
+   "hash": "8ee3a72a9e13",
+   "d": true,
+   "r": true,
+   "split": "dev"
+  },
+  {
+   "src": "n8n-io_n8n_master_AGENTS.md",
+   "hash": "a4d9a6cac11c",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "withastro_astro_main_AGENTS.md",
+   "hash": "93c270bb36a9",
+   "d": true,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "anthropics_claude-code-action_main_CLAUDE.md",
+   "hash": "a8cfc173c598",
+   "d": false,
+   "r": false,
+   "split": "test"
+  },
+  {
+   "src": "anthropics_anthropic-sdk-python_main_CLAUDE.md",
+   "hash": "6806ac79b75f",
+   "d": false,
+   "r": false,
+   "split": "dev"
+  },
+  {
+   "src": "streamlit_streamlit_develop_AGENTS.md",
+   "hash": "5934013d6538",
+   "d": true,
+   "r": false,
+   "split": "test"
+  }
+ ]
+}
