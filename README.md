@@ -7,6 +7,10 @@ Agents run on instruction files: `CLAUDE.md`, `AGENTS.md`, `.claude/rules`, skil
 - **as data**: how many rules give an order, how many say *why*, which links lead nowhere, which rules are copied across files, which tools the rules call and whether those tools still exist;
 - **as an algorithm**: from each way work can start, what the agent reads, where two rules send it opposite ways, how much it reads before doing anything real, and which loops never end.
 
+![Three agents walking the maze of the example harness: two turn into dead ends, all three stop before the exit](docs/demo.gif)
+
+*The example harness, running. Three walkers (a small, a mid and a large model) were each given the same ticket. The lines are where they went, the dotted turns are where they lost time, the squares are where they stopped.*
+
 ![harness-maze map of a small example harness](docs/demo.png)
 
 *The example harness in [`examples/tiny-shop`](examples/tiny-shop): 10 files, 4 KB. 85% of its orders give no reason, three pairs of rules contradict each other (one of them against the platform's own prompt, which lives outside the repo), 4 of 12 links are dead, 5 of the 6 tools the rules call are missing or broken, two different scripts do the same job, and an hourly watchdog drives an agent around a loop with no exit. Open [`maze.html`](examples/tiny-shop/maze.html) to click through it.*
