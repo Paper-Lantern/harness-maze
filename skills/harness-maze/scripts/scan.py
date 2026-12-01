@@ -4,6 +4,7 @@
 Usage:
   python3 scan.py <repo-root> [<repo-root> ...] [-o audit.json]
                   [--include GLOB:LAYER ...] [--concepts concepts.json]
+                  [--external NAME[:LAYER]=FILE ...] [--follow-depth 3] [--dates git|mtime|off]
 
 Layers describe *when* the agent sees a file:
   auto   - attached to every turn (root CLAUDE.md, AGENTS.md, rules with no path filter, @imports)
@@ -11,6 +12,18 @@ Layers describe *when* the agent sees a file:
   skill  - loaded when a skill, command or subagent is invoked
   read   - read only when something points to it (docs you pass with --include)
   memory - recalled memory files (pass with --include)
+
+Besides the files it is told about, scan.py follows what the harness itself points to:
+  - markdown links and `path.md` mentions to other text files in the repo (--follow-depth),
+  - symlinked folders (a memory folder linked into the repo is read, and listed in meta),
+  - tools: scripts and commands a rule names (`node tools/x.mjs --flag`, `npm run x`, `make x`).
+    Each tool gets a row: does it exist, are the flags the rules use in its source, which data
+    files its source names, are those there, and when they last changed.
+Text that lives outside any repo (platform or project instructions pasted into a file) comes in
+with --external, so quotes from it can be checked like any other file.
+
+audit.json starts with 'meta': tool version, options, and a hash of every file read. compare.py
+uses it to tell a change in the harness from a change in the tool.
 
 What is structural here works in any language: file discovery, splitting text into rule
 units, link checking, near-duplicate search. What is semantic (is this unit an order? does
@@ -20,9 +33,10 @@ an error bar on the result; see SKILL.md step 2.
 
 Standard library only.
 """
-import argparse, hashlib, json, os, re, sys, unicodedata
+import argparse, hashlib, json, os, re, shlex, subprocess, sys, time, unicodedata
 from collections import defaultdict
 
+VERSION = '0.3.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
@@ -75,15 +89,34 @@ def load(path):
 
 
 
-def walk(root):
-    """Every file under root as a posix relative path, never descending into SKIP_DIRS."""
-    rels = []
-    for d, dirs, names in os.walk(root):
-        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
+def walk(root, follow_symlinks=True):
+    """Every file under root as a posix relative path, never descending into SKIP_DIRS.
+
+    Symlinked folders are followed (a memory folder is often linked in), each real folder once so
+    a link back up the tree cannot loop. Every symlinked folder is returned, followed or not, so
+    nothing drops out without a trace."""
+    rels, links, seen = [], [], set()
+    for d, dirs, names in os.walk(root, followlinks=follow_symlinks):
+        real = os.path.realpath(d)
+        if real in seen:
+            dirs[:] = []
+            continue
+        seen.add(real)
         base = os.path.relpath(d, root)
+        rel = lambda n: n if base == '.' else (base + '/' + n).replace(os.sep, '/')
+        keep = []
+        for x in sorted(dirs):
+            if x in SKIP_DIRS:
+                continue
+            if os.path.islink(os.path.join(d, x)):
+                links.append(dict(dir=rel(x), to=os.readlink(os.path.join(d, x)), followed=follow_symlinks))
+                if not follow_symlinks:
+                    continue
+            keep.append(x)
+        dirs[:] = keep
         for n in sorted(names):
-            rels.append(n if base == '.' else (base + '/' + n).replace(os.sep, '/'))
-    return rels
+            rels.append(rel(n))
+    return rels, links
 
 
 def read_text(path):
@@ -116,26 +149,45 @@ def rule_layer(rel, text, layer):
     return layer
 
 
-def discover(root, includes):
-    rels = walk(root)
+DOC_EXT = re.compile(r'\.(md|mdc|mdx|txt|rst)$', re.I)
+
+
+def resolve_in_root(ref, file_path, root, rels):
+    """The repo-relative path a link names, if it names a file in this root exactly (no guessing)."""
+    if re.match(r'[a-z]+:', ref) or re.search(r'[*<>{}$]|\.\.\.', ref):
+        return None
+    for base in (os.path.dirname(file_path), root):
+        rel = os.path.relpath(os.path.normpath(os.path.join(base, ref.lstrip('/') if base == root else ref)), root)
+        rel = rel.replace(os.sep, '/')
+        if not rel.startswith('../') and rel in rels:
+            return rel
+    return None
+
+
+def discover(root, includes, follow_depth=3, follow_symlinks=True):
+    """Files the agent can receive under one root.
+
+    Returns (files, rels, dead_imports, symlinks, unfollowed). 'unfollowed' lists links to text
+    files in the repo that were not read because of --follow-depth, so the page can say what it
+    did not look at."""
+    rel_list, symlinks = walk(root, follow_symlinks)
+    rels = set(rel_list)
     found, seen = [], set()
 
-    def add(rel, layer, via=None):
+    def add(rel, layer, **via):
         path = os.path.join(root, *rel.split('/'))
         rp = os.path.realpath(path)
         if rp in seen or not os.path.isfile(path):
             return None
         seen.add(rp)
         text = read_text(path)
-        f = dict(path=path, rel=rel, layer=rule_layer(rel, text, layer), root=root, text=text)
-        if via:
-            f['imported_by'] = via
+        f = dict(path=path, rel=rel, layer=rule_layer(rel, text, layer), root=root, text=text, **via)
         found.append(f)
         return f
 
     for pattern, layer in DEFAULT_SOURCES:
         rx = glob_re(pattern)
-        for rel in rels:
+        for rel in rel_list:
             if rx.match(rel):
                 add(rel, layer)
     for spec in includes:
@@ -145,7 +197,7 @@ def discover(root, includes):
         if os.path.isabs(pattern):
             pattern = os.path.relpath(pattern, root)
         rx = glob_re(pattern.replace(os.sep, '/'))
-        for rel in rels:
+        for rel in rel_list:
             if rx.match(rel):
                 add(rel, layer)
 
@@ -158,15 +210,37 @@ def discover(root, includes):
             continue
         for ln, ref in imports(f['text']):
             target = os.path.normpath(os.path.join(os.path.dirname(f['path']), os.path.expanduser(ref)))
-            if os.path.isfile(target) and os.path.realpath(target).startswith(os.path.realpath(root) + os.sep):
-                rel = os.path.relpath(target, root).replace(os.sep, '/')
-                g = add(rel, f['layer'], via=f['rel']) if depth[id(f)] < 5 else None
+            rel = os.path.relpath(target, root).replace(os.sep, '/')
+            if os.path.isfile(target) and not rel.startswith('../'):
+                g = add(rel, f['layer'], imported_by=f['rel']) if depth[id(f)] < 5 else None
                 if g:
                     depth[id(g)] = depth[id(f)] + 1
                     queue.append(g)
             elif re.search(r'\.(md|mdc|txt)$', ref) and not os.path.isfile(target):
                 dead_imports.append((f['rel'], ln, '@' + ref))
-    return found, set(rels), dead_imports
+
+    # A doc reached only by a link is still part of the harness: the agent opens it when told to.
+    queue, depth, unfollowed = list(found), {id(f): 0 for f in found}, []
+    while queue:
+        f = queue.pop(0)
+        for ln, raw in plain_lines(f['text']):
+            if raw is None:
+                continue
+            for m in LINK.finditer(raw):
+                ref = m.group(1) or m.group(2)
+                if not DOC_EXT.search(ref):
+                    continue
+                rel = resolve_in_root(ref, f['path'], root, rels)
+                if rel is None or os.path.realpath(os.path.join(root, *rel.split('/'))) in seen:
+                    continue
+                if depth[id(f)] >= follow_depth:
+                    unfollowed.append((f['rel'], ln, rel))
+                    continue
+                g = add(rel, 'read', linked_by=f['rel'])
+                if g:
+                    depth[id(g)] = depth[id(f)] + 1
+                    queue.append(g)
+    return found, rels, dead_imports, symlinks, unfollowed
 
 
 def imports(text):
@@ -386,37 +460,302 @@ def near_duplicates(D, threshold):
     return pairs, clusters
 
 
+# ---------- tools ----------
+
+SCRIPT_EXT = r'(?:sh|bash|py|mjs|cjs|js|ts|rb|pl|ps1)'
+RUN_RX = re.compile(r'(?:^|[\s;&|(])(?:node|python3?|bash|sh|zsh|deno(?:\s+run)?|bun|tsx|ts-node|ruby|perl|pwsh)\s+'
+                    r'(?:-\S+\s+)*([\w.@~/\-]+\.' + SCRIPT_EXT + r')(?![\w.])(.*)')
+BARE_RX = re.compile(r'(?:^|[\s;&|(])(\.{0,2}/?[\w.@\-]+(?:/[\w.@\-]+)+\.' + SCRIPT_EXT + r')(?![\w.])(.*)')
+PKG_RX = re.compile(r'(?:^|[\s;&|(])(npm|pnpm|yarn|bun)\s+(run\s+)?([\w:.\-]+)(.*)')
+MAKE_RX = re.compile(r'(?:^|[\s;&|(])make\s+(?:-\S+\s+)*([A-Za-z_][\w.\-]*)(.*)')
+PKG_BUILTIN = {'install', 'i', 'ci', 'add', 'remove', 'rm', 'uninstall', 'update', 'up', 'init', 'publish', 'exec',
+               'dlx', 'x', 'link', 'why', 'outdated', 'audit', 'version', 'view', 'info', 'config', 'cache',
+               'login', 'logout', 'pack', 'create', 'list', 'ls', 'help', 'whoami', 'set', 'get'}
+NPM_DIRECT = {'test', 't', 'start', 'stop', 'restart'}
+DATA_RX = re.compile(r'''['"`]([\w.@\-]+(?:/[\w.@\-]+)+\.(?:json|jsonl|ndjson|csv|tsv|sql|ya?ml|toml|db|sqlite|md|txt))['"`]''')
+FLAG_RX = re.compile(r'(?<![\w-])(--[A-Za-z][\w-]*)')
+
+
+def commands(text):
+    """Shell-like fragments a unit names: its inline code spans and script links."""
+    out = re.findall(r'`([^`\n]+)`', text)
+    out += [m.group(2) for m in LINK.finditer(text) if m.group(2) and re.search(r'\.' + SCRIPT_EXT + r'$', m.group(2))]
+    return out
+
+
+def fenced_lines(text):
+    """(line_no, line) inside fenced code blocks: command catalogues often live there."""
+    fence = None
+    for i, raw in enumerate(text.split('\n'), 1):
+        m = FENCE.match(raw)
+        if m and (fence is None or fence == m.group(1)):
+            fence = None if fence else m.group(1)
+            continue
+        if fence:
+            yield i, raw.strip().lstrip('$ ')
+
+
+TOOL_DIRS = {'scripts', 'script', 'tools', 'tool', 'bin'}
+
+
+def bare_is_tool(path, args, fenced):
+    """A path named without a runner is a tool only if it looks run, not just pointed at:
+    'see jobs/sync.js' is source, 'scripts/x.sh --reset' is a command."""
+    return (fenced or re.search(r'\.(?:sh|bash|ps1)$', path) or FLAG_RX.search(args)
+            or any(p in TOOL_DIRS for p in path.split('/')[:-1]))
+
+
+def tool_mentions(cmd, fenced=False):
+    """[(kind, name, args)] for every tool a command fragment calls. kind is script, pkg or make."""
+    seen, out = set(), []
+    for part in re.split(r'&&|\|\||;|\|', cmd):
+        for rx, bare in ((RUN_RX, False), (BARE_RX, True)):
+            for m in rx.finditer(part):
+                if bare and not bare_is_tool(m.group(1), m.group(2), fenced):
+                    continue
+                if ('script', m.group(1)) not in seen:
+                    seen.add(('script', m.group(1)))
+                    out.append(('script', m.group(1), m.group(2)))
+        m = PKG_RX.search(part)
+        if m:
+            mgr, run, name, args = m.groups()
+            if run or (name in NPM_DIRECT if mgr == 'npm' else name not in PKG_BUILTIN):
+                out.append(('pkg', name, args))
+        m = MAKE_RX.search(part)
+        if m:
+            out.append(('make', m.group(1), m.group(2)))
+    return out
+
+
+class Tools:
+    """Resolves tool mentions against the repo and checks what can be checked without running them."""
+
+    def __init__(self, roots, multi, dates, stale_days, now):
+        self.roots, self.multi, self.dates, self.stale = roots, multi, dates, stale_days
+        self.now = now if now is not None else time.time()
+        self.rows, self._changed = {}, {}
+
+    def label(self, path):
+        for r in self.roots:
+            rel = os.path.relpath(path, r).replace(os.sep, '/')
+            if not rel.startswith('../'):
+                return (os.path.basename(r) + '/' if self.multi else '') + rel, r
+        return path, None
+
+    def find(self, ref, base_dirs):
+        ref = os.path.expanduser(ref)
+        for b in base_dirs:
+            p = os.path.normpath(os.path.join(b, ref.lstrip('/') if b in self.roots else ref))
+            if os.path.isfile(p):
+                return p
+        return None
+
+    def changed(self, path, root):
+        if self.dates == 'off' or path is None:
+            return None
+        if path not in self._changed:
+            t = None
+            if self.dates == 'git' and root:
+                try:
+                    r = subprocess.run(['git', '-C', root, 'log', '-1', '--format=%ct', '--', path],
+                                       capture_output=True, text=True, timeout=20)
+                    t = int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    t = None
+            self._changed[path] = t if t is not None else int(os.path.getmtime(path))
+        return self._changed[path]
+
+    def age(self, t):
+        return None if t is None else int((self.now - t) // 86400)
+
+    def check_source(self, row, path, root, args):
+        """Flags the rules pass that the source never mentions, and data files the source names."""
+        try:
+            src = read_text(path)
+        except OSError:
+            return
+        for fl in FLAG_RX.findall(args or ''):
+            if fl not in row['flags_used']:
+                row['flags_used'].append(fl)
+            if fl not in src and fl not in row['flags_missing']:
+                row['flags_missing'].append(fl)
+        if row['data'] is None:
+            row['data'] = []
+            for ref in sorted(set(DATA_RX.findall(src))):
+                p = self.find(ref, [root or os.path.dirname(path), os.path.dirname(path)])
+                t = self.changed(p, root)
+                age = self.age(t)
+                row['data'].append(dict(path=self.label(p)[0] if p else ref, exists=p is not None, changed=t,
+                                        age_days=age, stale=age is not None and age > self.stale))
+
+    def add(self, kind, name, args, file_label, file_path, line):
+        bases = ([os.path.dirname(file_path)] if file_path else []) + self.roots
+        if kind == 'script':
+            p = self.find(name, bases)
+            key, root = self.label(p) if p else (os.path.normpath(name).replace(os.sep, '/').lstrip('./'), None)
+            row = self.rows.get(key) or dict(key=key, kind='script', name=name, path=key if p else None, exists=bool(p))
+        elif kind == 'pkg':
+            pj = next((q for q in (os.path.join(b, 'package.json') for b in self._up(file_path)) if os.path.isfile(q)), None)
+            scripts = {}
+            if pj:
+                try:
+                    scripts = load(pj).get('scripts') or {}
+                except (OSError, ValueError):
+                    scripts = {}
+            key = f'npm run {name}'
+            row = self.rows.get(key) or dict(key=key, kind='pkg', name=name, exists=name in scripts,
+                                             defined_in=self.label(pj)[0] if pj else None, command=scripts.get(name))
+            p = root = None
+            if name in scripts:
+                for k2, n2, a2 in tool_mentions(scripts[name]):
+                    if k2 == 'script':
+                        p = self.find(n2, [os.path.dirname(pj)])
+                        if p:
+                            root = self.label(p)[1]
+                            row['path'] = self.label(p)[0]
+                            args = (a2 or '') + ' ' + (args.split(' -- ', 1)[1] if ' -- ' in (args or '') else '')
+                        break
+        else:
+            mk = next((q for q in (os.path.join(b, n) for b in self._up(file_path) for n in ('Makefile', 'makefile', 'GNUmakefile'))
+                       if os.path.isfile(q)), None)
+            body = read_text(mk) if mk else ''
+            key = f'make {name}'
+            row = self.rows.get(key) or dict(key=key, kind='make', name=name, defined_in=self.label(mk)[0] if mk else None,
+                                             exists=bool(re.search(r'^' + re.escape(name) + r'\s*:(?!=)', body, re.M)))
+            p = root = None
+        row.setdefault('refs', [])
+        row.setdefault('flags_used', [])
+        row.setdefault('flags_missing', [])
+        row.setdefault('data', None)
+        if kind == 'script' and p:
+            root = self.label(p)[1]
+        if p:
+            t = self.changed(p, root)
+            row.update(changed=t, age_days=self.age(t))
+            self.check_source(row, p, root, args)
+        if dict(file=file_label, line=line) not in row['refs']:
+            row['refs'].append(dict(file=file_label, line=line))
+        self.rows[row['key']] = row
+        return row['key']
+
+    def _up(self, file_path):
+        """Folders from the file's own up to its root, then every root."""
+        out = []
+        if file_path:
+            d = os.path.dirname(file_path)
+            for r in self.roots:
+                if not os.path.relpath(d, r).startswith('..'):
+                    while True:
+                        out.append(d)
+                        if os.path.samefile(d, r) or d == os.path.dirname(d):
+                            break
+                        d = os.path.dirname(d)
+        return out + [r for r in self.roots if r not in out]
+
+    def result(self):
+        rows = sorted(self.rows.values(), key=lambda t: t['key'])
+        for t in rows:
+            t['data'] = t['data'] or []
+            t['problems'] = (['missing'] if not t['exists'] else []) + \
+                            (['flag not in source: ' + ', '.join(t['flags_missing'])] if t['flags_missing'] else []) + \
+                            [('data missing: ' if not d['exists'] else f"data unchanged {d['age_days']} days: ") + d['path']
+                             for d in t['data'] if not d['exists'] or d['stale']]
+        return rows
+
+
+def tool_forks(tools, recs, concepts):
+    """Two or more tools for one job: by concept (rules about the same thing point at different tools)
+    and by name (the same script name at different paths)."""
+    out = []
+    for name, pat in concepts.items():
+        keys = defaultdict(list)
+        for r in recs:
+            if r.get('tools') and re.search(pat, r['text'], re.I):
+                for k in r['tools']:
+                    keys[k].append(f"{r['file']}:{r['line']}")
+        if len(keys) > 1:
+            out.append(dict(why='concept', name=name, tools={k: v for k, v in sorted(keys.items())}))
+    stems = defaultdict(list)
+    for t in tools:
+        if t['kind'] == 'script':
+            stems[re.sub(r'\.[^.]+$', '', t['key'].rsplit('/', 1)[-1])].append(t)
+    for stem, ts in sorted(stems.items()):
+        if len(ts) > 1:
+            out.append(dict(why='same name', name=stem,
+                            tools={t['key']: [f"{x['file']}:{x['line']}" for x in t['refs']] for t in ts}))
+    return out
+
+
 # ---------- main ----------
 
-def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_path=None):
+def file_language(us):
+    """The main script of a file, from its worded units."""
+    c = defaultdict(int)
+    for u in us:
+        if u['lang']:
+            c[u['lang']] += 1
+    return max(c, key=c.get) if c else None
+
+
+def unit_latin(text):
+    """English or not for one long Latin unit, or None when it is too short to tell on its own."""
+    words = re.findall(r"[a-zà-ÿ']+", re.sub(r'`[^`]*`|\]\([^)]*\)|https?://\S+', ' ', text).lower())
+    if len(words) < 12:
+        return None
+    return 'en' if sum(w in EN_WORDS for w in words) / len(words) >= 0.08 else 'latin-other'
+
+
+def sha(text):
+    return hashlib.sha1(text.encode('utf-8')).hexdigest()
+
+
+def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_path=None, follow_depth=3,
+         follow_symlinks=True, externals=(), dates='git', stale_days=30, now=None):
     roots = [os.path.abspath(r) for r in roots]
     multi = len(roots) > 1
     lex = load_lexicon(lexicon_path)
-    files, index, dead_imports = [], set(), []
+    files, index, dead_imports, symlinks, unfollowed = [], set(), [], [], []
     for r in roots:
-        found, rels, di = discover(r, includes)
+        found, rels, di, links, unf = discover(r, includes, follow_depth, follow_symlinks)
         prefix = os.path.basename(r) + '/' if multi else ''
         for f in found:
             f['label'] = prefix + f['rel']
         files += found
         index |= rels
         dead_imports += [(prefix + rel, ln, ref) for rel, ln, ref in di]
+        symlinks += [dict(l, dir=prefix + l['dir']) for l in links]
+        unfollowed += [dict(file=prefix + a, line=ln, ref=prefix + b) for a, ln, b in unf]
+    for spec in externals:
+        name, _, path = spec.partition('=')
+        name, _, layer = name.partition(':')
+        if not name or not path or not os.path.isfile(path):
+            sys.exit(f'--external needs NAME[:LAYER]=FILE with an existing file, got {spec!r}')
+        files.append(dict(path=os.path.abspath(path), rel=None, layer=layer or 'auto', root=None,
+                          text=read_text(path), label='ext:' + name, origin='external'))
     if not files:
         sys.exit('No instruction files found. Point at a repo root or add --include GLOB:LAYER.')
 
+    concepts = load(concepts_path) if concepts_path else {}
+    tools = Tools(roots, multi, dates, stale_days, now)
     recs, fsum = [], {}
     for f in files:
         label, text = f['label'], f['text']
         x = fsum[label] = dict(layer=f['layer'], bytes=len(text.encode('utf-8')), chars=len(text), lines=0,
                                directive=0, no_reason=0, unjudged=0, links=0, dead_links=0)
-        if f.get('imported_by'):
-            x['imported_by'] = f['imported_by']
+        for k in ('imported_by', 'linked_by', 'origin'):
+            if f.get(k):
+                x[k] = f[k]
         us = units(text)
         for u in us:
             u['lang'] = script(u['text'])
+        main_lang = file_language(us)
         latin = latin_language([u['text'] for u in us if u['lang'] == 'latin'])
         for u in us:
-            lang = latin if u['lang'] == 'latin' else u['lang']
+            lang = u['lang']
+            if lang == 'latin':
+                # A long unit is judged on its own words; a short one borrows the file's answer, and in
+                # a file written mostly in another script a short Latin line is nearly always English.
+                lang = unit_latin(u['text']) or ('en' if main_lang not in (None, 'latin') else latin)
             d, w = guess(u['text'], lang, lex)
             refs = []
             for m in LINK.finditer(u['text']):
@@ -424,31 +763,53 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
                 if re.match(r'https?:|mailto:', ref) or re.search(r'[*<>{}$]|\.\.\.', ref):
                     continue
                 refs.append(dict(ref=ref, ok=link_ok(ref, f['path'], roots, index)))
+            used = []
+            for cmd in commands(u['text']):
+                for kind, name, args in tool_mentions(cmd):
+                    k = tools.add(kind, name, args, label, f['path'], u['line'])
+                    if k not in used:
+                        used.append(k)
             uid = hashlib.sha1(f"{label}:{u['line']}:{u['text']}".encode('utf-8')).hexdigest()[:10]
-            recs.append(dict(id=uid, file=label, layer=f['layer'], line=u['line'], end=u['end'], section=u['section'],
-                             text=u['text'], lang=lang, directive=d, reason=w, by='lexicon', links=refs))
+            rec = dict(id=uid, file=label, layer=f['layer'], line=u['line'], end=u['end'], section=u['section'],
+                       text=u['text'], lang=lang, directive=d, reason=w, by='lexicon', links=refs)
+            if used:
+                rec['tools'] = used
+            recs.append(rec)
             x['links'] += len(refs)
             x['dead_links'] += sum(not r['ok'] for r in refs)
+        for ln, line in fenced_lines(text):
+            for kind, name, args in tool_mentions(line, fenced=True):
+                tools.add(kind, name, args, label, f['path'], ln)
 
     D = [r for r in recs if r['directive'] is not False and len(r['text']) > 25]
     dups, clusters = near_duplicates(D, dup_threshold)
 
-    concepts = {}
-    if concepts_path:
-        for name, pat in load(concepts_path).items():
-            hit = defaultdict(list)
-            for r in recs:
-                if re.search(pat, r['text'], re.I):
-                    hit[r['file']].append(r['line'])
-            concepts[name] = dict(hit)
+    chits = {}
+    for name, pat in concepts.items():
+        hit = defaultdict(list)
+        for r in recs:
+            if re.search(pat, r['text'], re.I):
+                hit[r['file']].append(r['line'])
+        chits[name] = dict(hit)
+    trows = tools.result()
 
     dead = [dict(file=r['file'], line=r['line'], ref=l['ref']) for r in recs for l in r['links'] if not l['ok']]
     dead += [dict(file=f, line=ln, ref=ref) for f, ln, ref in dead_imports]
     for f, _, _ in dead_imports:
         fsum[f]['links'] += 1
         fsum[f]['dead_links'] += 1
-    out = dict(summary={}, layers={}, files=fsum, dead_links=dead, duplicates=dups[:300],
-               duplicate_pairs=len(dups), duplicate_clusters=clusters, concepts=concepts, records=recs)
+    hashes = {f['label']: sha(f['text']) for f in files}
+    meta = dict(tool='harness-maze', tool_version=VERSION,
+                options=dict(includes=sorted(includes), externals=sorted(s.partition('=')[0] for s in externals),
+                             follow_depth=follow_depth, follow_symlinks=follow_symlinks, dup_threshold=dup_threshold,
+                             concepts=sha(json.dumps(concepts, sort_keys=True))[:12] if concepts else None,
+                             lexicon=sha(read_text(lexicon_path or os.path.join(HERE, 'lexicon.json')))[:12],
+                             dates=dates, stale_days=stale_days),
+                harness=sha('\n'.join(f'{k}:{v}' for k, v in sorted(hashes.items())))[:16],
+                file_hashes=hashes, symlinks=symlinks, unfollowed=unfollowed)
+    out = dict(meta=meta, summary={}, layers={}, files=fsum, dead_links=dead, duplicates=dups[:300],
+               duplicate_pairs=len(dups), duplicate_clusters=clusters, concepts=chits,
+               tools=trows, tool_forks=tool_forks(trows, recs, concepts), records=recs)
     summarize(out)
     return out
 
@@ -490,6 +851,9 @@ def summarize(audit):
         duplicate_clusters=audit.get('duplicate_clusters', 0),
         languages=dict(sorted(langs.items(), key=lambda kv: -kv[1])),
         unjudged=unjudged, unjudged_pct=round(100 * unjudged / worded) if worded else 0,
+        tools=len(audit.get('tools', [])),
+        tool_problems=sum(bool(t.get('problems')) for t in audit.get('tools', [])),
+        tool_forks=len(audit.get('tool_forks', [])),
         # lexicon: word-list guess. reader: every unit judged by a reader. sample: see 'estimate'.
         method=prev.get('method', 'lexicon'))
     for k in ('estimate', 'lexicon_check'):
@@ -506,17 +870,34 @@ def main():
     ap.add_argument('--concepts', help='JSON {"rule name": "regex"} to count repetition')
     ap.add_argument('--dup-threshold', type=float, default=0.45)
     ap.add_argument('--lexicon', help='word lists to use instead of the bundled lexicon.json')
+    ap.add_argument('--external', action='append', default=[], metavar='NAME[:LAYER]=FILE',
+                    help='instructions that live outside the repo (platform or project text saved to a file)')
+    ap.add_argument('--follow-depth', type=int, default=3, help='how many links deep to follow docs (0: do not follow)')
+    ap.add_argument('--no-follow-symlinks', action='store_true', help='list symlinked folders but do not read them')
+    ap.add_argument('--dates', choices=('git', 'mtime', 'off'), default='git',
+                    help='how to date tools and their data files (off: reproducible output)')
+    ap.add_argument('--stale-days', type=int, default=30, help='a data file a tool reads is stale after this many days')
+    ap.add_argument('--version', action='version', version=f'harness-maze {VERSION}')
     a = ap.parse_args()
     for r in a.roots:
         if not os.path.isdir(r):
             sys.exit(f'not a directory: {r}')
-    out = scan(a.roots, a.include, a.concepts, a.dup_threshold, a.lexicon)
+    out = scan(a.roots, a.include, a.concepts, a.dup_threshold, a.lexicon, a.follow_depth,
+               not a.no_follow_symlinks, a.external, a.dates, a.stale_days)
     with open(a.out, 'w', encoding='utf-8') as fh:
         json.dump(out, fh, ensure_ascii=False, indent=1)
     s = out['summary']
-    print(f"{s['files']} files, {s['bytes']/1024:.1f} KB, {s['lines']} rule units, {s['directive']} directives, "
+    print(f"harness-maze {VERSION}: {s['files']} files, {s['bytes']/1024:.1f} KB, {s['lines']} rule units, {s['directive']} directives, "
           f"{s['no_reason']} without a reason ({s['no_reason_pct']}%, word-list guess), "
-          f"{s['dead_links']}/{s['links']} dead links, {s['duplicate_pairs']} near-duplicate pairs -> {a.out}")
+          f"{s['dead_links']}/{s['links']} dead links, {s['duplicate_pairs']} near-duplicate pairs, "
+          f"{s['tool_problems']}/{s['tools']} tools with a problem, {s['tool_forks']} tool forks -> {a.out}")
+    m = out['meta']
+    for l in m['symlinks']:
+        print(f"symlinked folder {l['dir']} -> {l['to']}: {'read' if l['followed'] else 'NOT read (--no-follow-symlinks)'}",
+              file=sys.stderr)
+    if m['unfollowed']:
+        print(f"note: {len(m['unfollowed'])} linked docs not read (deeper than --follow-depth {a.follow_depth})",
+              file=sys.stderr)
     if s['unjudged']:
         print(f"note: {s['unjudged']} units ({s['unjudged_pct']}%) are in a language with no word list "
               f"({', '.join(k for k in s['languages'] if k not in load_lexicon(a.lexicon))}). "

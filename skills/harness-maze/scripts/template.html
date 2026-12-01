@@ -15,7 +15,7 @@
 h1{font-size:28px;line-height:1.2;margin:0}h2{font-size:20px;margin:0 0 6px}h3{font-size:15px;margin:0 0 6px}
 .eyebrow{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .lede{color:var(--mute);max-width:72ch;margin:4px 0 0}.note{color:var(--mute);font-size:13px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .tile .n{font:600 28px var(--mono)}.tile .n small{font-size:14px;color:var(--mute)}.tile .k{font-size:13px;color:var(--mute)}
 .tile.bad .n{color:var(--bad)}.tile.warn .n{color:var(--warn)}
@@ -35,7 +35,7 @@ h1{font-size:28px;line-height:1.2;margin:0}h2{font-size:20px;margin:0 0 6px}h3{f
 .forks{display:flex;flex-direction:column;gap:10px}
 .fork{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .fork>div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px}
-.fork .sit{font-weight:600}.fork .side{border-left:4px solid var(--bad)}
+.fork .sit{font-weight:600}.fork .side{border-left:4px solid var(--bad)}.fork .side.unv{border-left-style:dashed}.unvnote{color:var(--warn);font-size:12px;margin-top:4px}.ext{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:4px}
 .fork q{display:block;font-size:13px;color:var(--mute);margin-top:6px;quotes:"“" "”"}.fork .src{font:12px var(--mono);color:var(--mute)}
 .loops{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .loops svg{width:100%;max-width:560px;height:auto;display:block;margin:0 auto}
@@ -46,7 +46,7 @@ th{font-size:12px;color:var(--mute);font-weight:600}td.num,th.num{text-align:rig
 .bar .b{height:12px;background:var(--accent);border-radius:3px;opacity:.8}.bar .v{font:13px var(--mono);text-align:right}
 .warnbox{background:var(--warn-bg);border:1px solid var(--warn);border-radius:8px;padding:8px 12px;color:var(--ink);margin-top:12px}
 .mono{font-family:var(--mono);font-size:12px}ul.plain{margin:0;padding-left:18px}
-@media (max-width:720px){.flow li{grid-template-columns:1fr}.kb{text-align:left}.kb i{margin-left:0}.fork{grid-template-columns:1fr}}
+@media (max-width:720px){.tiles{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.flow li{grid-template-columns:1fr}.kb{text-align:left}.kb i{margin-left:0}.fork{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -67,7 +67,7 @@ const how={lexicon:'Directive and reason are a word-list guess'+(Object.keys(S.l
 reader:'Every rule unit was judged for directive and reason by a reader, not by word lists.',
 sample:'Directive and reason were judged by a reader on a random sample; the headline is an estimate with its interval. Per-file and per-layer counts below still mix in the word-list guess.'}[M]
 +(C?` The word list gave the same answer as the reader on ${C.agreement_pct}% of ${C.judged} units.`:'')
-+(F.contradictions?(F.quotes_checked?' Contradiction quotes were checked against the scanned text.':' Contradiction quotes were not machine-checked.'):'')
++(contra.length?(F.quotes_checked?' Contradiction quotes were checked against the scanned text.':F.quotes_unchecked<2*contra.length?` Contradiction quotes were checked against the scanned text, except ${F.quotes_unchecked} marked unverified.`:' Contradiction quotes were not machine-checked.'):'')
 +' Loops and flows are a reader\'s trace.';
 const worst=entries.reduce((m,e)=>!m||e.first_kb>m.first_kb?e:m,null);
 const deadLoops=loops.filter(l=>!l.exit).length;
@@ -79,6 +79,7 @@ h+=`<header><span class="eyebrow">harness-maze · measured, not fixed</span><h1>
 ${F.contradictions?`<div class="tile ${contra.length?'bad':''}"><div class="n">${contra.length}</div><div class="k">pairs of rules that send the agent opposite ways</div></div>`:''}
 <div class="tile ${S.dead_links?'warn':''}"><div class="n">${S.dead_links}<small> / ${S.links}</small></div><div class="k">file links that lead nowhere</div></div>
 ${worst?`<div class="tile warn"><div class="n">${worst.steps}<small> steps</small></div><div class="k">before the first real action, ${worst.first_kb} KB read (${esc(worst.name)})</div></div>`:''}
+${S.tools?`<div class="tile ${S.tool_problems?'warn':''}"><div class="n">${S.tool_problems}<small> / ${S.tools}</small></div><div class="k">commands the rules name that are missing, take an unknown flag, or read missing or stale data</div></div>`:''}
 <div class="tile"><div class="n">${S.duplicate_pairs}</div><div class="k">near-duplicate rule pairs across files</div></div>
 ${F.loops?`<div class="tile ${deadLoops?'bad':''}"><div class="n">${deadLoops}</div><div class="k">loops with no way out</div></div>`:''}
 <div class="tile"><div class="n">${kb(S.bytes)}<small> KB</small></div><div class="k">${S.files} files, ${S.lines} rule units</div></div>
@@ -93,7 +94,7 @@ h+=`<section><span class="eyebrow">Algorithm view</span><h2>From each entry poin
 if(contra.length){
 h+=`<section><h2>Same situation, two roads</h2><p class="lede">Left: what the agent runs into. Right: what two different files tell it to do. Following either breaks the other.</p><div class="forks">`;
 for(const c of contra){h+=`<div class="fork"><div class="sit">${esc(c.situation)}</div>`;
-for(const s of [c.a,c.b])h+=`<div class="side"><b>${esc(s.does)}</b><q>${esc(s.quote)}</q><div class="src">${esc(s.source)}</div></div>`;
+for(const s of [c.a,c.b])h+=`<div class="side${s.checked===false?' unv':''}"><b>${esc(s.does)}</b><q>${esc(s.quote)}</q><div class="src">${esc(s.source)}${String(s.source).startsWith('ext:')?'<span class="ext">outside the repo</span>':''}</div>${s.checked===false?`<div class="unvnote">Quote not checked${s.unverified?': '+esc(s.unverified):''}</div>`:''}</div>`;
 h+=`</div>`;}h+=`</div></section>`;}
 
 if(loops.length){
@@ -111,14 +112,22 @@ if(cs.length){const mx=Math.max(...cs.map(c=>c[1]),1);h+=`<h3 style="margin-top:
 for(const [k,n] of cs)h+=`<div class="bar"><span>${esc(k)}</span><div class="b" style="width:${100*n/mx}%"></div><span class="v">${n}</span></div>`;h+=`</div>`;}
 const fr=Object.entries(A.files).filter(([,x])=>x.directive>=3).map(([k,x])=>[k,x,x.no_reason/x.directive]).sort((a,b)=>b[2]-a[2]||b[1].directive-a[1].directive).slice(0,12);
 if(fr.length){h+=`<h3 style="margin-top:18px">Files with the most orders and the fewest reasons</h3><div class="tablewrap"><table><thead><tr><th>File</th><th>Layer</th><th class="num">Size</th><th class="num">Directives</th><th class="num">No reason</th></tr></thead><tbody>`;
-for(const [k,x,r] of fr)h+=`<tr><td class="mono">${esc(k)}</td><td>${esc(x.layer)}</td><td class="num">${kb(x.bytes)} KB</td><td class="num">${x.directive}</td><td class="num">${Math.round(100*r)}%</td></tr>`;h+=`</tbody></table></div>`;}
+for(const [k,x,r] of fr)h+=`<tr><td class="mono">${esc(k)}${x.origin==='external'?'<span class="ext">outside the repo</span>':''}</td><td>${esc(x.layer)}</td><td class="num">${kb(x.bytes)} KB</td><td class="num">${x.directive}</td><td class="num">${Math.round(100*r)}%</td></tr>`;h+=`</tbody></table></div>`;}
 h+=`</section>`;
+
+const T=A.tools||[],TF=A.tool_forks||[],TP=T.filter(t=>t.problems.length);
+if(T.length){h+=`<section><h2>Rules that call tools</h2><p class="lede">Every script, package script and make target the rules tell the agent to run, checked against the repo without running anything. A rule that names a missing tool or flag sends the agent to improvise.</p><div class="loops">`;
+h+=`<div class="card"><h3>Tools with a problem (${TP.length} of ${T.length})</h3>${TP.length?'<ul class="plain">'+TP.map(t=>`<li><span class="mono">${esc(t.key)}</span>: ${t.problems.map(esc).join('; ')}<br><span class="note">named at ${t.refs.slice(0,4).map(r=>esc(r.file+':'+r.line)).join(', ')}${t.refs.length>4?' …':''}</span></li>`).join('')+'</ul>':'<p class="note">None found.</p>'}</div>`;
+h+=`<div class="card"><h3>Two tools for one job (${TF.length})</h3><p class="note">Different files send the agent to different tools for the same job. One of them usually went stale.</p>${TF.length?'<ul class="plain">'+TF.map(f=>`<li><b>${esc(f.name)}</b> <span class="note">(${f.why==='concept'?'same concept':'same name'})</span><br>${Object.entries(f.tools).map(([k,v])=>`<span class="mono">${esc(k)}</span> <span class="note">from ${v.map(esc).join(', ')}</span>`).join('<br>')}</li>`).join('')+'</ul>':'<p class="note">None found.</p>'}</div>`;
+h+=`</div></section>`;}
 
 h+=`<section><h2>Dead ends and echoes</h2><div class="loops">`;
 h+=`<div class="card"><h3>Links that lead nowhere (${A.dead_links.length})</h3>${A.dead_links.length?'<ul class="plain">'+A.dead_links.slice(0,30).map(d=>`<li><span class="mono">${esc(d.file)}:${d.line}</span> → <span class="mono">${esc(d.ref)}</span></li>`).join('')+'</ul>':'<p class="note">None found.</p>'}</div>`;
 h+=`<div class="card"><h3>Near-duplicate rules (${S.duplicate_pairs} pairs)</h3>${A.duplicates.length?'<ul class="plain">'+A.duplicates.slice(0,12).map(d=>`<li><span class="mono">${esc(d.a.file)}:${d.a.line}</span> ≈ <span class="mono">${esc(d.b.file)}:${d.b.line}</span> <span class="note">(${d.score})</span><br><span class="note">${esc(d.a.text)}</span></li>`).join('')+'</ul>':'<p class="note">None found.</p>'}</div>`;
 h+=`</div></section>`;
-h+=`<footer class="note">Made with harness-maze. Numbers come from scan.py; flows, contradictions and loops from flows.json.</footer>`;
+const MT=A.meta||{},SL=(MT.symlinks||[]),UF=(MT.unfollowed||[]);
+if(SL.length||UF.length)h+=`<section><h2>What the scan could not see</h2><ul class="plain">${SL.map(l=>`<li><span class="mono">${esc(l.dir)}</span> is a link to <span class="mono">${esc(l.to)}</span>: ${l.followed?'followed and scanned':'<b>not followed</b>'}</li>`).join('')}${UF.slice(0,20).map(u=>`<li>Link at <span class="mono">${esc(u.file)}:${u.line}</span> → <span class="mono">${esc(u.ref)}</span> was not followed (past the follow depth)</li>`).join('')}</ul></section>`;
+h+=`<footer class="note">Made with harness-maze${MT.tool_version?' '+esc(MT.tool_version):''}. Numbers come from scan.py; flows, contradictions and loops from flows.json.${MT.harness?` Harness fingerprint <span class="mono">${esc(MT.harness)}</span>.`:''}</footer>`;
 document.getElementById('app').innerHTML=h;
 
 if(entries.length){const tabs=document.getElementById('tabs'),flow=document.getElementById('flow');

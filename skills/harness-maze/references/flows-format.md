@@ -46,7 +46,16 @@ Reading cost = each named file counted once + any `kb`, summed over nodes before
 }
 ```
 
-Quote verbatim. `does` is the action in three or four words. `source` is `file:line` with the file label from `audit.json`. `render.py` looks the quote up in the scanned text of that file: markdown marks, case and spacing are ignored and `...` may skip words, but a quote that is not there is an error, and one that sits on another line is reported with the right line. Text inside code blocks is not scanned; for a quote from there pass `--skip-quote-check`, and the page will say the quotes were not checked.
+Quote verbatim. `does` is the action in three or four words. `source` is `file:line` with the file label from `audit.json`. `render.py` looks the quote up in the scanned text of that file: markdown marks, case and spacing are ignored and `...` may skip words, but a quote that is not there is an error, and one that sits on another line is reported with the right line. Text the agent gets from outside the repo is quoted as `ext:NAME:LINE` once it is scanned with `--external NAME=FILE`.
+
+When one side cannot be checked (text inside a code block, which is not scanned, or a source you cannot share), add a reason to that side only:
+
+```json
+"b": {"source": "platform prompt", "quote": "Always ask before merging.", "does": "ask first",
+      "unverified": "the platform prompt is not ours to publish"}
+```
+
+The other side is still checked, and the page marks the unverified one. `--skip-quote-check` still exists but turns off every check; prefer `unverified`.
 
 ## loops
 

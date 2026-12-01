@@ -3,5 +3,6 @@
   "run tests before commit": "(npm test|test suite).*(commit)|before commit",
   "merge rules": "\\bmerg",
   "ask the maintainer": "ask (the )?maintainer|answers from the maintainer",
-  "PR size 400 lines": "400 lines"
+  "PR size 400 lines": "400 lines",
+  "look up stock": "look up (current )?stock"
 }

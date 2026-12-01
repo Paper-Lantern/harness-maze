@@ -4,7 +4,7 @@ import json, os, subprocess, sys, tempfile, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(ROOT, 'skills', 'harness-maze', 'scripts')
 sys.path.insert(0, SCRIPTS)
-import scan, label, render  # noqa: E402
+import scan, label, render, compare  # noqa: E402
 
 def load(path):
     with open(path, encoding='utf-8') as fh:
@@ -101,6 +101,15 @@ class Languages(unittest.TestCase):
         self.assertEqual(s['languages'], {'latin-other': 4, 'ja': 2, 'zh': 2})
         self.assertEqual((s['unjudged'], s['unjudged_pct'], s['directive']), (8, 100, 0))
 
+    def test_long_latin_unit_gets_its_own_language(self):
+        d = tree({'CLAUDE.md': '\n'.join([
+            '- Nunca hagas force-push a la rama principal porque borra el trabajo de otras personas del equipo.',
+            '- Ejecuta siempre las pruebas antes de hacer commit, y pide revisión a otra persona del equipo.',
+            '- Always run the full test suite before you open a pull request, because a broken build blocks the whole team.',
+        ]) + '\n'})
+        langs = [r['lang'] for r in scan.scan([d], dates='off')['records']]
+        self.assertEqual(langs, ['latin-other', 'latin-other', 'en'])
+
     def test_korean_and_english_are_judged(self):
         lex = scan.load_lexicon()
         self.assertEqual(scan.guess('커밋 전에 테스트를 돌린다. 깨진 빌드가 main에 들어가는 것을 막기 위해서다.', 'ko', lex), (True, True))
@@ -176,7 +185,8 @@ class Render(unittest.TestCase):
     def test_example_rebuilds_to_the_committed_files(self):
         d = tempfile.mkdtemp()
         audit, page = os.path.join(d, 'audit.json'), os.path.join(d, 'maze.html')
-        steps = [('scan.py', 'harness', '--include', 'docs/*.md:read', '--concepts', 'concepts.json', '-o', audit),
+        steps = [('scan.py', 'harness', '--include', 'docs/*.md:read', '--concepts', 'concepts.json',
+                  '--external', 'platform=platform.md', '--dates', 'off', '-o', audit),
                  ('label.py', 'apply', audit, 'labels.json'),
                  ('render.py', audit, 'flows.json', '-o', page)]
         for s in steps:
@@ -185,6 +195,147 @@ class Render(unittest.TestCase):
         for name, built in (('audit.json', audit), ('maze.html', page)):
             self.assertEqual(text(built), text(os.path.join(self.EX, name)), name)
         self.assertNotIn('</script><', json.dumps(load(audit)))
+
+
+class Following(unittest.TestCase):
+    def test_linked_docs_are_read_up_to_the_depth(self):
+        d = tree({'CLAUDE.md': 'See [guide](docs/guide.md).\n',
+                  'docs/guide.md': '- Always x. More in [deep](deep.md).\n',
+                  'docs/deep.md': '- Never y.\n'})
+        a = scan.scan([d], dates='off')
+        self.assertEqual(a['files']['docs/guide.md']['linked_by'], 'CLAUDE.md')
+        self.assertEqual(a['files']['docs/deep.md']['linked_by'], 'docs/guide.md')
+        b = scan.scan([d], follow_depth=1, dates='off')
+        self.assertIn('docs/guide.md', b['files'])
+        self.assertNotIn('docs/deep.md', b['files'])
+        self.assertEqual([(u['file'], u['ref']) for u in b['meta']['unfollowed']], [('docs/guide.md', 'docs/deep.md')])
+
+    @unittest.skipIf(os.name == 'nt', 'symlinks need privileges on Windows')
+    def test_symlinked_folder_is_read_and_reported(self):
+        outside = tree({'r.md': '- Always z.\n'})
+        d = tree({'CLAUDE.md': '- Never y.\n'})
+        os.makedirs(os.path.join(d, '.claude'))
+        os.symlink(outside, os.path.join(d, '.claude', 'rules'))
+        a = scan.scan([d], dates='off')
+        self.assertIn('.claude/rules/r.md', a['files'])
+        self.assertEqual([(l['dir'], l['followed']) for l in a['meta']['symlinks']], [('.claude/rules', True)])
+        b = scan.scan([d], follow_symlinks=False, dates='off')
+        self.assertNotIn('.claude/rules/r.md', b['files'])
+        self.assertEqual([l['followed'] for l in b['meta']['symlinks']], [False])
+
+
+class ToolsFromRules(unittest.TestCase):
+    def test_missing_flag_stale_data_and_fork(self):
+        d = tree({'CLAUDE.md': ('- Run `scripts/a.sh --fast` to look up stock.\n'
+                                '- Run `tools/b.py` to look up stock.\n'
+                                '- Run `scripts/gone.sh`.\n'
+                                '- The code lives in `src/app.ts`.\n'),
+                  'concepts.json': '{"look up stock": "look up stock"}',
+                  'scripts/a.sh': 'cat "data/old.json"\n',
+                  'data/old.json': '{}',
+                  'tools/b.py': 'open("data/none.csv")\n',
+                  'src/app.ts': ''})
+        old = 1_000_000_000
+        os.utime(os.path.join(d, 'data', 'old.json'), (old, old))
+        a = scan.scan([d], concepts_path=os.path.join(d, 'concepts.json'), dates='mtime', stale_days=30)
+        rows = {t['key']: t['problems'] for t in a['tools']}
+        self.assertEqual(rows['scripts/gone.sh'], ['missing'])
+        self.assertIn('flag not in source: --fast', rows['scripts/a.sh'])
+        self.assertTrue(any(p.startswith('data unchanged') and p.endswith('data/old.json') for p in rows['scripts/a.sh']))
+        self.assertEqual(rows['tools/b.py'], ['data missing: data/none.csv'])
+        self.assertNotIn('src/app.ts', rows)                      # a source path in prose is not a tool
+        self.assertEqual([(f['why'], sorted(f['tools'])) for f in a['tool_forks']],
+                         [('concept', ['scripts/a.sh', 'tools/b.py'])])
+
+
+class External(unittest.TestCase):
+    def test_external_file_is_quotable_and_one_side_can_stay_unverified(self):
+        d = tree({'CLAUDE.md': '- Merge your own PR when CI is green.\n'})
+        ext = os.path.join(tree({'p.md': '- Never merge a pull request yourself.\n'}), 'p.md')
+        a = scan.scan([d], externals=[f'platform={ext}'], dates='off')
+        self.assertEqual(a['files']['ext:platform']['origin'], 'external')
+        side = dict(source='ext:platform:1', quote='Never merge a pull request yourself.', does='x')
+        self.assertIsNone(render.check_quote(side, a['records']))
+        flows = dict(contradictions=[dict(situation='s', a=dict(source='CLAUDE.md:1', quote='Merge your own PR', does='a'),
+                                          b=dict(source='hidden:1', quote='anything', does='b', unverified='not shareable'))])
+        render.check_flows(flows, a['files'], a['records'])
+        c = flows['contradictions'][0]
+        self.assertEqual((c['a']['checked'], c['b']['checked']), (True, False))
+        bad = dict(contradictions=[dict(situation='s', a=c['a'], b=dict(c['b'], unverified=' '))])
+        with self.assertRaises(SystemExit):
+            render.check_flows(bad, a['files'], a['records'])
+
+
+class Compare(unittest.TestCase):
+    def test_tool_or_harness_or_both(self):
+        d = tree({'CLAUDE.md': '- Never x.\n'})
+        old = scan.scan([d], dates='off')
+        self.assertEqual(compare.cause(old, old)[0], 'same')
+        with open(os.path.join(d, 'CLAUDE.md'), 'a', encoding='utf-8') as fh:
+            fh.write('- Always y.\n')
+        new = scan.scan([d], dates='off')
+        c = compare.compare(old, new)
+        self.assertEqual(c['verdict'], 'harness')
+        self.assertEqual(c['units']['added'], [('CLAUDE.md', 'Always y.')])
+        retooled = json.loads(json.dumps(old))
+        retooled['meta']['tool_version'] = '9.9.9'
+        self.assertEqual(compare.cause(old, retooled)[0], 'tool')
+        retooled['meta']['harness'] = new['meta']['harness']
+        self.assertEqual(compare.cause(old, retooled)[0], 'both')
+        del retooled['meta']
+        self.assertEqual(compare.cause(old, retooled)[0], 'unknown')
+
+    def test_git_rescans_both_refs_with_this_tool(self):
+        d = tree({'CLAUDE.md': '- Never x.\n'})
+        g = lambda *a: subprocess.run(['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', *a],
+                                      capture_output=True, check=True)
+        g('init', '-q'); g('add', '.'); g('commit', '-qm', 'one')
+        with open(os.path.join(d, 'CLAUDE.md'), 'a', encoding='utf-8') as fh:
+            fh.write('- Always y.\n')
+        g('commit', '-qam', 'two')
+        r = run('compare.py', '--git', d, 'HEAD~1', 'HEAD', '--json', '--', '.', '--dates', 'off')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)['verdict'], 'harness')
+
+
+class LabelReuse(unittest.TestCase):
+    def setUp(self):
+        self.d = tree({'CLAUDE.md': ''.join(f'- Always do thing {i}.\n' for i in range(30))})
+        self.audit = os.path.join(self.d, 'audit.json')
+        self.assertEqual(run('scan.py', self.d, '--dates', 'off', '-o', self.audit).returncode, 0)
+
+    def test_sample_is_stable_and_reuse_and_agree(self):
+        one, two = os.path.join(self.d, 'one.json'), os.path.join(self.d, 'two.json')
+        run('label.py', 'sample', self.audit, '-o', one, '-n', '10')
+        run('label.py', 'sample', self.audit, '-o', two, '-n', '10')
+        self.assertEqual(text(one), text(two))
+        L = load(one)
+        for u in L['units']:
+            u['d'], u['r'] = True, False
+        dump(L, one)
+        with open(os.path.join(self.d, 'CLAUDE.md'), 'r+', encoding='utf-8') as fh:
+            body = fh.read()
+            fh.seek(0)
+            fh.write('# Intro line that moves everything\n\n' + body)
+        self.assertEqual(run('scan.py', self.d, '--dates', 'off', '-o', self.audit).returncode, 0)
+        r = run('label.py', 'sample', self.audit, '-o', two, '-n', '10', '--reuse', one)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('0 left for the reader', r.stdout)
+        M = load(two)
+        self.assertEqual(len(M['units']), len(L['units']))
+        M['units'][0]['r'] = True
+        dump(M, two)
+        r = run('label.py', 'agree', one, two, '--json')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        res = json.loads(r.stdout)
+        self.assertEqual((res['units'], res['directive_agreement_pct'], len(res['disagreements'])), (len(L['units']), 100, 1))
+
+
+class Version(unittest.TestCase):
+    def test_plugin_and_audit_carry_the_tool_version(self):
+        plugin = load(os.path.join(ROOT, '.claude-plugin', 'plugin.json'))
+        self.assertEqual(plugin['version'], scan.VERSION)
+        self.assertEqual(scan.scan([tree({'CLAUDE.md': '- Never x.\n'})], dates='off')['meta']['tool_version'], scan.VERSION)
 
 
 if __name__ == '__main__':

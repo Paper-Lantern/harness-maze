@@ -4,6 +4,11 @@
 Usage:
   python3 render.py audit.json [flows.json] [-o maze.html] [--title "My harness"]
 
+Every contradiction quote is checked against the scanned text at its file:line. A side whose
+source was not scanned (a platform prompt, a file you cannot share) carries "unverified": "why";
+only that side goes unchecked and the page marks it. Files given to scan.py --external are
+checkable as ext:NAME:LINE.
+
 audit.json comes from scan.py and holds the *data view* (counts, dead links, duplicates).
 flows.json is written by you or your agent and holds the *algorithm view*: entry points,
 the steps from each entry to the first real action, contradictions, and loops.
@@ -82,10 +87,18 @@ def check_flows(fl, files, records=None):
         for side in (c['a'], c['b']):
             if not all(k in side for k in ('source', 'quote', 'does')):
                 errs.append(f"contradiction side needs source, quote, does: {side}")
-            elif records is not None:
+                continue
+            if 'unverified' in side and not (isinstance(side['unverified'], str) and side['unverified'].strip()):
+                errs.append(f"{side['source']}: 'unverified' must say why the quote cannot be checked")
+            elif side.get('unverified') or records is None:
+                side['checked'] = False
+            else:
                 err = check_quote(side, records)
+                if err and str(side['source']).startswith('ext:') and 'not in audit' in err:
+                    err += " (scan it with --external NAME=PATH, or mark this side \"unverified\": \"why\")"
                 if err:
                     errs.append(err)
+                side['checked'] = True
     for lp in fl.get('loops', []):
         if len(lp.get('nodes', [])) < 2:
             errs.append(f"loop needs at least 2 nodes: {lp.get('name')}")
@@ -116,7 +129,7 @@ def main():
     ap.add_argument('-o', '--out', default='maze.html')
     ap.add_argument('--title', default='Harness maze')
     ap.add_argument('--skip-quote-check', action='store_true',
-                    help='do not check contradiction quotes against the scanned text (the page will say so)')
+                    help='deprecated: check no quote at all. Prefer "unverified": "why" on the one side that cannot be checked')
     a = ap.parse_args()
     audit = load(a.audit)
     flows = load(a.flows) if a.flows else {}
@@ -124,10 +137,14 @@ def main():
     if a.flows and flows.get('contradictions') and records is None and not a.skip_quote_check:
         sys.exit('audit.json has no records to check quotes against. Use the file scan.py wrote.')
     check_flows(flows, audit['files'], None if a.skip_quote_check else records)
-    flows['quotes_checked'] = bool(flows.get('contradictions')) and not a.skip_quote_check
+    sides = [s for c in flows.get('contradictions', []) for s in (c['a'], c['b'])]
+    flows['quotes_checked'] = bool(sides) and all(s['checked'] for s in sides)
+    flows['quotes_unchecked'] = sum(not s['checked'] for s in sides)
     for e in flows.get('entries', []):
         e['steps'], e['first_kb'] = reading_cost(e, audit['files'])
     audit.pop('records', None)  # keep the page small; the full lines stay in audit.json
+    if 'meta' in audit:
+        audit['meta'] = {k: v for k, v in audit['meta'].items() if k != 'file_hashes'}
     data = dict(audit=audit, flows=flows, title=flows.get('title') or a.title)
     blob = json.dumps(data, ensure_ascii=False).replace('<', '\\u003c')  # nothing in the data can end the script tag
     tpl = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()

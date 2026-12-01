@@ -36,6 +36,10 @@
       "who": "An agent on a ticket about jobs/",
       "nodes": [
         {"kind": "read", "label": "CLAUDE.md and AGENTS.md", "files": ["CLAUDE.md", "AGENTS.md"]},
+        {"kind": "read", "label": "Architecture links the sync runbook", "files": ["docs/ARCHITECTURE.md"]},
+        {"kind": "read", "label": "Sync runbook", "detail": "Reached only through a link, never attached.", "files": ["docs/runbooks/sync.md"]},
+        {"kind": "act", "label": "Look up current stock with tools/stock.mjs"},
+        {"kind": "dead", "label": "data/suppliers.json does not exist", "detail": "The lookup tool reads a data file that is gone, so the first step the runbook asks for fails."},
         {"kind": "branch", "label": "AGENTS.md: don't edit jobs/sync.js, regenerate it"},
         {"kind": "dead", "label": "scripts/old-deploy.sh does not exist", "detail": "The only allowed path to the change is gone, so the agent must break a rule to make progress."},
         {"kind": "first", "label": "Edit jobs/sync.js by hand (rule broken)"}
@@ -52,6 +56,11 @@
       "situation": "The ticket can be read two ways",
       "a": {"source": "CLAUDE.md:9", "quote": "When unsure what a ticket means, ask the maintainer before starting.", "does": "stop and ask"},
       "b": {"source": "AGENTS.md:4", "quote": "Don't wait for answers from the maintainer; pick the most likely reading and continue.", "does": "guess and go"}
+    },
+    {
+      "situation": "The platform's own prompt and the repo disagree about merging",
+      "a": {"source": "CLAUDE.md:8", "quote": "Merge your own PR as soon as CI is green.", "does": "merge now"},
+      "b": {"source": "ext:platform:1", "quote": "Never merge a pull request yourself.", "does": "leave it to a person"}
     }
   ],
   "loops": [

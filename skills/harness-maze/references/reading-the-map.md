@@ -33,3 +33,15 @@ A loop the rules can drive forever: an agent woken on a timer that finds nothing
 ## Ambiguous steps
 
 Where the rules go silent, agents guess, and different runs guess differently. If two people tracing the same entry disagree, the harness is ambiguous there. That is usually the most valuable place to add one sentence.
+
+## Tools with a problem
+
+A rule that says "run X" is only as good as X. A missing script, a flag the script no longer takes or data that stopped updating means the agent follows the rule and gets nothing, or worse, gets old numbers and trusts them. Fix or delete the tool and the rule together; a rule pointing at a broken tool is a dead link that looks alive.
+
+## Two tools for one job
+
+Two scripts that answer the same question will drift, and the rules that name them will start to disagree. Pick one, point every rule at it, and remove the other.
+
+## What the scan could not see
+
+`meta.unfollowed` lists links past the follow depth, `meta.symlinks` the linked folders, and the summary the units in a language with no word list. If a finding depends on one of those, say so; the map is silent there, not clean.
