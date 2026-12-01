@@ -34,9 +34,12 @@ an error bar on the result; see SKILL.md step 2.
 Standard library only.
 """
 import argparse, hashlib, json, os, re, shlex, subprocess, sys, time, unicodedata
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import drift  # noqa: E402
 from collections import defaultdict
 
-VERSION = '0.5.0'
+VERSION = '0.6.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
@@ -737,6 +740,19 @@ class Tools:
         return rows
 
 
+def tied_to_concept(text, keys, pat):
+    """Tools a unit ties to the concept. A long unit (one row of a decision table) can name the concept and
+    several tools for other reasons, so each mention of the concept claims only the tool named nearest to it.
+    A tool whose name is not in the text (a package script, a make target) is kept."""
+    spots = {k: [m.start() for m in re.finditer(re.escape(k.rsplit('/', 1)[-1]), text)] for k in keys}
+    found = {k: v for k, v in spots.items() if v}
+    out = {k for k in keys if k not in found}
+    for m in re.finditer(pat, text, re.I):
+        if found:
+            out.add(min(found, key=lambda k: min(abs(x - m.start()) for x in found[k])))
+    return [k for k in keys if k in out]
+
+
 def tool_forks(tools, recs, concepts):
     """Two or more tools for one job: by concept (rules about the same thing point at different tools)
     and by name (the same script name at different paths)."""
@@ -745,7 +761,7 @@ def tool_forks(tools, recs, concepts):
         keys = defaultdict(list)
         for r in recs:
             if r.get('tools') and re.search(pat, r['text'], re.I):
-                for k in r['tools']:
+                for k in tied_to_concept(r['text'], r['tools'], pat):
                     keys[k].append(f"{r['file']}:{r['line']}")
         if len(keys) > 1:
             out.append(dict(why='concept', name=name, tools={k: v for k, v in sorted(keys.items())}))
@@ -784,13 +800,14 @@ def sha(text):
 
 
 def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_path=None, follow_depth=3,
-         follow_symlinks=True, externals=(), dates='git', stale_days=30, now=None):
+         follow_symlinks=True, externals=(), dates='git', stale_days=30, now=None, active_days=30):
     roots = [os.path.abspath(r) for r in roots]
     multi = len(roots) > 1
     lex = load_lexicon(lexicon_path)
-    files, index, dead_imports, symlinks, unfollowed = [], set(), [], [], []
+    files, index, dead_imports, symlinks, unfollowed, rels_by_root = [], set(), [], [], [], {}
     for r in roots:
         found, rels, di, links, unf = discover(r, includes, follow_depth, follow_symlinks)
+        rels_by_root[r] = rels
         prefix = os.path.basename(r) + '/' if multi else ''
         for f in found:
             f['label'] = prefix + f['rel']
@@ -881,9 +898,15 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
                              dates=dates, stale_days=stale_days),
                 harness=sha('\n'.join(f'{k}:{v}' for k, v in sorted(hashes.items())))[:16],
                 file_hashes=hashes, symlinks=symlinks, unfollowed=unfollowed)
+    by_label = {f['label']: f for f in files}
+    lrefs = drift.line_refs(recs, by_label, roots, rels_by_root, dates)
+    att = drift.attention(recs, roots, multi, active_days) if dates == 'git' and active_days else None
+    meta['options']['active_days'] = active_days
     out = dict(meta=meta, summary={}, layers={}, files=fsum, dead_links=dead, duplicates=dups[:300],
                duplicate_pairs=len(dups), duplicate_clusters=clusters, concepts=chits,
-               tools=trows, tool_forks=tool_forks(trows, recs, concepts), records=recs)
+               tools=trows, tool_forks=tool_forks(trows, recs, concepts), line_refs=lrefs, records=recs)
+    if att is not None:
+        out['attention'] = att
     summarize(out)
     return out
 
@@ -928,6 +951,9 @@ def summarize(audit):
         tools=len(audit.get('tools', [])),
         tool_problems=sum(bool(t.get('problems')) for t in audit.get('tools', [])),
         tool_forks=len(audit.get('tool_forks', [])),
+        line_refs=len(audit.get('line_refs', [])),
+        stale_line_refs=sum(bool(x.get('problem')) for x in audit.get('line_refs', [])),
+        attention_flags=sum(bool(x.get('flag')) for x in (audit.get('attention') or {}).get('folders', [])),
         # lexicon: word-list guess. reader: every unit judged by a reader. sample: see 'estimate'.
         method=prev.get('method', 'lexicon'))
     for k in ('estimate', 'lexicon_check'):
@@ -951,20 +977,26 @@ def main():
     ap.add_argument('--dates', choices=('git', 'mtime', 'off'), default='git',
                     help='how to date tools and their data files (off: reproducible output)')
     ap.add_argument('--stale-days', type=int, default=30, help='a data file a tool reads is stale after this many days')
+    ap.add_argument('--active-days', type=int, default=30,
+                    help='window for "where the work is": commits per code folder over this many days (0: skip)')
+    ap.add_argument('--fail-on', default='', metavar='KEY[,KEY...]',
+                    help='exit 1 if any of these summary counts is above zero, for CI: dead_links, tool_problems, '
+                         'tool_forks, stale_line_refs, attention_flags, duplicate_pairs')
     ap.add_argument('--version', action='version', version=f'harness-maze {VERSION}')
     a = ap.parse_args()
     for r in a.roots:
         if not os.path.isdir(r):
             sys.exit(f'not a directory: {r}')
     out = scan(a.roots, a.include, a.concepts, a.dup_threshold, a.lexicon, a.follow_depth,
-               not a.no_follow_symlinks, a.external, a.dates, a.stale_days)
+               not a.no_follow_symlinks, a.external, a.dates, a.stale_days, active_days=a.active_days)
     with open(a.out, 'w', encoding='utf-8') as fh:
         json.dump(out, fh, ensure_ascii=False, indent=1)
     s = out['summary']
     print(f"harness-maze {VERSION}: {s['files']} files, {s['bytes']/1024:.1f} KB, {s['lines']} rule units, {s['directive']} directives, "
           f"{s['no_reason']} without a reason ({s['no_reason_pct']}%, word-list guess), "
           f"{s['dead_links']}/{s['links']} dead links, {s['duplicate_pairs']} near-duplicate pairs, "
-          f"{s['tool_problems']}/{s['tools']} tools with a problem, {s['tool_forks']} tool forks -> {a.out}")
+          f"{s['tool_problems']}/{s['tools']} tools with a problem, {s['tool_forks']} tool forks, "
+          f"{s['stale_line_refs']}/{s['line_refs']} line refs moved, {s['attention_flags']} attention gaps -> {a.out}")
     m = out['meta']
     for l in m['symlinks']:
         print(f"symlinked folder {l['dir']} -> {l['to']}: {'read' if l['followed'] else 'NOT read (--no-follow-symlinks)'}",
@@ -976,6 +1008,14 @@ def main():
         print(f"note: {s['unjudged']} units ({s['unjudged_pct']}%) are in a language with no word list "
               f"({', '.join(k for k in s['languages'] if k not in load_lexicon(a.lexicon))}). "
               f"They are not counted above. Run label.py so a reader judges them.", file=sys.stderr)
+    keys = [k.strip() for k in a.fail_on.split(',') if k.strip()]
+    bad = [k for k in keys if k not in s or not isinstance(s[k], int)]
+    if bad:
+        sys.exit(f"--fail-on: unknown count {', '.join(bad)}")
+    over = [f'{k}={s[k]}' for k in keys if s[k] > 0]
+    if over:
+        print('fail: ' + ', '.join(over), file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == '__main__':
