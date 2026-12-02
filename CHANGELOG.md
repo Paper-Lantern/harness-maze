@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+- **Two new large-scale OSS showcases (`microsoft/vscode` and `n8n-io/n8n`).** Added traced mazes highlighting real issues surfaced by `harness-maze`: VS Code's quote-verified JSDoc vs "Default to NO comment" contradiction, 27 twin-file duplicates, missing ESLint commands, and dead `agentHost` paths; plus n8n's 182-file / 24.7 KB auto-layer harness with 90 near-duplicates and 6 tool forks (including `bin/seedInstance/seedInstance.mjs`).
+- **Two scanner false-positive fixes.** `PKG_RX` no longer mistakes flags like `npm run -All` for script names, and non-existent bare naming suffixes such as `.service.ts` or `.controller.ts` are no longer counted as dead links.
+
 ## 0.7.0
 
 - **One-command CLI and zero-dependency packaging.** Added `pyproject.toml` and unified `harness-maze` CLI (`harness-maze . --open`, `harness-maze init`, plus `scan`, `label`, `render`, `compare`). `skills/harness-maze/scripts/` remains the single canonical source.

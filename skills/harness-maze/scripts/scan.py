@@ -42,7 +42,7 @@ else:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import drift  # noqa: E402
 
-VERSION = '0.7.0'
+VERSION = '0.7.1'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
@@ -490,7 +490,7 @@ PLACEHOLDER_PATH_RX = re.compile(
 
 def is_placeholder_path(ref):
     return bool(PLACEHOLDER_PATH_RX.search(str(ref).replace('\\', '/')))
-PKG_RX = re.compile(r'(?:^|[\s;&|(])(npm|pnpm|yarn|bun)\s+(run\s+)?([\w:.\-]+)(.*)')
+PKG_RX = re.compile(r'(?:^|[\s;&|(])(npm|pnpm|yarn|bun)\s+(run\s+)?([A-Za-z0-9_@][\w:.\-/]*)(.*)')
 MAKE_RX = re.compile(r'(?:^|[\s;&|(])make\s+(?:-\S+\s+)*([A-Za-z_][\w.\-]*)(.*)')
 PKG_BUILTIN = {'install', 'i', 'ci', 'add', 'remove', 'rm', 'uninstall', 'update', 'up', 'init', 'publish', 'exec',
                'dlx', 'x', 'link', 'why', 'outdated', 'audit', 'version', 'view', 'info', 'config', 'cache',
@@ -981,7 +981,7 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
                 if re.match(r'https?:|mailto:', ref) or re.search(r'[*<>{}$]|\.\.\.', ref):
                     continue
                 ok = link_ok(ref, f['path'], roots, index)
-                if not ok and is_placeholder_path(ref):
+                if not ok and (is_placeholder_path(ref) or re.match(r'^\.[A-Za-z0-9_-]+\.[a-z0-9]+$', ref)):
                     continue
                 refs.append(dict(ref=ref, ok=ok))
             used = []

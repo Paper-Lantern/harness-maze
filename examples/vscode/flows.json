@@ -1,0 +1,128 @@
+{
+  "title": "microsoft/vscode: harness maze",
+  "entries": [
+    {
+      "id": "src-ts",
+      "name": "Edit TypeScript under src/vs/",
+      "who": "An agent editing core TypeScript files in src/vs/",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "Auto layer: AGENTS.md + copilot-instructions.md + committing rules",
+          "detail": "16.4 KB (~4,184 est. tokens) loaded on every turn before task context.",
+          "files": [
+            "AGENTS.md",
+            ".github/copilot-instructions.md",
+            ".github/instructions/committing.instructions.md"
+          ]
+        },
+        {
+          "kind": "read",
+          "label": "Path rule attaches: coding-guidelines.instructions.md",
+          "detail": "Applies to src/vs/**. Duplicates 15+ rules from copilot-instructions.md with drifted wording.",
+          "files": [".github/instructions/coding-guidelines.instructions.md"]
+        },
+        {
+          "kind": "conflict",
+          "label": "Should functions get JSDoc or default to NO comment?",
+          "detail": "copilot-instructions.md:101 mandates JSDoc on functions, interfaces, enums, and classes; coding-guidelines.instructions.md:31 states 'Default to NO comment' and line 33 caps JSDoc to 1-2 short sentences."
+        },
+        {
+          "kind": "branch",
+          "label": "Choose validation scope without starting a duplicate watch task",
+          "detail": "Use VS Code task tools if inside editor; otherwise run targeted pnpm run typecheck-client or scripts/test.sh."
+        },
+        {
+          "kind": "first",
+          "label": "Edit src/vs/ TypeScript file"
+        }
+      ]
+    },
+    {
+      "id": "agent-host",
+      "name": "Work on src/vs/platform/agentHost/",
+      "who": "An agent modifying agentHost capabilities or protocol state",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "Auto layer loads",
+          "files": ["AGENTS.md", ".github/copilot-instructions.md"]
+        },
+        {
+          "kind": "read",
+          "label": "Nested AGENTS.md attaches for agentHost and common/state",
+          "detail": "agentHost/AGENTS.md alone is 64 KB+ of dense protocol & architecture specs.",
+          "files": [
+            "src/vs/platform/agentHost/AGENTS.md",
+            "src/vs/platform/agentHost/common/state/AGENTS.md"
+          ]
+        },
+        {
+          "kind": "dead",
+          "label": "sessions/services/sessions/common/session.ts does not exist",
+          "detail": "agentHost/AGENTS.md:524 cites sessions/services/sessions/common/session.ts for ISessionCapabilities, which is missing from the repo."
+        },
+        {
+          "kind": "dead",
+          "label": "types/common/state.ts does not exist locally",
+          "detail": "common/state/AGENTS.md:35 instructs preserving AhpErrorCode in types/common/state.ts (external upstream protocol path)."
+        },
+        {
+          "kind": "first",
+          "label": "Edit agentHost protocol or capability file"
+        }
+      ]
+    },
+    {
+      "id": "eslint-local",
+      "name": "Add or update a local lint rule",
+      "who": "An agent editing .eslint-plugin-local/",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "Auto layer + .eslint-plugin-local/AGENTS.md",
+          "files": [
+            "AGENTS.md",
+            ".github/copilot-instructions.md",
+            ".eslint-plugin-local/AGENTS.md"
+          ]
+        },
+        {
+          "kind": "read",
+          "label": "Read .eslint-plugin-local/README.md",
+          "files": [".eslint-plugin-local/README.md"]
+        },
+        {
+          "kind": "dead",
+          "label": "pnpm run lint / pnpm run test-build-scripts missing",
+          "detail": ".eslint-plugin-local/README.md cites npm/pnpm run lint (:116) and test-build-scripts (:167), neither of which exists in root or local package.json."
+        },
+        {
+          "kind": "act",
+          "label": "Run targeted rule test with node --test",
+          "detail": "Use node --test .eslint-plugin-local/tests/<rule>.test.ts and build/oxlint.ts."
+        },
+        {
+          "kind": "first",
+          "label": "Edit or add custom lint rule"
+        }
+      ]
+    }
+  ],
+  "contradictions": [
+    {
+      "situation": "Writing comments and JSDoc on new TypeScript functions or classes in src/vs/",
+      "a": {
+        "source": ".github/copilot-instructions.md:101",
+        "quote": "Use JSDoc style comments for `functions`, `interfaces`, `enums`, and `classes`",
+        "does": "require JSDoc on symbols"
+      },
+      "b": {
+        "source": ".github/instructions/coding-guidelines.instructions.md:31",
+        "quote": "**Default to NO comment.** Add one only when the code cannot be made self-explanatory by naming. Code that is obvious from its identifiers must not be commented.",
+        "does": "default to no comments"
+      }
+    }
+  ],
+  "loops": []
+}

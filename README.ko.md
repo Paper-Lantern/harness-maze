@@ -9,7 +9,7 @@
 
 에이전트는 지침 파일(`CLAUDE.md`, `AGENTS.md`, `.claude/rules`, 스킬, 훅, Cursor 규칙)로 움직인다. 이 파일들은 사고가 날 때마다 한 줄씩 늘어나고, 몇 달 지나면 일이 시작될 때 에이전트가 실제로 무엇을 읽고 어디서 두 규칙이 충돌하는지 아무도 말하지 못한다. `harness-maze`는 이 파일들을 **데이터**와 **알고리즘** 두 가지로 읽어 한 장의 자급자족 HTML 지도로 그린다.
 
-**라이브 인터랙티브 지도:** [갤러리](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [101개 파일 게임 스튜디오](https://paper-lantern.github.io/harness-maze/fantasy-survival/) · [anthropics/claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
+**라이브 인터랙티브 지도:** [갤러리](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [101개 파일 게임 스튜디오](https://paper-lantern.github.io/harness-maze/fantasy-survival/) · [microsoft/vscode](https://paper-lantern.github.io/harness-maze/vscode/) · [n8n-io/n8n](https://paper-lantern.github.io/harness-maze/n8n/) · [claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
 
 ![예시 하네스의 미로를 걷는 세 에이전트: 둘은 막다른 길로 들어가고, 셋 모두 출구 앞에서 멈춘다](docs/demo.gif)
 
@@ -115,6 +115,8 @@ python3 $S/render.py audit.json flows.json -o maze.html
 | 하네스 | 규모 | 지도가 드러낸 것 | 인터랙티브 지도 |
 |---|---|---|---|
 | **[FantasySurvival](examples/fantasy-survival)** | 레포 2개, 파일 101개, 2.2 MB (한국어) | 정적 검사(`0` dead links)는 깨끗했지만, 모델 3종 모두 *지난 게임*을 가리키는 살아있는 코드 지도에서 길을 잃었다. | [지도 열기](https://paper-lantern.github.io/harness-maze/fantasy-survival/) |
+| **[microsoft/vscode](examples/vscode)** | 파일 108개, 1.87 MB (`auto` 16.4 KB/턴) | 원문 인용 모순 1쌍(`copilot-instructions.md:101` JSDoc 필수 vs `coding-guidelines:31` 주석 없음 기본), 쌍둥이 규칙 중복 27쌍, 없는 `pnpm run lint`/`test-build-scripts`, `agentHost` 죽은 경로 포착. | [지도 열기](https://paper-lantern.github.io/harness-maze/vscode/) |
+| **[n8n-io/n8n](examples/n8n)** | 파일 182개, 1.96 MB (`auto` 24.7 KB/턴) | 10,035개 단위, 중복 90쌍, 도구 갈라짐 6건(`scripts/instance-seeding/AGENTS.md` 안의 낡은 정리 경로 `bin/seedInstance/seedInstance.mjs` 포함). | [지도 열기](https://paper-lantern.github.io/harness-maze/n8n/) |
 | **[anthropics/claude-code-action](examples/claude-code-action)** | 파일 10개, 27.9 KB (`auto` 5.7 KB/턴) | 서브에이전트 5개·커맨드 3개로 짜임새가 좋으나(`0/25` dead links, `0/8` tool problems), 추적 결과 웹앱용 보안 체크리스트와 템플릿 잔여물(`android`/`ios` 라벨)이 보였다. | [지도 열기](https://paper-lantern.github.io/harness-maze/claude-code-action/) |
 | **[astral-sh/ruff](examples/ruff)** | 깊이 1 기준 18개 (`@AGENTS.md` 20.1 KB/턴) | 6개 스킬과 `.claude/settings.json` 훅은 정상이나, `triage-ty-issue/SKILL.md:83`의 `docs/reference/` 링크 둘이 실제로 빠져 있다. | [지도 열기](https://paper-lantern.github.io/harness-maze/ruff/) |
 

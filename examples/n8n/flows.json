@@ -1,0 +1,97 @@
+{
+  "title": "n8n-io/n8n: harness maze",
+  "entries": [
+    {
+      "id": "seed-instance",
+      "name": "Seed and reset a local n8n instance",
+      "who": "An agent seeding a local instance following AGENTS.md",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "Auto layer: AGENTS.md + .agents/skills/AGENTS.md",
+          "detail": "24.7 KB (~6,312 est. tokens) loaded on every single turn.",
+          "files": ["AGENTS.md", ".agents/skills/AGENTS.md"]
+        },
+        {
+          "kind": "read",
+          "label": "Open scripts/instance-seeding/AGENTS.md",
+          "detail": "Linked from root AGENTS.md:138 for profiles, tokens, and cleanup.",
+          "files": ["scripts/instance-seeding/AGENTS.md"]
+        },
+        {
+          "kind": "act",
+          "label": "Run node scripts/instance-seeding/seedInstance.mjs",
+          "detail": "Quick start (line 173) points to scripts/instance-seeding/seedInstance.mjs, which exists."
+        },
+        {
+          "kind": "dead",
+          "label": "Cleanup command points to missing bin/seedInstance/seedInstance.mjs",
+          "detail": "Line 310 ('Re-running and cleanup') runs CLEAR=only node bin/seedInstance/seedInstance.mjs, which does not exist — a moved-script fork inside the same file."
+        },
+        {
+          "kind": "first",
+          "label": "Verify seeded data via /api/v1/workflows/dependency-graph"
+        }
+      ]
+    },
+    {
+      "id": "playwright-ci",
+      "name": "Debug or refresh Playwright CI metrics",
+      "who": "An agent checking Playwright orchestration and shard durations",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "Auto layer loads",
+          "files": ["AGENTS.md", ".agents/skills/AGENTS.md"]
+        },
+        {
+          "kind": "read",
+          "label": "Open packages/quality/testing/playwright/docs/ORCHESTRATION.md",
+          "files": ["packages/quality/testing/playwright/docs/ORCHESTRATION.md"]
+        },
+        {
+          "kind": "dead",
+          "label": "Scripts table lists missing scripts/fetch-currents-metrics.mjs",
+          "detail": "Line 150 runs packages/quality/testing/playwright/scripts/fetch-currents-metrics.mjs (exists), while line 192 lists scripts/fetch-currents-metrics.mjs (missing) — flagged as a tool fork."
+        },
+        {
+          "kind": "first",
+          "label": "Run pnpm janitor orchestrate or fetch metrics"
+        }
+      ]
+    },
+    {
+      "id": "routine-pr",
+      "name": "Implement a change and verify before PR",
+      "who": "An agent making a TypeScript change in a monorepo package",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "Auto layer loads (24.7 KB / ~6,312 est. tokens)",
+          "files": ["AGENTS.md", ".agents/skills/AGENTS.md"]
+        },
+        {
+          "kind": "branch",
+          "label": "Does the change touch @Env(...) config JSDoc?",
+          "detail": "AGENTS.md:14 requires ASD-STE100 Simplified Technical English everywhere, except line 20 overrides it with the n8n:env-var-docs skill for @Env(...) JSDoc."
+        },
+        {
+          "kind": "dead",
+          "label": ".agent-setup/summary.json missing before first pnpm agent:setup",
+          "detail": "AGENTS.md:86-92 points fresh checkouts to .agent-setup/summary.json, a gitignored runtime output."
+        },
+        {
+          "kind": "act",
+          "label": "Check shared packages (@n8n/utils, @n8n/ai-utilities) and run pnpm agent:test",
+          "detail": "AGENTS.md forbids routine full-repo pnpm agent:lint/typecheck before commit."
+        },
+        {
+          "kind": "first",
+          "label": "Edit package source and verify"
+        }
+      ]
+    }
+  ],
+  "contradictions": [],
+  "loops": []
+}

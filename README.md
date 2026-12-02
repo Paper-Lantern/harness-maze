@@ -9,7 +9,7 @@
 
 Agents run on instruction files (`CLAUDE.md`, `AGENTS.md`, `.claude/rules`, skills, hooks, Cursor rules) that grow one incident at a time until nobody knows what the agent actually reads or where two rules send it opposite ways. `harness-maze` audits those files **as data** and **as an algorithm**, and compiles everything into one self-contained HTML map.
 
-**Live interactive maps:** [Gallery](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [101-file game studio](https://paper-lantern.github.io/harness-maze/fantasy-survival/) · [anthropics/claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
+**Live interactive maps:** [Gallery](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [101-file game studio](https://paper-lantern.github.io/harness-maze/fantasy-survival/) · [microsoft/vscode](https://paper-lantern.github.io/harness-maze/vscode/) · [n8n-io/n8n](https://paper-lantern.github.io/harness-maze/n8n/) · [claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
 
 ![Three agents walking the maze of the example harness: two turn into dead ends, all three stop before the exit](docs/demo.gif)
 
@@ -115,6 +115,8 @@ The skill measures and does not fix. [`reading-the-map.md`](skills/harness-maze/
 | Harness | Size & Scope | What the map surfaced | Interactive map |
 |---|---|---|---|
 | **[FantasySurvival](examples/fantasy-survival)** | 2 repos, 101 files, 2.2 MB (KO) | Static checks were clean (`0` dead links), yet all 3 model walkers got lost on a live pointer to a code map of the *previous* game. | [Open map](https://paper-lantern.github.io/harness-maze/fantasy-survival/) |
+| **[microsoft/vscode](examples/vscode)** | 108 files, 1.87 MB (`16.4 KB` auto/turn) | Quote-verified contradiction (`copilot-instructions.md:101` JSDoc vs `coding-guidelines:31` "Default to NO comment"), 27 twin-file duplicate pairs, missing `pnpm run lint`/`test-build-scripts`, and dead `agentHost` paths. | [Open map](https://paper-lantern.github.io/harness-maze/vscode/) |
+| **[n8n-io/n8n](examples/n8n)** | 182 files, 1.96 MB (`24.7 KB` auto/turn) | 10,035 rule units, 90 duplicate pairs, and 6 tool forks including stale cleanup script `bin/seedInstance/seedInstance.mjs` vs live `scripts/instance-seeding/seedInstance.mjs`. | [Open map](https://paper-lantern.github.io/harness-maze/n8n/) |
 | **[anthropics/claude-code-action](examples/claude-code-action)** | 10 files, 27.9 KB (`5.7 KB` auto/turn) | Clean 5-subagent + 3-command setup (`0/25` dead links, `0/8` tool problems); tracing surfaced generic web-app security prompts and leftover `android`/`ios` label instructions. | [Open map](https://paper-lantern.github.io/harness-maze/claude-code-action/) |
 | **[astral-sh/ruff](examples/ruff)** | 18 files at depth 1 (`20.1 KB` auto `@AGENTS.md`) | Thorough 6-skill setup and verified `.claude/settings.json` hook; `triage-ty-issue/SKILL.md:83` points to two missing `docs/reference/` files. | [Open map](https://paper-lantern.github.io/harness-maze/ruff/) |
 

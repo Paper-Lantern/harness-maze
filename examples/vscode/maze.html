@@ -1,0 +1,1415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>microsoft/vscode: harness maze</title>
+<style>
+:root {
+  --bg: #f7f6f2;
+  --card: #ffffff;
+  --ink: #1d1d1b;
+  --mute: #6b6a64;
+  --line: #d9d6cc;
+  --accent: #2f6f5e;
+  --paper: #fffdf6;
+  --w0: #2f6fd0;
+  --w1: #8a4fc7;
+  --w2: #0f8a8a;
+  --w3: #c0398a;
+  --wall: #26251f;
+  --dead-bg: #e4e2da;
+  --bad: #b4442f;
+  --bad-bg: #fbe9e4;
+  --warn: #a8740c;
+  --warn-bg: #fbf1db;
+  --ok: #2f6f5e;
+  --ok-bg: #e3f1ec;
+  --info-bg: #eceae3;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+}
+:root[data-theme="dark"] {
+  --bg: #161614;
+  --card: #1f1f1c;
+  --ink: #ecebe6;
+  --mute: #a19f97;
+  --line: #3a3934;
+  --paper: #121210;
+  --w0: #7fb0ff;
+  --w1: #c39bf5;
+  --w2: #5fd0d0;
+  --w3: #f08cc4;
+  --wall: #e6e3d8;
+  --dead-bg: #34332e;
+  --accent: #6cc0a6;
+  --bad: #f08a72;
+  --bad-bg: #3a221c;
+  --warn: #e8b54a;
+  --warn-bg: #352a14;
+  --ok: #6cc0a6;
+  --ok-bg: #183029;
+  --info-bg: #2a2a26;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161614;
+    --card: #1f1f1c;
+    --ink: #ecebe6;
+    --mute: #a19f97;
+    --line: #3a3934;
+    --paper: #121210;
+    --w0: #7fb0ff;
+    --w1: #c39bf5;
+    --w2: #5fd0d0;
+    --w3: #f08cc4;
+    --wall: #e6e3d8;
+    --dead-bg: #34332e;
+    --accent: #6cc0a6;
+    --bad: #f08a72;
+    --bad-bg: #3a221c;
+    --warn: #e8b54a;
+    --warn-bg: #352a14;
+    --ok: #6cc0a6;
+    --ok-bg: #183029;
+    --info-bg: #2a2a26;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; display: flex; flex-direction: column; gap: 40px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0; }
+h2 { font-size: 20px; margin: 0 0 6px; }
+h3 { font-size: 15px; margin: 0 0 6px; }
+.eyebrow { font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.lede { color: var(--mute); max-width: 72ch; margin: 4px 0 0; }
+.note { color: var(--mute); font-size: 13px; }
+.mono { font-family: var(--mono); font-size: 12px; }
+ul.plain { margin: 0; padding-left: 18px; }
+ul.plain li + li { margin-top: 4px; }
+.wrapany li { overflow-wrap: anywhere; }
+
+header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btn {
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  min-height: 32px;
+  transition: border-color .12s ease, background .12s ease;
+}
+.btn:hover { border-color: var(--ink); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 14px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.tile .n { font: 600 28px var(--mono); line-height: 1.2; }
+.tile .n small { font-size: 14px; color: var(--mute); }
+.tile .k { font-size: 13px; color: var(--mute); margin-top: 2px; }
+.tile.bad .n { color: var(--bad); }
+.tile.warn .n { color: var(--warn); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.tabs button {
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.hero { display: flex; flex-direction: column; gap: 10px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
+.mazebox { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px; outline-offset: 3px; overflow-x: auto; }
+.mazebox svg { display: block; width: 100%; height: auto; touch-action: manipulation; }
+
+.wall { stroke: var(--wall); stroke-width: 3.2; stroke-linecap: round; fill: none; }
+.pillar { fill: var(--wall); }
+.ghost { stroke: var(--line); stroke-width: 1.6; stroke-linecap: round; fill: none; }
+.fl-dead { fill: var(--dead-bg); }
+.fl-conflict { fill: var(--bad-bg); }
+.fl-ambig { fill: var(--warn-bg); }
+.fl-loop { fill: var(--bad-bg); }
+.fl-loop.out { fill: var(--warn-bg); }
+.route { fill: none; stroke: var(--mute); stroke-width: 2; stroke-dasharray: 1 6; stroke-linecap: round; opacity: .7; }
+.wtrail { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; transition: opacity .15s ease; }
+.wdet { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 6; }
+.agent { stroke: var(--paper); stroke-width: 2.5; pointer-events: none; transition: opacity .15s ease; }
+.wstuck { stroke: var(--paper); stroke-width: 2; pointer-events: none; transition: opacity .15s ease; }
+.dimmed { opacity: .16 !important; }
+
+.gate { fill: var(--accent); }
+.gatetxt { font: 700 9px var(--mono); fill: var(--accent); letter-spacing: .05em; }
+.mk { cursor: pointer; }
+.mk circle.b { fill: var(--card); stroke: var(--ink); stroke-width: 1.6; }
+.mk text { font: 700 11px var(--mono); fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.mk.k-dead circle.b { fill: var(--mute); stroke: var(--mute); }
+.mk.k-conflict circle.b { fill: var(--bad); stroke: var(--bad); }
+.mk.k-ambig circle.b { fill: var(--warn); stroke: var(--warn); }
+.mk.k-first circle.b { fill: var(--ok); stroke: var(--ok); }
+.mk.k-loop circle.b { fill: var(--bad); stroke: var(--bad); }
+.mk.k-loop.out circle.b { fill: var(--warn); stroke: var(--warn); }
+.mk.k-dead text, .mk.k-conflict text, .mk.k-ambig text, .mk.k-first text, .mk.k-loop text { fill: #fff; font-size: 15px; }
+.mk circle.h { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: 0; }
+.mk.on circle.h, .mk:hover circle.h { opacity: 1; }
+.mk circle.hit { fill: transparent; }
+.endx { stroke: var(--mute); stroke-width: 2.5; stroke-linecap: round; }
+.spin { fill: var(--bad); }
+.spin.out { fill: var(--warn); }
+
+.ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ctl button {
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  min-height: 34px;
+}
+.ctl button.go { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.ctl button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ctl button:disabled { opacity: .45; cursor: default; }
+.ctl .cnt { font: 12px var(--mono); color: var(--mute); margin-left: auto; }
+
+.wpills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.wpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 12px var(--sans);
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.wpill .dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+.wpill[aria-pressed="true"] { border-color: var(--ink); background: var(--info-bg); font-weight: 600; }
+
+.side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.now { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-height: 150px; }
+.now.k-conflict { border-color: var(--bad); background: var(--bad-bg); }
+.now.k-ambig { border-color: var(--warn); background: var(--warn-bg); }
+.now.k-dead { border-style: dashed; border-color: var(--mute); }
+.now.k-first { border-color: var(--ok); }
+.now.k-loop { border-color: var(--bad); background: var(--bad-bg); }
+.now ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.now li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; align-items: baseline; }
+.now li.wrow { cursor: pointer; padding: 3px 4px; border-radius: 6px; margin: 0 -4px; }
+.now li.wrow:hover { background: var(--info-bg); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; }
+.now li b { font-weight: 600; }
+.now .lbl { font-weight: 600; margin: 6px 0 2px; overflow-wrap: anywhere; }
+.now .det { color: var(--mute); font-size: 13px; }
+.now .why { font-size: 13px; margin-top: 8px; }
+.now .files { font: 12px var(--mono); color: var(--mute); margin-top: 6px; overflow-wrap: anywhere; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.steps button {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px 6px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.steps button:hover { background: var(--info-bg); }
+.steps button[aria-current="true"] { border-color: var(--ink); background: var(--card); }
+.steps .g { font: 700 11px var(--mono); text-align: center; border-radius: 999px; border: 1px solid var(--ink); line-height: 18px; height: 20px; }
+.steps .g.k-dead { background: var(--mute); border-color: var(--mute); color: #fff; }
+.steps .g.k-conflict { background: var(--bad); border-color: var(--bad); color: #fff; }
+.steps .g.k-ambig { background: var(--warn); border-color: var(--warn); color: #fff; }
+.steps .g.k-first { background: var(--ok); border-color: var(--ok); color: #fff; }
+.steps .c { font: 11px var(--mono); color: var(--mute); }
+
+.lg { display: inline-block; width: 18px; height: 18px; border-radius: 999px; font: 700 11px/18px var(--mono); text-align: center; color: #fff; }
+.tag { display: inline-block; font: 600 11px var(--mono); border-radius: 4px; padding: 2px 6px; text-transform: uppercase; letter-spacing: .04em; }
+.t-read { background: var(--info-bg); }
+.t-branch { background: var(--info-bg); color: var(--accent); }
+.t-act, .t-first { background: var(--ok-bg); color: var(--ok); }
+.t-conflict { background: var(--bad); color: #fff; }
+.t-dead { border: 1px dashed var(--mute); color: var(--mute); }
+.t-ambig { background: var(--warn); color: #fff; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--mute); }
+.legend span { display: flex; gap: 6px; align-items: center; }
+
+.snode { cursor: pointer; }
+.snode rect.box { fill: var(--card); stroke: var(--line); stroke-width: 1.5; rx: 7; }
+.snode.auto rect.box { stroke: var(--wall); stroke-width: 2; }
+.snode.bad rect.box { stroke: var(--bad); }
+.snode.warn rect.box { stroke: var(--warn); }
+.snode.on rect.box { stroke: var(--accent); stroke-width: 2.6; fill: var(--ok-bg); }
+.snode text.fn { font: 600 11px var(--mono); fill: var(--ink); }
+.snode text.meta { font: 10px var(--mono); fill: var(--mute); }
+.snode text.badge { font: 700 10px var(--mono); }
+.sedge { fill: none; stroke-width: 1.4; opacity: .5; transition: opacity .15s ease, stroke-width .15s ease; }
+.sedge.imp { stroke: var(--wall); }
+.sedge.lnk { stroke: var(--mute); stroke-dasharray: 4 3; }
+.sedge.err { stroke: var(--bad); stroke-dasharray: 3 3; opacity: .7; }
+.sedge.hi { opacity: 1; stroke-width: 2.3; }
+.sedge.dim { opacity: .12; }
+.scolhdr { font: 700 10px var(--mono); fill: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+
+.forks { display: flex; flex-direction: column; gap: 10px; }
+.fork { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.fork > div { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+.fork .sit { font-weight: 600; }
+.fork .side { border-left: 4px solid var(--bad); }
+.fork .side.unv { border-left-style: dashed; }
+.unvnote { color: var(--warn); font-size: 12px; margin-top: 4px; }
+.ext { font-size: 11px; color: var(--mute); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+.fork q { display: block; font-size: 13px; color: var(--mute); margin-top: 6px; quotes: "“" "”"; }
+.fork .src { font: 12px var(--mono); color: var(--mute); }
+
+.loops { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.loops svg { width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-size: 12px; color: var(--mute); font-weight: 600; }
+td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+.filterbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 8px; }
+.filterbar input {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  min-width: 200px;
+}
+.filterbar .pill {
+  font: 12px var(--mono);
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.filterbar .pill[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.morebtn {
+  margin-top: 10px;
+  font: 12px var(--mono);
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.morebtn:hover { border-color: var(--ink); }
+
+.bars { display: flex; flex-direction: column; gap: 6px; }
+.bar { display: grid; grid-template-columns: minmax(120px, 240px) 1fr 48px; gap: 10px; align-items: center; font-size: 14px; }
+.att .bar { grid-template-columns: minmax(0, 1.2fr) 1fr 84px; }
+.att .bar > span:first-child { overflow-wrap: anywhere; }
+.att .bar .b + .b { margin-top: 3px; }
+.att .flag { display: block; color: var(--bad); font-size: 12px; }
+.bar .b { height: 12px; background: var(--accent); border-radius: 3px; opacity: .8; }
+.bar .v { font: 13px var(--mono); text-align: right; }
+.warnbox { background: var(--warn-bg); border: 1px solid var(--warn); border-radius: 8px; padding: 8px 12px; color: var(--ink); margin-top: 12px; }
+
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .stage { grid-template-columns: 1fr; }
+  .fork { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script id="data" type="application/json">{"audit": {"meta": {"tool": "harness-maze", "tool_version": "0.7.1", "options": {"includes": [], "externals": [], "follow_depth": 3, "follow_symlinks": true, "dup_threshold": 0.45, "concepts": null, "lexicon": "b8e42741823f", "dates": "off", "stale_days": 30, "active_days": 30}, "harness": "3c7afef6803a2f6c", "symlinks": [], "unfollowed": [{"file": ".github/skills/design-system/references/pattern-authoring.md", "line": 15, "ref": "src/vs/base/browser/ui/dialog/dialog.design.md"}, {"file": ".github/skills/policy-and-managed-settings/local-testing.md", "line": 7, "ref": "scripts/mock-policy-server/README.md"}, {"file": ".github/skills/policy-and-managed-settings/local-testing.md", "line": 7, "ref": "scripts/mock-policy-server/README.md"}, {"file": "src/vs/sessions/LAYOUT.md", "line": 139, "ref": "src/vs/sessions/DESKTOP.md"}, {"file": "src/vs/sessions/LAYOUT.md", "line": 215, "ref": "src/vs/sessions/DESKTOP.md"}, {"file": "src/vs/sessions/MOBILE.md", "line": 96, "ref": "src/vs/sessions/browser/parts/mobile/contributions/MOBILE_DIFF_EDITORS.md"}, {"file": "src/vs/sessions/README.md", "line": 14, "ref": ".github/skills/sessions/SKILL.md"}, {"file": "src/vs/sessions/README.md", "line": 15, "ref": ".github/learnings/sessions.md"}, {"file": "src/vs/sessions/README.md", "line": 37, "ref": "src/vs/sessions/DESKTOP.md"}, {"file": "src/vs/sessions/README.md", "line": 39, "ref": "src/vs/sessions/SESSION_COMPARISONS.md"}, {"file": "src/vs/sessions/README.md", "line": 40, "ref": "src/vs/sessions/SYSTEM_WIDE_KEYBINDING.md"}, {"file": "src/vs/sessions/README.md", "line": 42, "ref": "src/vs/sessions/AI_CUSTOMIZATIONS.md"}, {"file": "src/vs/sessions/README.md", "line": 43, "ref": "src/vs/sessions/copilot-customizations-spec.md"}, {"file": "src/vs/sessions/LAYOUT_CONTROLLER.md", "line": 9, "ref": "src/vs/sessions/contrib/layout/browser/baseSessionLayoutController.md"}, {"file": "src/vs/sessions/LAYOUT_CONTROLLER.md", "line": 10, "ref": "src/vs/sessions/DESKTOP.md"}, {"file": "src/vs/sessions/LAYOUT_CONTROLLER.md", "line": 11, "ref": "src/vs/sessions/contrib/layout/browser/mobileSessionLayoutController.md"}, {"file": "src/vs/sessions/LAYOUT_CONTROLLER.md", "line": 62, "ref": "src/vs/sessions/DESKTOP.md"}, {"file": "src/vs/sessions/LAYOUT_CONTROLLER.md", "line": 68, "ref": "src/vs/sessions/DESKTOP.md"}]}, "summary": {"files": 108, "bytes": 1918244, "chars": 1915125, "est_tokens": 478786, "auto_bytes": 16744, "auto_est_tokens": 4184, "lines": 7245, "directive": 3971, "no_reason": 3009, "no_reason_pct": 76, "links": 1139, "dead_links": 132, "duplicate_pairs": 27, "duplicate_clusters": 21, "languages": {"en": 6938, "latin-other": 179}, "unjudged": 179, "unjudged_pct": 3, "tools": 66, "tool_problems": 17, "tool_forks": 1, "line_refs": 2, "stale_line_refs": 0, "attention_flags": 0, "method": "lexicon"}, "layers": {"auto": {"files": 3, "bytes": 16744, "est_tokens": 4184, "lines": 105, "directive": 68, "no_reason": 58, "unjudged": 0}, "path": {"files": 38, "bytes": 515943, "est_tokens": 128671, "lines": 1678, "directive": 897, "no_reason": 631, "unjudged": 47}, "skill": {"files": 2, "bytes": 41692, "est_tokens": 10417, "lines": 157, "directive": 97, "no_reason": 69, "unjudged": 3}, "read": {"files": 65, "bytes": 1343865, "est_tokens": 335514, "lines": 5305, "directive": 2909, "no_reason": 2251, "unjudged": 129}}, "files": {"AGENTS.md": {"layer": "auto", "bytes": 485, "chars": 485, "est_tokens": 121, "lines": 3, "directive": 1, "no_reason": 1, "unjudged": 0, "links": 2, "dead_links": 0}, ".github/copilot-instructions.md": {"layer": "auto", "bytes": 15715, "chars": 15707, "est_tokens": 3927, "lines": 99, "directive": 64, "no_reason": 55, "unjudged": 0, "links": 7, "dead_links": 0}, ".eslint-plugin-local/AGENTS.md": {"layer": "path", "bytes": 3636, "chars": 3636, "est_tokens": 909, "lines": 14, "directive": 14, "no_reason": 13, "unjudged": 0, "links": 2, "dead_links": 0}, "extensions/copilot/src/extension/chatSessions/copilotcli/AGENTS.md": {"layer": "path", "bytes": 4558, "chars": 3958, "est_tokens": 990, "lines": 8, "directive": 3, "no_reason": 3, "unjudged": 0, "links": 4, "dead_links": 0}, "extensions/copilot/src/platform/authentication/common/AGENTS.md": {"layer": "path", "bytes": 7431, "chars": 7407, "est_tokens": 1852, "lines": 29, "directive": 17, "no_reason": 16, "unjudged": 1, "links": 0, "dead_links": 0}, "src/vs/platform/agentHost/AGENTS.md": {"layer": "path", "bytes": 290600, "chars": 290460, "est_tokens": 72615, "lines": 500, "directive": 364, "no_reason": 197, "unjudged": 9, "links": 86, "dead_links": 3}, "src/vs/platform/agentHost/common/state/AGENTS.md": {"layer": "path", "bytes": 7023, "chars": 7023, "est_tokens": 1756, "lines": 38, "directive": 22, "no_reason": 22, "unjudged": 0, "links": 16, "dead_links": 3}, "src/vs/platform/agentHost/node/copilot/prompts/AGENTS.md": {"layer": "path", "bytes": 18028, "chars": 17963, "est_tokens": 4491, "lines": 46, "directive": 29, "no_reason": 14, "unjudged": 1, "links": 16, "dead_links": 0}, "src/vs/platform/agentHost/test/node/AGENTS.md": {"layer": "path", "bytes": 232, "chars": 232, "est_tokens": 58, "lines": 1, "directive": 1, "no_reason": 1, "unjudged": 0, "links": 0, "dead_links": 0}, "src/vs/workbench/contrib/imageCarousel/AGENTS.md": {"layer": "path", "bytes": 4946, "chars": 4938, "est_tokens": 1234, "lines": 27, "directive": 6, "no_reason": 4, "unjudged": 3, "links": 3, "dead_links": 0}, ".github/instructions/accessibility.instructions.md": {"layer": "path", "bytes": 2741, "chars": 2739, "est_tokens": 685, "lines": 11, "directive": 9, "no_reason": 7, "unjudged": 0, "links": 1, "dead_links": 0}, ".github/instructions/agent-host-interoperability.instructions.md": {"layer": "path", "bytes": 3580, "chars": 3580, "est_tokens": 895, "lines": 9, "directive": 9, "no_reason": 8, "unjudged": 0, "links": 1, "dead_links": 0}, ".github/instructions/agent-host-uri-spaces.instructions.md": {"layer": "path", "bytes": 4442, "chars": 4440, "est_tokens": 1110, "lines": 21, "directive": 14, "no_reason": 10, "unjudged": 1, "links": 2, "dead_links": 0}, ".github/instructions/agentHostTesting.instructions.md": {"layer": "path", "bytes": 4934, "chars": 4925, "est_tokens": 1231, "lines": 17, "directive": 13, "no_reason": 11, "unjudged": 0, "links": 4, "dead_links": 0}, ".github/instructions/ai-customization.instructions.md": {"layer": "path", "bytes": 8243, "chars": 8089, "est_tokens": 2022, "lines": 111, "directive": 26, "no_reason": 26, "unjudged": 0, "links": 3, "dead_links": 1}, ".github/instructions/automation-dialog.instructions.md": {"layer": "path", "bytes": 1395, "chars": 1395, "est_tokens": 349, "lines": 5, "directive": 5, "no_reason": 5, "unjudged": 0, "links": 0, "dead_links": 0}, ".github/instructions/automations-modal.instructions.md": {"layer": "path", "bytes": 1048, "chars": 1048, "est_tokens": 262, "lines": 6, "directive": 5, "no_reason": 5, "unjudged": 1, "links": 1, "dead_links": 0}, ".github/instructions/best-practices.instructions.md": {"layer": "path", "bytes": 7353, "chars": 7349, "est_tokens": 1837, "lines": 25, "directive": 23, "no_reason": 17, "unjudged": 1, "links": 11, "dead_links": 1}, ".github/instructions/buildNext.instructions.md": {"layer": "path", "bytes": 43437, "chars": 43335, "est_tokens": 10834, "lines": 182, "directive": 91, "no_reason": 64, "unjudged": 12, "links": 101, "dead_links": 35}, ".github/instructions/chat.instructions.md": {"layer": "path", "bytes": 1750, "chars": 1750, "est_tokens": 438, "lines": 12, "directive": 8, "no_reason": 8, "unjudged": 0, "links": 0, "dead_links": 0}, ".github/instructions/coding-guidelines.instructions.md": {"layer": "path", "bytes": 4190, "chars": 4168, "est_tokens": 1042, "lines": 37, "directive": 28, "no_reason": 28, "unjudged": 1, "links": 0, "dead_links": 0}, ".github/instructions/committing.instructions.md": {"layer": "auto", "bytes": 544, "chars": 542, "est_tokens": 136, "lines": 3, "directive": 3, "no_reason": 2, "unjudged": 0, "links": 0, "dead_links": 0}, ".github/instructions/css-best-practices.instructions.md": {"layer": "path", "bytes": 1459, "chars": 1453, "est_tokens": 363, "lines": 2, "directive": 2, "no_reason": 1, "unjudged": 0, "links": 0, "dead_links": 0}, ".github/instructions/design-system.instructions.md": {"layer": "path", "bytes": 537, "chars": 537, "est_tokens": 134, "lines": 1, "directive": 1, "no_reason": 1, "unjudged": 0, "links": 1, "dead_links": 0}, ".github/instructions/design-tokens.instructions.md": {"layer": "path", "bytes": 7396, "chars": 7396, "est_tokens": 1849, "lines": 26, "directive": 23, "no_reason": 18, "unjudged": 0, "links": 13, "dead_links": 0}, ".github/instructions/disposable.instructions.md": {"layer": "path", "bytes": 890, "chars": 890, "est_tokens": 222, "lines": 15, "directive": 2, "no_reason": 2, "unjudged": 0, "links": 0, "dead_links": 0}, ".github/instructions/editor-minimap.instructions.md": {"layer": "path", "bytes": 5395, "chars": 5395, "est_tokens": 1349, "lines": 17, "directive": 16, "no_reason": 10, "unjudged": 0, "links": 8, "dead_links": 0}, ".github/instructions/interactive.instructions.md": {"layer": "path", "bytes": 4930, "chars": 4930, "est_tokens": 1232, "lines": 22, "directive": 5, "no_reason": 5, "unjudged": 0, "links": 0, "dead_links": 0}, ".github/instructions/kusto.instructions.md": {"layer": "path", "bytes": 1257, "chars": 1257, "est_tokens": 314, "lines": 10, "directive": 3, "no_reason": 3, "unjudged": 0, "links": 2, "dead_links": 1}, ".github/instructions/language-model-tool-descriptions.instructions.md": {"layer": "path", "bytes": 1541, "chars": 1541, "est_tokens": 385, "lines": 12, "directive": 12, "no_reason": 11, "unjudged": 0, "links": 0, "dead_links": 0}, ".github/instructions/learnings.instructions.md": {"layer": "path", "bytes": 974, "chars": 974, "est_tokens": 244, "lines": 14, "directive": 5, "no_reason": 5, "unjudged": 0, "links": 0, "dead_links": 0}, ".github/instructions/notebook.instructions.md": {"layer": "path", "bytes": 5218, "chars": 5218, "est_tokens": 1304, "lines": 52, "directive": 9, "no_reason": 6, "unjudged": 2, "links": 0, "dead_links": 0}, ".github/instructions/observables.instructions.md": {"layer": "path", "bytes": 3177, "chars": 3177, "est_tokens": 794, "lines": 18, "directive": 6, "no_reason": 5, "unjudged": 0, "links": 0, "dead_links": 0}, ".github/instructions/oss-third-party-notices.instructions.md": {"layer": "path", "bytes": 24516, "chars": 24458, "est_tokens": 6114, "lines": 184, "directive": 46, "no_reason": 35, "unjudged": 4, "links": 80, "dead_links": 52}, ".github/instructions/oss.instructions.md": {"layer": "path", "bytes": 1334, "chars": 1332, "est_tokens": 333, "lines": 16, "directive": 5, "no_reason": 5, "unjudged": 2, "links": 0, "dead_links": 0}, ".github/instructions/rulesets.instructions.md": {"layer": "path", "bytes": 1227, "chars": 1227, "est_tokens": 307, "lines": 5, "directive": 5, "no_reason": 4, "unjudged": 0, "links": 2, "dead_links": 0}, ".github/instructions/sessions.instructions.md": {"layer": "path", "bytes": 443, "chars": 443, "est_tokens": 111, "lines": 2, "directive": 2, "no_reason": 2, "unjudged": 0, "links": 0, "dead_links": 0}, ".github/instructions/source-code-organization.instructions.md": {"layer": "path", "bytes": 2912, "chars": 2876, "est_tokens": 719, "lines": 31, "directive": 9, "no_reason": 9, "unjudged": 0, "links": 5, "dead_links": 0}, ".github/instructions/telemetry.instructions.md": {"layer": "path", "bytes": 23786, "chars": 23774, "est_tokens": 5944, "lines": 90, "directive": 36, "no_reason": 30, "unjudged": 7, "links": 2, "dead_links": 0}, ".github/instructions/tree-widgets.instructions.md": {"layer": "path", "bytes": 6849, "chars": 6849, "est_tokens": 1712, "lines": 44, "directive": 15, "no_reason": 14, "unjudged": 1, "links": 10, "dead_links": 0}, ".github/instructions/writing-tests.instructions.md": {"layer": "path", "bytes": 2535, "chars": 2525, "est_tokens": 631, "lines": 18, "directive": 8, "no_reason": 6, "unjudged": 1, "links": 3, "dead_links": 0}, ".agents/skills/launch/SKILL.md": {"layer": "skill", "bytes": 37637, "chars": 37607, "est_tokens": 9403, "lines": 126, "directive": 75, "no_reason": 49, "unjudged": 3, "links": 15, "dead_links": 2}, ".github/agents/data.md": {"layer": "skill", "bytes": 4055, "chars": 4055, "est_tokens": 1014, "lines": 31, "directive": 22, "no_reason": 20, "unjudged": 0, "links": 2, "dead_links": 1}, ".github/skills/design-system/SKILL.md": {"layer": "read", "bytes": 3670, "chars": 3670, "est_tokens": 918, "lines": 19, "directive": 10, "no_reason": 10, "unjudged": 1, "links": 8, "dead_links": 0, "linked_by": ".github/copilot-instructions.md"}, ".github/skills/design-system/foundations/principles.design.md": {"layer": "read", "bytes": 7191, "chars": 7191, "est_tokens": 1798, "lines": 32, "directive": 19, "no_reason": 14, "unjudged": 2, "links": 37, "dead_links": 0, "linked_by": ".github/copilot-instructions.md"}, ".eslint-plugin-local/README.md": {"layer": "read", "bytes": 20614, "chars": 20588, "est_tokens": 5147, "lines": 65, "directive": 40, "no_reason": 26, "unjudged": 0, "links": 27, "dead_links": 5, "linked_by": ".eslint-plugin-local/AGENTS.md"}, "src/vs/platform/agentHost/node/serviceBootstrapping.md": {"layer": "read", "bytes": 25669, "chars": 25669, "est_tokens": 6417, "lines": 97, "directive": 58, "no_reason": 42, "unjudged": 3, "links": 11, "dead_links": 0, "linked_by": "src/vs/platform/agentHost/AGENTS.md"}, "src/vs/platform/agentHost/PERFORMANCE.md": {"layer": "read", "bytes": 39472, "chars": 39472, "est_tokens": 9868, "lines": 107, "directive": 51, "no_reason": 30, "unjudged": 2, "links": 24, "dead_links": 1, "linked_by": "src/vs/platform/agentHost/AGENTS.md"}, "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md": {"layer": "read", "bytes": 90579, "chars": 90515, "est_tokens": 22629, "lines": 521, "directive": 232, "no_reason": 173, "unjudged": 13, "links": 49, "dead_links": 7, "linked_by": "src/vs/platform/agentHost/AGENTS.md"}, "src/vs/platform/agentHost/OTEL.md": {"layer": "read", "bytes": 73470, "chars": 73356, "est_tokens": 18339, "lines": 217, "directive": 108, "no_reason": 81, "unjudged": 7, "links": 16, "dead_links": 1, "linked_by": "src/vs/platform/agentHost/AGENTS.md"}, "src/vs/platform/agentHost/node/agentHostChatCatalogV2.md": {"layer": "read", "bytes": 29969, "chars": 29967, "est_tokens": 7492, "lines": 48, "directive": 39, "no_reason": 23, "unjudged": 1, "links": 2, "dead_links": 0, "linked_by": "src/vs/platform/agentHost/AGENTS.md"}, "src/vs/workbench/contrib/sessions/providers/agentHost/AGENT_HOST_SESSIONS_PROVIDER.md": {"layer": "read", "bytes": 58190, "chars": 58190, "est_tokens": 14548, "lines": 128, "directive": 76, "no_reason": 48, "unjudged": 2, "links": 3, "dead_links": 0, "linked_by": "src/vs/platform/agentHost/AGENTS.md"}, "src/vs/platform/agentHost/test/node/e2e/README.md": {"layer": "read", "bytes": 114138, "chars": 113908, "est_tokens": 28477, "lines": 354, "directive": 215, "no_reason": 132, "unjudged": 21, "links": 82, "dead_links": 4, "linked_by": "src/vs/platform/agentHost/AGENTS.md"}, ".github/skills/accessibility/SKILL.md": {"layer": "read", "bytes": 21802, "chars": 21736, "est_tokens": 5434, "lines": 120, "directive": 69, "no_reason": 64, "unjudged": 1, "links": 15, "dead_links": 0, "linked_by": ".github/instructions/accessibility.instructions.md"}, "src/vs/sessions/AUTOMATIONS.md": {"layer": "read", "bytes": 47300, "chars": 47300, "est_tokens": 11825, "lines": 120, "directive": 78, "no_reason": 51, "unjudged": 4, "links": 30, "dead_links": 0, "linked_by": ".github/instructions/automations-modal.instructions.md"}, ".github/skills/context-menus/SKILL.md": {"layer": "read", "bytes": 4815, "chars": 4815, "est_tokens": 1204, "lines": 26, "directive": 20, "no_reason": 18, "unjudged": 0, "links": 2, "dead_links": 0, "linked_by": ".github/instructions/best-practices.instructions.md"}, ".github/skills/ux-theming/SKILL.md": {"layer": "read", "bytes": 18744, "chars": 18736, "est_tokens": 4684, "lines": 85, "directive": 58, "no_reason": 54, "unjudged": 2, "links": 24, "dead_links": 0, "linked_by": ".github/instructions/design-tokens.instructions.md"}, ".github/skills/design-system/foundations/shape.design.md": {"layer": "read", "bytes": 8339, "chars": 8339, "est_tokens": 2085, "lines": 43, "directive": 18, "no_reason": 15, "unjudged": 2, "links": 15, "dead_links": 0, "linked_by": ".github/instructions/design-tokens.instructions.md"}, ".github/skills/design-system/foundations/motion.design.md": {"layer": "read", "bytes": 25886, "chars": 25876, "est_tokens": 6469, "lines": 139, "directive": 120, "no_reason": 111, "unjudged": 8, "links": 9, "dead_links": 0, "linked_by": ".github/instructions/design-tokens.instructions.md"}, "ThirdPartyNotices.txt": {"layer": "read", "bytes": 179764, "chars": 179757, "est_tokens": 44939, "lines": 734, "directive": 375, "no_reason": 268, "unjudged": 1, "links": 2, "dead_links": 2, "linked_by": ".github/instructions/oss-third-party-notices.instructions.md"}, ".github/rulesets/README.md": {"layer": "read", "bytes": 3316, "chars": 3312, "est_tokens": 828, "lines": 15, "directive": 9, "no_reason": 8, "unjudged": 0, "links": 5, "dead_links": 0, "linked_by": ".github/instructions/rulesets.instructions.md"}, "CONTRIBUTING.md": {"layer": "read", "bytes": 6129, "chars": 6123, "est_tokens": 1531, "lines": 44, "directive": 23, "no_reason": 19, "unjudged": 0, "links": 1, "dead_links": 0, "linked_by": ".agents/skills/launch/SKILL.md"}, ".github/skills/design-system/references/author.md": {"layer": "read", "bytes": 9352, "chars": 9352, "est_tokens": 2338, "lines": 65, "directive": 53, "no_reason": 51, "unjudged": 3, "links": 10, "dead_links": 0, "linked_by": ".github/skills/design-system/SKILL.md"}, ".github/skills/design-system/references/update.md": {"layer": "read", "bytes": 1898, "chars": 1898, "est_tokens": 474, "lines": 15, "directive": 12, "no_reason": 11, "unjudged": 1, "links": 2, "dead_links": 0, "linked_by": ".github/skills/design-system/SKILL.md"}, ".github/skills/design-system/references/review.md": {"layer": "read", "bytes": 6241, "chars": 6241, "est_tokens": 1560, "lines": 40, "directive": 32, "no_reason": 26, "unjudged": 1, "links": 5, "dead_links": 0, "linked_by": ".github/skills/design-system/SKILL.md"}, ".github/skills/design-system/references/audit.md": {"layer": "read", "bytes": 1632, "chars": 1632, "est_tokens": 408, "lines": 12, "directive": 7, "no_reason": 5, "unjudged": 2, "links": 2, "dead_links": 0, "linked_by": ".github/skills/design-system/SKILL.md"}, ".github/skills/design-system/references/authoring-conventions.md": {"layer": "read", "bytes": 9566, "chars": 9566, "est_tokens": 2392, "lines": 54, "directive": 40, "no_reason": 33, "unjudged": 6, "links": 12, "dead_links": 0, "linked_by": ".github/skills/design-system/SKILL.md"}, ".github/skills/component-fixtures/SKILL.md": {"layer": "read", "bytes": 22630, "chars": 22620, "est_tokens": 5655, "lines": 83, "directive": 51, "no_reason": 43, "unjudged": 3, "links": 8, "dead_links": 1, "linked_by": ".github/skills/design-system/SKILL.md"}, ".github/skills/design-system/foundations/colors.design.md": {"layer": "read", "bytes": 7010, "chars": 6998, "est_tokens": 1750, "lines": 40, "directive": 23, "no_reason": 20, "unjudged": 1, "links": 3, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/foundations/elevation.design.md": {"layer": "read", "bytes": 22231, "chars": 22231, "est_tokens": 5558, "lines": 120, "directive": 69, "no_reason": 67, "unjudged": 7, "links": 46, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/foundations/accessibility.design.md": {"layer": "read", "bytes": 3806, "chars": 3806, "est_tokens": 952, "lines": 19, "directive": 7, "no_reason": 6, "unjudged": 1, "links": 20, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/foundations/content.design.md": {"layer": "read", "bytes": 2702, "chars": 2702, "est_tokens": 676, "lines": 16, "directive": 10, "no_reason": 10, "unjudged": 0, "links": 5, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/foundations/theming.design.md": {"layer": "read", "bytes": 2930, "chars": 2930, "est_tokens": 732, "lines": 19, "directive": 12, "no_reason": 11, "unjudged": 1, "links": 2, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/hover/SKILL.md": {"layer": "read", "bytes": 10061, "chars": 10061, "est_tokens": 2515, "lines": 41, "directive": 36, "no_reason": 29, "unjudged": 1, "links": 8, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/foundations/spacing.design.md": {"layer": "read", "bytes": 7978, "chars": 7968, "est_tokens": 1992, "lines": 34, "directive": 23, "no_reason": 21, "unjudged": 0, "links": 4, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/foundations/layout.design.md": {"layer": "read", "bytes": 2439, "chars": 2439, "est_tokens": 610, "lines": 20, "directive": 9, "no_reason": 9, "unjudged": 1, "links": 5, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/foundations/typography.design.md": {"layer": "read", "bytes": 5529, "chars": 5526, "est_tokens": 1382, "lines": 37, "directive": 19, "no_reason": 18, "unjudged": 0, "links": 6, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/foundations/size.design.md": {"layer": "read", "bytes": 2084, "chars": 2084, "est_tokens": 521, "lines": 15, "directive": 7, "no_reason": 7, "unjudged": 0, "links": 7, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/foundations/iconography.design.md": {"layer": "read", "bytes": 2439, "chars": 2439, "est_tokens": 610, "lines": 17, "directive": 13, "no_reason": 12, "unjudged": 1, "links": 5, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/patterns/modal.design.md": {"layer": "read", "bytes": 13600, "chars": 13600, "est_tokens": 3400, "lines": 90, "directive": 60, "no_reason": 56, "unjudged": 4, "links": 9, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/foundations/tokens.design.md": {"layer": "read", "bytes": 2261, "chars": 2261, "est_tokens": 565, "lines": 16, "directive": 4, "no_reason": 2, "unjudged": 0, "links": 15, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/design-system/foundations/stroke.design.md": {"layer": "read", "bytes": 1974, "chars": 1974, "est_tokens": 494, "lines": 14, "directive": 9, "no_reason": 9, "unjudged": 0, "links": 3, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, ".github/skills/policy-and-managed-settings/SKILL.md": {"layer": "read", "bytes": 3878, "chars": 3876, "est_tokens": 969, "lines": 19, "directive": 13, "no_reason": 13, "unjudged": 1, "links": 9, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/principles.design.md"}, "extensions/copilot/docs/monitoring/agent_monitoring.md": {"layer": "read", "bytes": 51649, "chars": 51467, "est_tokens": 12867, "lines": 351, "directive": 98, "no_reason": 84, "unjudged": 1, "links": 10, "dead_links": 2, "linked_by": "src/vs/platform/agentHost/OTEL.md"}, "src/vs/workbench/contrib/sessions/providers/remoteAgentHost/REMOTE_AGENT_HOST_SESSIONS_PROVIDER.md": {"layer": "read", "bytes": 78979, "chars": 78975, "est_tokens": 19744, "lines": 118, "directive": 84, "no_reason": 46, "unjudged": 1, "links": 9, "dead_links": 0, "linked_by": "src/vs/workbench/contrib/sessions/providers/agentHost/AGENT_HOST_SESSIONS_PROVIDER.md"}, "src/vs/sessions/LAYERS.md": {"layer": "read", "bytes": 8120, "chars": 7268, "est_tokens": 1817, "lines": 52, "directive": 11, "no_reason": 8, "unjudged": 0, "links": 15, "dead_links": 4, "linked_by": "src/vs/sessions/AUTOMATIONS.md"}, "src/vs/sessions/SESSIONS_LIST.md": {"layer": "read", "bytes": 47123, "chars": 47121, "est_tokens": 11780, "lines": 92, "directive": 57, "no_reason": 32, "unjudged": 1, "links": 5, "dead_links": 0, "linked_by": "src/vs/sessions/AUTOMATIONS.md"}, "src/vs/sessions/SESSIONS.md": {"layer": "read", "bytes": 61784, "chars": 61776, "est_tokens": 15444, "lines": 150, "directive": 83, "no_reason": 53, "unjudged": 2, "links": 16, "dead_links": 0, "linked_by": "src/vs/sessions/AUTOMATIONS.md"}, ".github/skills/ux-css-layout/SKILL.md": {"layer": "read", "bytes": 19134, "chars": 19115, "est_tokens": 4779, "lines": 102, "directive": 53, "no_reason": 44, "unjudged": 0, "links": 14, "dead_links": 0, "linked_by": ".github/skills/ux-theming/SKILL.md"}, "src/vs/base/browser/ui/radio/radio.design.md": {"layer": "read", "bytes": 969, "chars": 969, "est_tokens": 242, "lines": 7, "directive": 4, "no_reason": 3, "unjudged": 1, "links": 0, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/motion.design.md"}, ".github/skills/design-system/references/pattern-authoring.md": {"layer": "read", "bytes": 5824, "chars": 5824, "est_tokens": 1456, "lines": 36, "directive": 30, "no_reason": 26, "unjudged": 0, "links": 5, "dead_links": 0, "linked_by": ".github/skills/design-system/references/author.md"}, ".github/skills/design-system/references/visual-topic-authoring.md": {"layer": "read", "bytes": 20168, "chars": 20164, "est_tokens": 5041, "lines": 77, "directive": 56, "no_reason": 47, "unjudged": 4, "links": 5, "dead_links": 0, "linked_by": ".github/skills/design-system/references/author.md"}, ".github/skills/design-system/references/topic-integration.md": {"layer": "read", "bytes": 4428, "chars": 4428, "est_tokens": 1107, "lines": 26, "directive": 13, "no_reason": 11, "unjudged": 2, "links": 3, "dead_links": 0, "linked_by": ".github/skills/design-system/references/author.md"}, ".github/skills/fix-ci-failures/SKILL.md": {"layer": "read", "bytes": 11093, "chars": 11035, "est_tokens": 2759, "lines": 75, "directive": 32, "no_reason": 24, "unjudged": 1, "links": 0, "dead_links": 0, "linked_by": ".github/skills/design-system/references/review.md"}, ".github/skills/design-system/references/token-qualification.md": {"layer": "read", "bytes": 3948, "chars": 3946, "est_tokens": 986, "lines": 19, "directive": 11, "no_reason": 9, "unjudged": 0, "links": 4, "dead_links": 0, "linked_by": ".github/skills/design-system/references/audit.md"}, ".github/skills/design-system/foundations/illustration.design.md": {"layer": "read", "bytes": 7291, "chars": 7291, "est_tokens": 1823, "lines": 67, "directive": 30, "no_reason": 29, "unjudged": 5, "links": 5, "dead_links": 0, "linked_by": ".github/skills/design-system/foundations/accessibility.design.md"}, ".github/skills/policy-and-managed-settings/sdk-runtime-policy.md": {"layer": "read", "bytes": 8911, "chars": 8841, "est_tokens": 2210, "lines": 46, "directive": 24, "no_reason": 21, "unjudged": 1, "links": 8, "dead_links": 4, "linked_by": ".github/skills/policy-and-managed-settings/SKILL.md"}, ".github/skills/policy-and-managed-settings/vscode-policy.md": {"layer": "read", "bytes": 2688, "chars": 2688, "est_tokens": 672, "lines": 14, "directive": 9, "no_reason": 9, "unjudged": 0, "links": 9, "dead_links": 0, "linked_by": ".github/skills/policy-and-managed-settings/SKILL.md"}, ".github/skills/policy-and-managed-settings/extension-policy.md": {"layer": "read", "bytes": 1198, "chars": 1198, "est_tokens": 300, "lines": 6, "directive": 5, "no_reason": 5, "unjudged": 0, "links": 5, "dead_links": 0, "linked_by": ".github/skills/policy-and-managed-settings/SKILL.md"}, ".github/skills/policy-and-managed-settings/legacy-permission-policy.md": {"layer": "read", "bytes": 2240, "chars": 2240, "est_tokens": 560, "lines": 14, "directive": 7, "no_reason": 6, "unjudged": 0, "links": 2, "dead_links": 0, "linked_by": ".github/skills/policy-and-managed-settings/SKILL.md"}, ".github/skills/policy-and-managed-settings/github-managed-settings.md": {"layer": "read", "bytes": 9291, "chars": 9283, "est_tokens": 2321, "lines": 35, "directive": 23, "no_reason": 16, "unjudged": 0, "links": 13, "dead_links": 2, "linked_by": ".github/skills/policy-and-managed-settings/SKILL.md"}, ".github/skills/policy-and-managed-settings/policy-support-maintenance.md": {"layer": "read", "bytes": 3411, "chars": 3411, "est_tokens": 853, "lines": 20, "directive": 13, "no_reason": 13, "unjudged": 1, "links": 3, "dead_links": 0, "linked_by": ".github/skills/policy-and-managed-settings/SKILL.md"}, ".github/skills/policy-and-managed-settings/local-testing.md": {"layer": "read", "bytes": 1882, "chars": 1882, "est_tokens": 470, "lines": 9, "directive": 7, "no_reason": 7, "unjudged": 1, "links": 3, "dead_links": 0, "linked_by": ".github/skills/policy-and-managed-settings/SKILL.md"}, "src/vs/sessions/LAYOUT.md": {"layer": "read", "bytes": 24659, "chars": 24625, "est_tokens": 6156, "lines": 82, "directive": 37, "no_reason": 33, "unjudged": 0, "links": 12, "dead_links": 0, "linked_by": "src/vs/sessions/SESSIONS_LIST.md"}, "src/vs/sessions/MOBILE.md": {"layer": "read", "bytes": 11994, "chars": 11994, "est_tokens": 2998, "lines": 47, "directive": 31, "no_reason": 28, "unjudged": 0, "links": 6, "dead_links": 0, "linked_by": "src/vs/sessions/SESSIONS_LIST.md"}, "src/vs/sessions/README.md": {"layer": "read", "bytes": 4984, "chars": 4984, "est_tokens": 1246, "lines": 45, "directive": 14, "no_reason": 12, "unjudged": 1, "links": 18, "dead_links": 0, "linked_by": "src/vs/sessions/SESSIONS.md"}, "src/vs/workbench/contrib/sessions/providers/copilotChatSessions/COPILOT_CHAT_SESSIONS_PROVIDER.md": {"layer": "read", "bytes": 10229, "chars": 10229, "est_tokens": 2557, "lines": 35, "directive": 19, "no_reason": 15, "unjudged": 0, "links": 1, "dead_links": 0, "linked_by": "src/vs/sessions/SESSIONS.md"}, "src/vs/sessions/LAYOUT_CONTROLLER.md": {"layer": "read", "bytes": 20570, "chars": 20564, "est_tokens": 5141, "lines": 80, "directive": 31, "no_reason": 24, "unjudged": 3, "links": 17, "dead_links": 0, "linked_by": "src/vs/sessions/SESSIONS.md"}}, "dead_links": [{"file": "src/vs/platform/agentHost/AGENTS.md", "line": 524, "ref": "sessions/services/sessions/common/session.ts"}, {"file": "src/vs/platform/agentHost/AGENTS.md", "line": 921, "ref": "workspace.yaml"}, {"file": "src/vs/platform/agentHost/AGENTS.md", "line": 1168, "ref": "rpc.d.ts"}, {"file": "src/vs/platform/agentHost/common/state/AGENTS.md", "line": 35, "ref": "types/common/state.ts"}, {"file": "src/vs/platform/agentHost/common/state/AGENTS.md", "line": 57, "ref": "../../../protocol.md"}, {"file": "src/vs/platform/agentHost/common/state/AGENTS.md", "line": 68, "ref": "../../../protocol.md"}, {"file": ".github/instructions/ai-customization.instructions.md", "line": 220, "ref": "./aiCustomization/aiCustomization.contribution.js"}, {"file": ".github/instructions/best-practices.instructions.md", "line": 41, "ref": "dom.h"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 42, "ref": "nls-plugin.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 48, "ref": ".build/build-fast/state.json"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 50, "ref": "build-fast.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 97, "ref": "vs/workbench/workbench.desktop.main.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 163, "ref": "layout.contribution.darwin.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 163, "ref": "layout.contribution.linux.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 163, "ref": "layout.contribution.win.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 165, "ref": "gulpfile.vscode.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 165, "ref": "gulpfile.reh.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 165, "ref": "gulpfile.vscode.web.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 173, "ref": "nls.messages.json"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 173, "ref": "nls.keys.json"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 173, "ref": "nls.metadata.json"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 173, "ref": "nls.messages.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 273, "ref": "workbench.desktop.main.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 279, "ref": "out/vs/platform/browserView/electron-browser/preload-browserView.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 285, "ref": "workbench.desktop.main.css"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 287, "ref": "vs/code/browser/workbench/workbench.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 288, "ref": "vs/workbench/workbench.web.main.internal.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 290, "ref": "nls.messages.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 290, "ref": "nls.metadata.json"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 290, "ref": "nls.messages.json"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 290, "ref": "nls.keys.json"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 302, "ref": "workbench.web.main.internal.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 312, "ref": "vs/code/electron-browser/workbench/workbench.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 317, "ref": "workbench.web.main.internal.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 317, "ref": "vs/code/browser/workbench/workbench.js"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 347, "ref": "nls-plugin.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 347, "ref": "test/nls-sourcemap.test.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 349, "ref": "private-to-property.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 349, "ref": "test/private-to-property.test.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 351, "ref": "nls-plugin.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 351, "ref": "test/nls-sourcemap.test.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 353, "ref": "private-to-property.ts"}, {"file": ".github/instructions/buildNext.instructions.md", "line": 370, "ref": "workbench.desktop.main.js"}, {"file": ".github/instructions/kusto.instructions.md", "line": 9, "ref": "../../../vscode-tools/.github/skills/kusto-telemetry/kusto-vscode.instructions.md"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 15, "ref": "ThirdPartyNotices.generated.txt"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 16, "ref": "scan-licenses.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 16, "ref": "ThirdPartyNotices.extensions.txt"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 17, "ref": "merge-notices.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 17, "ref": "apply-overrides.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 18, "ref": "check-pr-dependencies.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 18, "ref": "pr-oss-check.yml"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 19, "ref": "ThirdPartyNotices.generated.txt"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 21, "ref": "ThirdPartyNotices.new.txt"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 25, "ref": "product-quality-checks.yml"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 31, "ref": "apply-overrides.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 32, "ref": "scan-licenses.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 33, "ref": "parse-notices.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 34, "ref": "merge-notices.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 35, "ref": "scan-licenses.js"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 36, "ref": "merge-notices.js"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 43, "ref": "common/tagNoticeBaseline.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 51, "ref": "ThirdPartyNotices.new.txt"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 57, "ref": "downloadNotice.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 64, "ref": "downloadNotice.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 67, "ref": "ThirdPartyNotices.generated.txt"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 68, "ref": "mixin-quality.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 68, "ref": "mixin-quality.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 74, "ref": "downloadNotice.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 76, "ref": "downloadNotice.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 76, "ref": "product-build-variables.yml"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 80, "ref": "downloadNotice.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 86, "ref": "resources/app/ThirdPartyNotices.txt"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 121, "ref": "LICENSE-MIT.txt"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 121, "ref": "license-file.test.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 122, "ref": "installed-packages.test.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 126, "ref": "node_modules/.modules.yaml"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 159, "ref": "merge-notices.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 177, "ref": "merge-notices.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 194, "ref": "scan-licenses.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 200, "ref": "pr-oss-check.yml"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 244, "ref": "LICENSES/Apache-2.0.txt"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 255, "ref": "cargo-section4.test.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 256, "ref": "cargo-section4.live.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 275, "ref": "scan-licenses.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 282, "ref": "platform-binary.test.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 304, "ref": "scan-licenses.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 305, "ref": "ext-notices.txt"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 305, "ref": "ext-notices.txt.presence.json"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 306, "ref": "merge-notices.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 307, "ref": "ThirdPartyNotices.new.txt"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 340, "ref": "scan-licenses.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 340, "ref": "platform-binary.test.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 341, "ref": "cargo-section4.test.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 341, "ref": "cargo-section4.live.ts"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 363, "ref": "package-lock.json"}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 369, "ref": "package-lock.json"}, {"file": ".agents/skills/launch/SKILL.md", "line": 39, "ref": "User/settings.json"}, {"file": ".agents/skills/launch/SKILL.md", "line": 206, "ref": "cliDaemon.js"}, {"file": ".github/agents/data.md", "line": 16, "ref": "vscode-telemetry-docs/.github/copilot-instructions.md"}, {"file": ".eslint-plugin-local/README.md", "line": 25, "ref": "code-RULE-NAME.ts"}, {"file": ".eslint-plugin-local/README.md", "line": 26, "ref": "vscode-dts-RULE-NAME.ts"}, {"file": ".eslint-plugin-local/README.md", "line": 52, "ref": "code-YOUR-RULE-NAME.ts"}, {"file": ".eslint-plugin-local/README.md", "line": 52, "ref": ".eslint-plugin-local/code-no-not-null-assertions-on-undefined-values.ts"}, {"file": ".eslint-plugin-local/README.md", "line": 138, "ref": "./../..//sessions/x.js"}, {"file": "src/vs/platform/agentHost/PERFORMANCE.md", "line": 210, "ref": "workspace.yaml"}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 153, "ref": "bwrap.rs"}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 164, "ref": "bwrap.rs"}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 170, "ref": "fs_sandbox.rs"}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 170, "ref": "linux_run_main.rs"}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 170, "ref": "bubblewrap.c"}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 688, "ref": "restored.txt"}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 960, "ref": "result.txt"}, {"file": "src/vs/platform/agentHost/OTEL.md", "line": 225, "ref": "docs/developer-docs/monitor.md"}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 123, "ref": "../../agentHostTestProfile.js"}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 421, "ref": ".build/agent-host-e2e-coverage/report/index.html"}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 423, "ref": ".build/agent-host-e2e-coverage/report/coverage-summary.json"}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 424, "ref": ".build/agent-host-e2e-coverage/protocol-surface/observed.json"}, {"file": "ThirdPartyNotices.txt", "line": 142, "ref": "LICENSE.md"}, {"file": "ThirdPartyNotices.txt", "line": 255, "ref": "LICENSE.md"}, {"file": ".github/skills/component-fixtures/SKILL.md", "line": 149, "ref": "base/test/common/mock.js"}, {"file": "extensions/copilot/docs/monitoring/agent_monitoring.md", "line": 372, "ref": "/src/app.ts"}, {"file": "extensions/copilot/docs/monitoring/agent_monitoring.md", "line": 385, "ref": "./scripts/check.sh"}, {"file": "src/vs/sessions/LAYERS.md", "line": 53, "ref": "vs/sessions/sessions.desktop.main.js"}, {"file": "src/vs/sessions/LAYERS.md", "line": 112, "ref": "sessions.common.main.js"}, {"file": "src/vs/sessions/LAYERS.md", "line": 113, "ref": "sessions.common.main.js"}, {"file": "src/vs/sessions/LAYERS.md", "line": 114, "ref": "sessions.web.main.js"}, {"file": ".github/skills/policy-and-managed-settings/sdk-runtime-policy.md", "line": 84, "ref": "schema/managed-settings-schema.json"}, {"file": ".github/skills/policy-and-managed-settings/sdk-runtime-policy.md", "line": 84, "ref": "src/runtime/src/permissions/managed.rs"}, {"file": ".github/skills/policy-and-managed-settings/sdk-runtime-policy.md", "line": 84, "ref": "orchestrator.rs"}, {"file": ".github/skills/policy-and-managed-settings/sdk-runtime-policy.md", "line": 85, "ref": "nodejs/src/types.ts"}, {"file": ".github/skills/policy-and-managed-settings/github-managed-settings.md", "line": 20, "ref": "managed-settings.json"}, {"file": ".github/skills/policy-and-managed-settings/github-managed-settings.md", "line": 32, "ref": "copilot-agent-runtime/schema/managed-settings-schema.json"}], "duplicates": [{"score": 1.0, "a": {"file": ".github/copilot-instructions.md", "line": 92, "text": "Do not introduce new `types` or `values` to the global namespace"}, "b": {"file": ".github/instructions/coding-guidelines.instructions.md", "line": 25, "text": "Do not introduce new types or values to the global namespace"}}, {"score": 1.0, "a": {"file": ".github/copilot-instructions.md", "line": 101, "text": "Use JSDoc style comments for `functions`, `interfaces`, `enums`, and `classes`"}, "b": {"file": ".github/instructions/coding-guidelines.instructions.md", "line": 29, "text": "Use JSDoc style comments for functions, interfaces, enums, and classes"}}, {"score": 1.0, "a": {"file": ".github/copilot-instructions.md", "line": 128, "text": "Always surround loop and conditional bodies with curly braces"}, "b": {"file": ".github/instructions/coding-guidelines.instructions.md", "line": 53, "text": "Always surround loop and conditional bodies with curly braces"}}, {"score": 0.78, "a": {"file": ".github/copilot-instructions.md", "line": 145, "text": "All files must include Microsoft copyright header"}, "b": {"file": ".github/instructions/coding-guidelines.instructions.md", "line": 60, "text": "Include Microsoft copyright header in all files"}}, {"score": 0.74, "a": {"file": ".github/copilot-instructions.md", "line": 91, "text": "Do not export `types` or `functions` unless you need to share it across multiple components"}, "b": {"file": ".github/instructions/coding-guidelines.instructions.md", "line": 24, "text": "Do not export types or functions unless shared across multiple components"}}, {"score": 0.74, "a": {"file": ".github/instructions/kusto.instructions.md", "line": 19, "text": "Query results are internal data. When they inform a change in this public repository, describe the conclusion without numbers in pull requests, issues, comments"}, "b": {"file": ".github/agents/data.md", "line": 50, "text": "Query results are internal data. Don't put them in pull requests, issues, comments or commit messages in this public repository; describe the conclusion without"}}, {"score": 0.71, "a": {"file": ".github/copilot-instructions.md", "line": 87, "text": "Use whole words in names when possible"}, "b": {"file": ".github/instructions/coding-guidelines.instructions.md", "line": 20, "text": "Use whole words when possible"}}, {"score": 0.7, "a": {"file": ".github/copilot-instructions.md", "line": 112, "text": "Don't capitalize prepositions of four or fewer letters unless it's the first or last word (e.g. \"in\", \"with\", \"for\")."}, "b": {"file": ".github/instructions/coding-guidelines.instructions.md", "line": 46, "text": "Don't capitalize prepositions of four or fewer letters unless first or last word"}}, {"score": 0.62, "a": {"file": "src/vs/platform/agentHost/OTEL.md", "line": 334, "text": "Open **Settings** (`Ctrl+,`) and search for `agentHost otel`:"}, "b": {"file": "extensions/copilot/docs/monitoring/agent_monitoring.md", "line": 92, "text": "Open **Settings** (`Ctrl+,`) and search for `copilot otel`:"}}, {"score": 0.6, "a": {"file": ".github/copilot-instructions.md", "line": 151, "text": "Prefer regex capture groups with names over numbered capture groups."}, "b": {"file": ".github/instructions/coding-guidelines.instructions.md", "line": 63, "text": "Prefer named regex capture groups over numbered ones"}}, {"score": 0.59, "a": {"file": ".github/skills/policy-and-managed-settings/vscode-policy.md", "line": 40, "text": "Add its status to `agentHostPolicySupport` (`src/vs/platform/agentHost/common/agentHostPolicySupport.ts`); export fails without it."}, "b": {"file": ".github/skills/policy-and-managed-settings/extension-policy.md", "line": 16, "text": "Add the policy to `agentHostPolicySupport` (`src/vs/platform/agentHost/common/agentHostPolicySupport.ts`)."}}, {"score": 0.58, "a": {"file": ".github/copilot-instructions.md", "line": 146, "text": "Prefer `async` and `await` over `Promise` and `then` calls"}, "b": {"file": ".github/instructions/coding-guidelines.instructions.md", "line": 61, "text": "Prefer `async`/`await` over `Promise.then()`"}}, {"score": 0.55, "a": {"file": ".github/skills/design-system/SKILL.md", "line": 38, "text": "**Validation.** When changing specification metadata, placement, or source bindings, run `node .github/skills/design-system/scripts/validate.mts`. Ordinary UI w"}, "b": {"file": ".github/skills/design-system/references/authoring-conventions.md", "line": 98, "text": "When metadata, placement, or source bindings change, run `node .github/skills/design-system/scripts/validate.mts`. Use `--list` only when a specification invent"}}, {"score": 0.55, "a": {"file": ".github/skills/design-system/references/update.md", "line": 29, "text": "Check links and the guidance against its source. Run `node .github/skills/design-system/scripts/validate.mts` when metadata, placement, or source bindings chang"}, "b": {"file": ".github/skills/design-system/references/authoring-conventions.md", "line": 98, "text": "When metadata, placement, or source bindings change, run `node .github/skills/design-system/scripts/validate.mts`. Use `--list` only when a specification invent"}}, {"score": 0.55, "a": {"file": "src/vs/workbench/contrib/sessions/providers/agentHost/AGENT_HOST_SESSIONS_PROVIDER.md", "line": 3, "text": "> **Specification change gate:** Do not update this document for provider bug fixes, metadata additions, races, or transport behavior. Update it only when provi"}, "b": {"file": "src/vs/workbench/contrib/sessions/providers/copilotChatSessions/COPILOT_CHAT_SESSIONS_PROVIDER.md", "line": 3, "text": "> **Specification change gate:** Do not update this document for provider bug fixes, option details, picker behavior, or timing. Update it only when provider ow"}}, {"score": 0.53, "a": {"file": ".github/skills/accessibility/SKILL.md", "line": 272, "text": "**Focus trapping**: Modal dialogs must trap focus within the dialog until dismissed."}, "b": {"file": ".github/skills/ux-theming/SKILL.md", "line": 139, "text": "Modal dialogs must trap focus within the dialog until dismissed. Use `dom.trackFocus()` and handle `Tab`/`Shift+Tab` cycling."}}, {"score": 0.51, "a": {"file": ".github/copilot-instructions.md", "line": 150, "text": "Use `describe` and `test` consistently with existing patterns"}, "b": {"file": ".github/instructions/writing-tests.instructions.md", "line": 51, "text": "Follow existing patterns (`describe`/`test` or `suite`/`test`) consistently within a file"}}, {"score": 0.51, "a": {"file": "src/vs/platform/agentHost/AGENTS.md", "line": 13, "text": "> Before adding or changing protocol constructs or `_meta`, follow [AHP interoperability](../../../../.github/instructions/agent-host-interoperability.instructi"}, "b": {"file": "src/vs/platform/agentHost/common/state/AGENTS.md", "line": 5, "text": "Before adding or changing protocol constructs or `_meta`, follow the [protocol constructs before `_meta` rules](../../../../../../.github/instructions/agent-hos"}}, {"score": 0.49, "a": {"file": "src/vs/workbench/contrib/sessions/providers/agentHost/AGENT_HOST_SESSIONS_PROVIDER.md", "line": 3, "text": "> **Specification change gate:** Do not update this document for provider bug fixes, metadata additions, races, or transport behavior. Update it only when provi"}, "b": {"file": "src/vs/workbench/contrib/sessions/providers/remoteAgentHost/REMOTE_AGENT_HOST_SESSIONS_PROVIDER.md", "line": 3, "text": "> **Specification change gate:** Do not update this document for connection bug fixes, retries, telemetry, or transport algorithms. Update it only when connecti"}}, {"score": 0.48, "a": {"file": ".github/skills/design-system/references/author.md", "line": 65, "text": "Put selection guidance before examples and detailed lookup after them. Read [visual topic authoring](visual-topic-authoring.md) only when adding or changing vis"}, "b": {"file": ".github/skills/design-system/references/authoring-conventions.md", "line": 5, "text": "For intentional guidance work, use the [design-system skill](../SKILL.md) (`/design-system author` or `/design-system review`). Read [visual topic authoring](vi"}}, {"score": 0.48, "a": {"file": ".github/skills/design-system/references/authoring-conventions.md", "line": 74, "text": "A useful specification needs no `presentation`, `specimens`, or renderer-specific anchors. Use [visual topic authoring](visual-topic-authoring.md) only for inte"}, "b": {"file": ".github/skills/design-system/references/topic-integration.md", "line": 45, "text": "Plain Markdown guidance needs no presentation, specimens, or renderer-specific anchors. Read the [optional composition rules](visual-topic-authoring.md#optional"}}, {"score": 0.48, "a": {"file": "src/vs/platform/agentHost/common/state/AGENTS.md", "line": 5, "text": "Before adding or changing protocol constructs or `_meta`, follow the [protocol constructs before `_meta` rules](../../../../../../.github/instructions/agent-hos"}, "b": {"file": ".github/instructions/agentHostTesting.instructions.md", "line": 29, "text": "Before adding or extending `_meta`, follow [AHP interoperability](./agent-host-interoperability.instructions.md#protocol-constructs-before-_meta): existing prot"}}, {"score": 0.46, "a": {"file": ".github/copilot-instructions.md", "line": 108, "text": "Externalized strings must not use string concatenation. Use placeholders instead (`{0}`)."}, "b": {"file": ".github/instructions/coding-guidelines.instructions.md", "line": 41, "text": "All user-visible strings must be externalized via `nls.localize()` — no string concatenation, use `{0}` placeholders"}}, {"score": 0.46, "a": {"file": ".github/skills/design-system/SKILL.md", "line": 38, "text": "**Validation.** When changing specification metadata, placement, or source bindings, run `node .github/skills/design-system/scripts/validate.mts`. Ordinary UI w"}, "b": {"file": ".github/skills/design-system/references/update.md", "line": 29, "text": "Check links and the guidance against its source. Run `node .github/skills/design-system/scripts/validate.mts` when metadata, placement, or source bindings chang"}}, {"score": 0.46, "a": {"file": "src/vs/platform/agentHost/AGENTS.md", "line": 13, "text": "> Before adding or changing protocol constructs or `_meta`, follow [AHP interoperability](../../../../.github/instructions/agent-host-interoperability.instructi"}, "b": {"file": ".github/instructions/agentHostTesting.instructions.md", "line": 29, "text": "Before adding or extending `_meta`, follow [AHP interoperability](./agent-host-interoperability.instructions.md#protocol-constructs-before-_meta): existing prot"}}, {"score": 0.46, "a": {"file": "src/vs/sessions/SESSIONS_LIST.md", "line": 3, "text": "> **Specification change gate:** Do not update this document for row rendering, styling, actions, picker flows, or bug fixes. Update it only when placement prec"}, "b": {"file": "src/vs/sessions/LAYOUT.md", "line": 3, "text": "> **Specification change gate:** Do not update this document for layout bug fixes, styling, dimensions, or action placement. Update it only when part ownership,"}}, {"score": 0.46, "a": {"file": "src/vs/workbench/contrib/sessions/providers/agentHost/AGENT_HOST_SESSIONS_PROVIDER.md", "line": 3, "text": "> **Specification change gate:** Do not update this document for provider bug fixes, metadata additions, races, or transport behavior. Update it only when provi"}, "b": {"file": "src/vs/sessions/SESSIONS.md", "line": 3, "text": "> **Specification change gate:** Do not update this document for bug fixes, implementation details, telemetry, or UI behavior. Update it only when the shared se"}}], "duplicate_pairs": 27, "duplicate_clusters": 21, "concepts": {}, "tools": [{"key": ".agents/skills/launch/scripts/launch.sh", "kind": "script", "name": "scripts/launch.sh", "path": ".agents/skills/launch/scripts/launch.sh", "exists": true, "refs": [{"file": ".agents/skills/launch/SKILL.md", "line": 22}, {"file": ".agents/skills/launch/SKILL.md", "line": 47}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".agents/skills/launch/scripts/monaco-paste.sh", "kind": "script", "name": "scripts/monaco-paste.sh", "path": ".agents/skills/launch/scripts/monaco-paste.sh", "exists": true, "refs": [{"file": ".agents/skills/launch/SKILL.md", "line": 266}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".agents/skills/launch/scripts/monaco-paste.ts", "kind": "script", "name": "scripts/monaco-paste.ts", "path": ".agents/skills/launch/scripts/monaco-paste.ts", "exists": true, "refs": [{"file": ".agents/skills/launch/SKILL.md", "line": 266}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".eslint-plugin-local/tests/code-class-name-pascal-case.test.ts", "kind": "script", "name": ".eslint-plugin-local/tests/code-class-name-pascal-case.test.ts", "path": ".eslint-plugin-local/tests/code-class-name-pascal-case.test.ts", "exists": true, "refs": [{"file": ".eslint-plugin-local/README.md", "line": 152}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".eslint-plugin-local/tests/code-layering.test.ts", "kind": "script", "name": ".eslint-plugin-local/tests/code-layering.test.ts", "path": ".eslint-plugin-local/tests/code-layering.test.ts", "exists": true, "refs": [{"file": ".eslint-plugin-local/README.md", "line": 148}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".eslint-plugin-local/tests/code-no-nested-test.test.ts", "kind": "script", "name": ".eslint-plugin-local/tests/code-no-nested-test.test.ts", "path": ".eslint-plugin-local/tests/code-no-nested-test.test.ts", "exists": true, "refs": [{"file": ".eslint-plugin-local/README.md", "line": 186}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".eslint-plugin-local/tests/code-no-private-agent-host-meta-import.test.ts", "kind": "script", "name": ".eslint-plugin-local/tests/code-no-private-agent-host-meta-import.test.ts", "path": ".eslint-plugin-local/tests/code-no-private-agent-host-meta-import.test.ts", "exists": true, "refs": [{"file": ".eslint-plugin-local/README.md", "line": 134}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".eslint-plugin-local/tests/code-no-restricted-path-imports.test.ts", "kind": "script", "name": ".eslint-plugin-local/tests/code-no-restricted-path-imports.test.ts", "path": ".eslint-plugin-local/tests/code-no-restricted-path-imports.test.ts", "exists": true, "refs": [{"file": ".eslint-plugin-local/README.md", "line": 140}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".eslint-plugin-local/tests/code-no-restricted-zone-imports.test.ts", "kind": "script", "name": ".eslint-plugin-local/tests/code-no-restricted-zone-imports.test.ts", "path": ".eslint-plugin-local/tests/code-no-restricted-zone-imports.test.ts", "exists": true, "refs": [{"file": ".eslint-plugin-local/README.md", "line": 148}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".eslint-plugin-local/tests/code-no-sync-fs.test.ts", "kind": "script", "name": ".eslint-plugin-local/tests/code-no-sync-fs.test.ts", "path": ".eslint-plugin-local/tests/code-no-sync-fs.test.ts", "exists": true, "refs": [{"file": ".eslint-plugin-local/README.md", "line": 167}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".eslint-plugin-local/tests/code-no-timeout-polling-loop.test.ts", "kind": "script", "name": ".eslint-plugin-local/tests/code-no-timeout-polling-loop.test.ts", "path": ".eslint-plugin-local/tests/code-no-timeout-polling-loop.test.ts", "exists": true, "refs": [{"file": ".eslint-plugin-local/README.md", "line": 192}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".eslint-plugin-local/tests/code-prefer-event-or-observable.test.ts", "kind": "script", "name": ".eslint-plugin-local/tests/code-prefer-event-or-observable.test.ts", "path": ".eslint-plugin-local/tests/code-prefer-event-or-observable.test.ts", "exists": true, "refs": [{"file": ".eslint-plugin-local/README.md", "line": 215}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": ".github/rulesets/rulesets.ts", "kind": "script", "name": ".github/rulesets/rulesets.ts", "path": ".github/rulesets/rulesets.ts", "exists": true, "refs": [{"file": ".github/instructions/rulesets.instructions.md", "line": 9}, {"file": ".github/instructions/rulesets.instructions.md", "line": 11}, {"file": ".github/rulesets/README.md", "line": 28}, {"file": ".github/rulesets/README.md", "line": 34}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "build/azure-pipelines/oss/audit-notices.ts", "kind": "script", "name": "build/azure-pipelines/oss/audit-notices.ts", "path": "build/azure-pipelines/oss/audit-notices.ts", "exists": true, "refs": [{"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 355}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "build/azure-pipelines/oss/run-local.ps1", "kind": "script", "name": "build/azure-pipelines/oss/run-local.ps1", "path": "build/azure-pipelines/oss/run-local.ps1", "exists": true, "refs": [{"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 286}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "build/next/index.ts", "kind": "script", "name": "build/next/index.ts", "path": "build/next/index.ts", "exists": true, "refs": [{"file": ".github/instructions/buildNext.instructions.md", "line": 14}, {"file": ".github/instructions/buildNext.instructions.md", "line": 439}, {"file": ".github/instructions/buildNext.instructions.md", "line": 19}, {"file": ".github/instructions/buildNext.instructions.md", "line": 22}, {"file": ".github/instructions/buildNext.instructions.md", "line": 115}, {"file": ".github/instructions/buildNext.instructions.md", "line": 234}, {"file": ".github/instructions/buildNext.instructions.md", "line": 410}, {"file": ".github/instructions/buildNext.instructions.md", "line": 413}, {"file": ".github/instructions/buildNext.instructions.md", "line": 416}], "flags_used": ["--watch", "--out", "--nls", "--target", "--minify", "--mangle-privates"], "flags_missing": [], "data": [{"path": "package.json", "exists": true, "changed": null, "age_days": null, "stale": false}, {"path": "product.json", "exists": true, "changed": null, "age_days": null, "stale": false}], "changed": null, "age_days": null, "problems": []}, {"key": "build/next/test/bundle.test.ts", "kind": "script", "name": "build/next/test/bundle.test.ts", "path": "build/next/test/bundle.test.ts", "exists": true, "refs": [{"file": ".github/instructions/buildNext.instructions.md", "line": 92}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "build/next/test/resources.test.ts", "kind": "script", "name": "build/next/test/resources.test.ts", "path": "build/next/test/resources.test.ts", "exists": true, "refs": [{"file": ".github/instructions/buildNext.instructions.md", "line": 208}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "build/next/test/standalone.test.ts", "kind": "script", "name": "build/next/test/standalone.test.ts", "path": "build/next/test/standalone.test.ts", "exists": true, "refs": [{"file": ".github/instructions/buildNext.instructions.md", "line": 223}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "build/next/test/svg.test.ts", "kind": "script", "name": "build/next/test/svg.test.ts", "path": "build/next/test/svg.test.ts", "exists": true, "refs": [{"file": ".github/instructions/buildNext.instructions.md", "line": 114}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "build/oxlint.ts", "kind": "script", "name": "build/oxlint.ts", "path": "build/oxlint.ts", "exists": true, "refs": [{"file": ".eslint-plugin-local/AGENTS.md", "line": 21}, {"file": ".eslint-plugin-local/AGENTS.md", "line": 28}], "flags_used": ["--processes"], "flags_missing": [], "data": [{"path": "oxlint/package.json", "exists": false, "changed": null, "age_days": null, "stale": false}], "changed": null, "age_days": null, "problems": ["data missing: oxlint/package.json"]}, {"key": "cargo-section4.live.ts", "kind": "script", "name": "cargo-section4.live.ts", "path": null, "exists": false, "refs": [{"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 329}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "cargo-section4.test.ts", "kind": "script", "name": "cargo-section4.test.ts", "path": null, "exists": false, "refs": [{"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 320}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "installed-packages.test.ts", "kind": "script", "name": "installed-packages.test.ts", "path": null, "exists": false, "refs": [{"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 323}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "license-file.test.ts", "kind": "script", "name": "license-file.test.ts", "path": null, "exists": false, "refs": [{"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 322}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "npm run build-fast", "kind": "pkg", "name": "build-fast", "exists": true, "defined_in": "package.json", "command": "node build/next/build-fast.ts", "path": "build/next/build-fast.ts", "refs": [{"file": ".github/copilot-instructions.md", "line": 63}, {"file": ".github/instructions/buildNext.instructions.md", "line": 48}, {"file": ".github/instructions/buildNext.instructions.md", "line": 55}, {"file": ".github/instructions/buildNext.instructions.md", "line": 57}, {"file": ".github/instructions/editor-minimap.instructions.md", "line": 32}, {"file": ".agents/skills/launch/SKILL.md", "line": 491}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 290}], "flags_used": [], "flags_missing": [], "data": [{"path": "src/vs/workbench/services/extensions/common/extensionPoints.json", "exists": true, "changed": null, "age_days": null, "stale": false}], "changed": null, "age_days": null, "problems": []}, {"key": "npm run check-cyclic-dependencies", "kind": "pkg", "name": "check-cyclic-dependencies", "exists": true, "defined_in": "package.json", "command": "node build/lib/checkCyclicDependencies.ts out", "path": "build/lib/checkCyclicDependencies.ts", "refs": [{"file": ".github/instructions/telemetry.instructions.md", "line": 242}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "npm run compile", "kind": "pkg", "name": "compile", "exists": true, "defined_in": "package.json", "command": "npm-run-all2 -lp compile-client compile-copilot", "refs": [{"file": ".github/copilot-instructions.md", "line": 63}, {"file": ".agents/skills/launch/SKILL.md", "line": 29}, {"file": ".agents/skills/launch/SKILL.md", "line": 491}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run compile-client", "kind": "pkg", "name": "compile-client", "exists": true, "defined_in": "package.json", "command": "pnpm run gulp compile", "refs": [{"file": ".github/copilot-instructions.md", "line": 63}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run export-policy-data", "kind": "pkg", "name": "export-policy-data", "exists": true, "defined_in": "package.json", "command": "node build/lib/policies/exportPolicyData.ts", "path": "build/lib/policies/exportPolicyData.ts", "refs": [{"file": ".github/skills/policy-and-managed-settings/SKILL.md", "line": 30}, {"file": ".github/skills/policy-and-managed-settings/vscode-policy.md", "line": 41}, {"file": ".github/skills/policy-and-managed-settings/extension-policy.md", "line": 17}, {"file": ".github/skills/policy-and-managed-settings/policy-support-maintenance.md", "line": 43}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "npm run gulp", "kind": "pkg", "name": "gulp", "exists": true, "defined_in": "package.json", "command": "node --experimental-strip-types --max-old-space-size=8192 ./node_modules/gulp/bin/gulp.js", "refs": [{"file": ".github/copilot-instructions.md", "line": 60}, {"file": ".github/instructions/buildNext.instructions.md", "line": 237}, {"file": ".github/instructions/buildNext.instructions.md", "line": 402}, {"file": ".github/instructions/telemetry.instructions.md", "line": 240}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run lint", "kind": "pkg", "name": "lint", "exists": false, "defined_in": ".eslint-plugin-local/package.json", "command": null, "refs": [{"file": ".eslint-plugin-local/README.md", "line": 116}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "npm run mixin-telemetry-docs", "kind": "pkg", "name": "mixin-telemetry-docs", "exists": true, "defined_in": "package.json", "command": "node build/npm/mixin-telemetry-docs.ts", "path": "build/npm/mixin-telemetry-docs.ts", "refs": [{"file": ".github/agents/data.md", "line": 14}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "npm run mock-policy-server", "kind": "pkg", "name": "mock-policy-server", "exists": true, "defined_in": "package.json", "command": "node --experimental-strip-types scripts/mock-policy-server/server.ts", "path": "scripts/mock-policy-server/server.ts", "refs": [{"file": ".github/skills/policy-and-managed-settings/local-testing.md", "line": 4}], "flags_used": [], "flags_missing": [], "data": [{"path": "copilot-agent-runtime/schema/managed-settings-schema.json", "exists": false, "changed": null, "age_days": null, "stale": false}], "changed": null, "age_days": null, "problems": ["data missing: copilot-agent-runtime/schema/managed-settings-schema.json"]}, {"key": "npm run oxlint", "kind": "pkg", "name": "oxlint", "exists": true, "defined_in": "package.json", "command": "node build/oxlint.ts", "path": "build/oxlint.ts", "refs": [{"file": ".github/copilot-instructions.md", "line": 65}, {"file": ".eslint-plugin-local/AGENTS.md", "line": 3}, {"file": ".eslint-plugin-local/README.md", "line": 116}], "flags_used": [], "flags_missing": [], "data": [{"path": "oxlint/package.json", "exists": false, "changed": null, "age_days": null, "stale": false}], "changed": null, "age_days": null, "problems": ["data missing: oxlint/package.json"]}, {"key": "npm run reauth-feed", "kind": "pkg", "name": "reauth-feed", "exists": true, "defined_in": "package.json", "command": "artifacts-npm-credprovider --force", "refs": [{"file": ".github/copilot-instructions.md", "line": 67}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run setup-feed", "kind": "pkg", "name": "setup-feed", "exists": true, "defined_in": "package.json", "command": "npm install --global @microsoft/artifacts-npm-credprovider --registry https://pkgs.dev.azure.com/artifacts-public/PublicTools/_packaging/AzureArtifacts/npm/registry/ && npm config set registry https://pkgs.dev.azure.com/monacotools/Monaco/_packaging/vscode/npm/registry/", "refs": [{"file": ".github/copilot-instructions.md", "line": 67}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run test", "kind": "pkg", "name": "test", "exists": true, "defined_in": "extensions/copilot/package.json", "command": "npm-run-all test:*", "refs": [{"file": "extensions/copilot/docs/monitoring/agent_monitoring.md", "line": 371}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run test-agent-host-e2e", "kind": "pkg", "name": "test-agent-host-e2e", "exists": true, "defined_in": "package.json", "command": "node test/integration/agentHost/runner.ts", "path": "test/integration/agentHost/runner.ts", "refs": [{"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 306}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 17}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 111}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 114}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 293}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 296}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "npm run test-agent-host-e2e-coverage", "kind": "pkg", "name": "test-agent-host-e2e-coverage", "exists": true, "defined_in": "package.json", "command": "node test/integration/agentHost/coverage.ts", "path": "test/integration/agentHost/coverage.ts", "refs": [{"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 435}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 397}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "npm run test-build-scripts", "kind": "pkg", "name": "test-build-scripts", "exists": false, "defined_in": ".eslint-plugin-local/package.json", "command": null, "refs": [{"file": ".eslint-plugin-local/README.md", "line": 167}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "npm run transpile-client", "kind": "pkg", "name": "transpile-client", "exists": true, "defined_in": "package.json", "command": "node build/next/index.ts transpile", "path": "build/next/index.ts", "refs": [{"file": ".github/copilot-instructions.md", "line": 63}, {"file": ".github/instructions/telemetry.instructions.md", "line": 226}], "flags_used": [], "flags_missing": [], "data": [{"path": "package.json", "exists": true, "changed": null, "age_days": null, "stale": false}, {"path": "product.json", "exists": true, "changed": null, "age_days": null, "stale": false}], "changed": null, "age_days": null, "problems": []}, {"key": "npm run typecheck", "kind": "pkg", "name": "typecheck", "exists": false, "defined_in": "package.json", "command": null, "refs": [{"file": ".github/copilot-instructions.md", "line": 61}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "npm run typecheck-client", "kind": "pkg", "name": "typecheck-client", "exists": true, "defined_in": "package.json", "command": "tsc --project ./src/tsconfig.json --noEmit --skipLibCheck", "refs": [{"file": ".github/copilot-instructions.md", "line": 59}, {"file": ".github/copilot-instructions.md", "line": 63}, {"file": ".github/instructions/editor-minimap.instructions.md", "line": 31}, {"file": ".github/instructions/telemetry.instructions.md", "line": 239}, {"file": ".github/skills/fix-ci-failures/SKILL.md", "line": 240}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run valid-layers-check", "kind": "pkg", "name": "valid-layers-check", "exists": true, "defined_in": "package.json", "command": "node build/checker/layersChecker.ts && node build/checker/layersTypeCheck.ts", "path": "build/checker/layersChecker.ts", "refs": [{"file": ".github/copilot-instructions.md", "line": 69}, {"file": ".github/instructions/telemetry.instructions.md", "line": 241}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "npm run watch", "kind": "pkg", "name": "watch", "exists": true, "defined_in": "package.json", "command": "npm-run-all2 -lp watch-client-transpile watch-client watch-extensions watch-copilot", "refs": [{"file": ".agents/skills/launch/SKILL.md", "line": 29}, {"file": ".agents/skills/launch/SKILL.md", "line": 491}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "oss-build-out/check-pr-dependencies.js", "kind": "script", "name": ".oss-build-out/check-pr-dependencies.js", "path": null, "exists": false, "refs": [{"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 203}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "oss-build-out/merge-notices.js", "kind": "script", "name": ".oss-build-out/merge-notices.js", "path": null, "exists": false, "refs": [{"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 135}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "oss-build-out/scan-licenses.js", "kind": "script", "name": ".oss-build-out/scan-licenses.js", "path": null, "exists": false, "refs": [{"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 97}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "parse-notices.js", "kind": "script", "name": "parse-notices.js", "path": null, "exists": false, "refs": [{"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 186}, {"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 187}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "platform-binary.test.ts", "kind": "script", "name": "platform-binary.test.ts", "path": null, "exists": false, "refs": [{"file": ".github/instructions/oss-third-party-notices.instructions.md", "line": 321}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "scripts/check.sh", "kind": "script", "name": "./scripts/check.sh", "path": null, "exists": false, "refs": [{"file": "extensions/copilot/docs/monitoring/agent_monitoring.md", "line": 385}], "flags_used": [], "flags_missing": [], "data": [], "problems": ["missing"]}, {"key": "scripts/code-agent-host.js", "kind": "script", "name": "./scripts/code-agent-host.js", "path": "scripts/code-agent-host.js", "exists": true, "refs": [{"file": ".github/instructions/agentHostTesting.instructions.md", "line": 43}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "scripts/code-sessions-web.js", "kind": "script", "name": "scripts/code-sessions-web.js", "path": "scripts/code-sessions-web.js", "exists": true, "refs": [{"file": "src/vs/sessions/MOBILE.md", "line": 47}], "flags_used": ["--mobile", "--no-open"], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "scripts/sync-agent-host-protocol.ts", "kind": "script", "name": "scripts/sync-agent-host-protocol.ts", "path": "scripts/sync-agent-host-protocol.ts", "exists": true, "refs": [{"file": "src/vs/platform/agentHost/common/state/AGENTS.md", "line": 10}, {"file": "src/vs/platform/agentHost/common/state/AGENTS.md", "line": 26}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "scripts/test-agent-host-e2e.sh", "kind": "script", "name": "./scripts/test-agent-host-e2e.sh", "path": "scripts/test-agent-host-e2e.sh", "exists": true, "refs": [{"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 306}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "scripts/test-documentation.sh", "kind": "script", "name": "../../scripts/test-documentation.sh", "path": "scripts/test-documentation.sh", "exists": true, "refs": [{"file": ".github/instructions/design-tokens.instructions.md", "line": 76}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "scripts/test-integration.sh", "kind": "script", "name": "scripts/test-integration.sh", "path": "scripts/test-integration.sh", "exists": true, "refs": [{"file": ".github/copilot-instructions.md", "line": 69}, {"file": "src/vs/platform/agentHost/AGENTS.md", "line": 1146}, {"file": "src/vs/platform/agentHost/AGENTS.md", "line": 1147}, {"file": ".github/instructions/writing-tests.instructions.md", "line": 23}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 28}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 40}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 103}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 624}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 635}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 646}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 657}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 668}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 679}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 690}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 54}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 90}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 118}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 135}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 160}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 183}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 199}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 216}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 233}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 252}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 272}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 291}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 308}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 327}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 459}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 476}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 497}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 501}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 704}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 721}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 736}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 755}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 776}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 791}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 809}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 856}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 927}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 982}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 986}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 1003}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 1021}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 306}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 20}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 23}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 26}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 117}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 299}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 453}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 457}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 461}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 496}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 543}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 546}], "flags_used": ["--run", "--grep", "--runGlob"], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "scripts/test.sh", "kind": "script", "name": "scripts/test.sh", "path": "scripts/test.sh", "exists": true, "refs": [{"file": ".github/copilot-instructions.md", "line": 69}, {"file": "src/vs/platform/agentHost/AGENTS.md", "line": 1145}, {"file": ".github/instructions/editor-minimap.instructions.md", "line": 32}, {"file": ".github/instructions/telemetry.instructions.md", "line": 227}, {"file": ".github/instructions/writing-tests.instructions.md", "line": 20}, {"file": ".github/skills/fix-ci-failures/SKILL.md", "line": 241}], "flags_used": ["--grep", "--reporter"], "flags_missing": ["--grep", "--reporter"], "data": [{"path": "package.json", "exists": true, "changed": null, "age_days": null, "stale": false}, {"path": "product.json", "exists": true, "changed": null, "age_days": null, "stale": false}], "changed": null, "age_days": null, "problems": ["flag not in source: --grep, --reporter"]}, {"key": "src/vs/platform/agentHost/test/node/e2e/conformance/agentHostConformance.integrationTest.ts", "kind": "script", "name": "src/vs/platform/agentHost/test/node/e2e/conformance/agentHostConformance.integrationTest.ts", "path": "src/vs/platform/agentHost/test/node/e2e/conformance/agentHostConformance.integrationTest.ts", "exists": true, "refs": [{"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 200}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 217}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 722}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 737}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 756}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 777}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "src/vs/platform/agentHost/test/node/e2e/providers/claudeAgentHostE2E.integrationTest.ts", "kind": "script", "name": "src/vs/platform/agentHost/test/node/e2e/providers/claudeAgentHostE2E.integrationTest.ts", "path": "src/vs/platform/agentHost/test/node/e2e/providers/claudeAgentHostE2E.integrationTest.ts", "exists": true, "refs": [{"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 234}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 477}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 498}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 792}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 810}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 857}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "src/vs/platform/agentHost/test/node/e2e/providers/codexAgentHostE2E.integrationTest.ts", "kind": "script", "name": "src/vs/platform/agentHost/test/node/e2e/providers/codexAgentHostE2E.integrationTest.ts", "path": "src/vs/platform/agentHost/test/node/e2e/providers/codexAgentHostE2E.integrationTest.ts", "exists": true, "refs": [{"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 502}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 928}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 1022}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "src/vs/platform/agentHost/test/node/e2e/providers/copilotAgentHostE2E.integrationTest.ts", "kind": "script", "name": "src/vs/platform/agentHost/test/node/e2e/providers/copilotAgentHostE2E.integrationTest.ts", "path": "src/vs/platform/agentHost/test/node/e2e/providers/copilotAgentHostE2E.integrationTest.ts", "exists": true, "refs": [{"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 253}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 273}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 292}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 309}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 328}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 460}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 705}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 983}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 987}, {"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 1004}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 454}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 458}, {"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 462}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "src/vs/platform/agentHost/test/node/e2e/providers/copilotPromptsE2E.integrationTest.ts", "kind": "script", "name": "src/vs/platform/agentHost/test/node/e2e/providers/copilotPromptsE2E.integrationTest.ts", "path": "src/vs/platform/agentHost/test/node/e2e/providers/copilotPromptsE2E.integrationTest.ts", "exists": true, "refs": [{"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 497}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "src/vs/platform/agentHost/test/node/providerIntegration/copilotOtel.integrationTest.ts", "kind": "script", "name": "src/vs/platform/agentHost/test/node/providerIntegration/copilotOtel.integrationTest.ts", "path": "src/vs/platform/agentHost/test/node/providerIntegration/copilotOtel.integrationTest.ts", "exists": true, "refs": [{"file": "src/vs/platform/agentHost/test/node/e2e/README.md", "line": 118}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "test/integration/agentHost/tmpfs.sh", "kind": "script", "name": "../../../../../../../test/integration/agentHost/tmpfs.sh", "path": "test/integration/agentHost/tmpfs.sh", "exists": true, "refs": [{"file": "src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md", "line": 173}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}], "tool_forks": [{"why": "same name", "name": "monaco-paste", "tools": {".agents/skills/launch/scripts/monaco-paste.sh": [".agents/skills/launch/SKILL.md:266"], ".agents/skills/launch/scripts/monaco-paste.ts": [".agents/skills/launch/SKILL.md:266"]}}], "line_refs": [{"file": ".github/instructions/buildNext.instructions.md", "line": 368, "ref": "src/vs/editor/browser/editorExtensions.ts", "target_line": 308, "target_lines": 726}, {"file": ".github/instructions/buildNext.instructions.md", "line": 368, "ref": "src/vs/editor/common/cursor/cursorMoveCommands.ts", "target_line": 732, "target_lines": 980}]}, "flows": {"title": "microsoft/vscode: harness maze", "entries": [{"id": "src-ts", "name": "Edit TypeScript under src/vs/", "who": "An agent editing core TypeScript files in src/vs/", "nodes": [{"kind": "read", "label": "Auto layer: AGENTS.md + copilot-instructions.md + committing rules", "detail": "16.4 KB (~4,184 est. tokens) loaded on every turn before task context.", "files": ["AGENTS.md", ".github/copilot-instructions.md", ".github/instructions/committing.instructions.md"], "cum_kb": 16.4}, {"kind": "read", "label": "Path rule attaches: coding-guidelines.instructions.md", "detail": "Applies to src/vs/**. Duplicates 15+ rules from copilot-instructions.md with drifted wording.", "files": [".github/instructions/coding-guidelines.instructions.md"], "cum_kb": 20.4}, {"kind": "conflict", "label": "Should functions get JSDoc or default to NO comment?", "detail": "copilot-instructions.md:101 mandates JSDoc on functions, interfaces, enums, and classes; coding-guidelines.instructions.md:31 states 'Default to NO comment' and line 33 caps JSDoc to 1-2 short sentences.", "cum_kb": 20.4}, {"kind": "branch", "label": "Choose validation scope without starting a duplicate watch task", "detail": "Use VS Code task tools if inside editor; otherwise run targeted pnpm run typecheck-client or scripts/test.sh.", "cum_kb": 20.4}, {"kind": "first", "label": "Edit src/vs/ TypeScript file"}], "steps": 4, "first_kb": 20.4}, {"id": "agent-host", "name": "Work on src/vs/platform/agentHost/", "who": "An agent modifying agentHost capabilities or protocol state", "nodes": [{"kind": "read", "label": "Auto layer loads", "files": ["AGENTS.md", ".github/copilot-instructions.md"], "cum_kb": 15.8}, {"kind": "read", "label": "Nested AGENTS.md attaches for agentHost and common/state", "detail": "agentHost/AGENTS.md alone is 64 KB+ of dense protocol & architecture specs.", "files": ["src/vs/platform/agentHost/AGENTS.md", "src/vs/platform/agentHost/common/state/AGENTS.md"], "cum_kb": 306.5}, {"kind": "dead", "label": "sessions/services/sessions/common/session.ts does not exist", "detail": "agentHost/AGENTS.md:524 cites sessions/services/sessions/common/session.ts for ISessionCapabilities, which is missing from the repo.", "cum_kb": 306.5}, {"kind": "dead", "label": "types/common/state.ts does not exist locally", "detail": "common/state/AGENTS.md:35 instructs preserving AhpErrorCode in types/common/state.ts (external upstream protocol path).", "cum_kb": 306.5}, {"kind": "first", "label": "Edit agentHost protocol or capability file"}], "steps": 4, "first_kb": 306.5}, {"id": "eslint-local", "name": "Add or update a local lint rule", "who": "An agent editing .eslint-plugin-local/", "nodes": [{"kind": "read", "label": "Auto layer + .eslint-plugin-local/AGENTS.md", "files": ["AGENTS.md", ".github/copilot-instructions.md", ".eslint-plugin-local/AGENTS.md"], "cum_kb": 19.4}, {"kind": "read", "label": "Read .eslint-plugin-local/README.md", "files": [".eslint-plugin-local/README.md"], "cum_kb": 39.5}, {"kind": "dead", "label": "pnpm run lint / pnpm run test-build-scripts missing", "detail": ".eslint-plugin-local/README.md cites npm/pnpm run lint (:116) and test-build-scripts (:167), neither of which exists in root or local package.json.", "cum_kb": 39.5}, {"kind": "act", "label": "Run targeted rule test with node --test", "detail": "Use node --test .eslint-plugin-local/tests/\u003crule>.test.ts and build/oxlint.ts.", "cum_kb": 39.5}, {"kind": "first", "label": "Edit or add custom lint rule"}], "steps": 4, "first_kb": 39.5}], "contradictions": [{"situation": "Writing comments and JSDoc on new TypeScript functions or classes in src/vs/", "a": {"source": ".github/copilot-instructions.md:101", "quote": "Use JSDoc style comments for `functions`, `interfaces`, `enums`, and `classes`", "does": "require JSDoc on symbols", "checked": true}, "b": {"source": ".github/instructions/coding-guidelines.instructions.md:31", "quote": "**Default to NO comment.** Add one only when the code cannot be made self-explanatory by naming. Code that is obvious from its identifiers must not be commented.", "does": "default to no comments", "checked": true}}], "loops": [], "quotes_checked": true, "quotes_unchecked": 0}, "title": "microsoft/vscode: harness maze"}</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const A = D.audit, F = D.flows || {}, S = A.summary;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const kb = b => (b / 1024).toFixed(b < 10240 ? 1 : 0);
+const fmtTok = t => t >= 1000 ? '~' + (t / 1000).toFixed(1) + 'k tok' : '~' + t + ' tok';
+const entries = (F.entries || []).map(e => ({ ...e, nodes: e.nodes.slice(0, e.nodes.findIndex(n => n.kind === 'first') + 1) }));
+const contra = F.contradictions || [], loops = F.loops || [];
+const E = S.estimate, M = S.method || 'lexicon';
+const nrPct = E ? E.no_reason_pct : S.no_reason_pct;
+const nrTile = E
+  ? `<div class="n">${E.no_reason_pct}<small>% (${E.no_reason_pct_low}–${E.no_reason_pct_high})</small></div><div class="k">of about ${E.directive} directives give no reason. 95% interval, ${E.judged} of ${E.of} units judged</div>`
+  : `<div class="n">${S.no_reason_pct}<small>%</small></div><div class="k">${S.no_reason} of ${S.directive} directives give no reason</div>`;
+const C = S.lexicon_check;
+const how = {
+  lexicon: 'Directive and reason are a word-list guess' + (Object.keys(S.languages || {}).length ? ' (' + esc(Object.keys(S.languages).join(', ')) + ')' : '') + ', not yet checked by a reader. Trust the direction more than the last digit.',
+  reader: 'Every rule unit was judged for directive and reason by a reader, not by word lists.',
+  sample: 'Directive and reason were judged by a reader on a random sample; the headline is an estimate with its interval. Per-file and per-layer counts below still mix in the word-list guess.',
+}[M]
+  + (C ? ` The word list gave the same answer as the reader on ${C.agreement_pct}% of ${C.judged} units.` : '')
+  + (contra.length ? (F.quotes_checked ? ' Contradiction quotes were checked against the scanned text.' : F.quotes_unchecked < 2 * contra.length ? ` Contradiction quotes were checked against the scanned text, except ${F.quotes_unchecked} marked unverified.` : ' Contradiction quotes were not machine-checked.') : '')
+  + " Loops and flows are a reader's trace.";
+const worst = entries.reduce((m, e) => !m || e.first_kb > m.first_kb ? e : m, null);
+const deadLoops = loops.filter(l => !l.exit).length;
+const autoLayer = (A.layers || {}).auto;
+const autoBytes = S.auto_bytes ?? (autoLayer ? autoLayer.bytes : 0);
+const autoTokens = S.auto_est_tokens ?? (autoLayer ? autoLayer.est_tokens : null);
+
+const TRAP = {
+  dead: ['×', 'Dead end', 'A pointer that leads nowhere. The agent searches for what is not there, then gives up or skips the rule.'],
+  conflict: ['≠', 'Conflict', 'Two rules disagree about this step. Whichever way the agent goes, it breaks one of them.'],
+  ambig: ['?', 'Guess', 'The rules do not say what to do here. The agent has to guess, and two agents may guess differently.'],
+};
+const traps = e => e.nodes.filter(n => TRAP[n.kind]).length;
+
+// Restore persisted theme if available
+try {
+  const savedTheme = localStorage.getItem('hm-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') {
+    document.documentElement.dataset.theme = savedTheme;
+  }
+} catch (_) {}
+
+let h = '';
+h += `<header class="top">
+  <div>
+    <span class="eyebrow">harness-maze · measured, not fixed</span>
+    <h1>${esc(D.title)}</h1>
+    <p class="lede">${entries.length
+      ? 'The instruction files an agent receives, drawn as the maze it has to walk before it can do any real work.'
+      : 'Static reading map of the instruction files an agent receives: layers, imports, links, and tools.'}</p>
+  </div>
+  <div class="toolbar">
+    <button class="btn" id="copy-md" title="Copy a Markdown summary for PRs or issues">Copy Markdown</button>
+    <button class="btn" id="save-svg" title="Download the active diagram as an SVG file">Download SVG</button>
+    <button class="btn" id="theme-btn" aria-label="Toggle light or dark theme" title="Toggle light / dark theme">Theme</button>
+  </div>
+</header>`;
+
+if (entries.length) {
+  h += `<section class="hero" aria-label="The maze">
+    <div class="tabs" role="tablist" id="tabs" style="margin:0"></div>
+    <div class="stage">
+      <div>
+        <div class="mazebox" id="mazebox" tabindex="0"></div>
+        <div class="ctl" style="margin-top:8px">
+          <button class="go" id="play">▶ Walk it</button>
+          <button id="prev" aria-label="Previous step">◀ Step</button>
+          <button id="next" aria-label="Next step">Step ▶</button>
+          <button id="speed" aria-pressed="false" title="Toggle playback speed">1×</button>
+          <button id="reset">Start over</button>
+          <span class="cnt" id="cnt"></span>
+        </div>
+        <div class="wpills" id="wpills"></div>
+      </div>
+      <div class="side">
+        <div class="now" id="now" aria-live="polite"></div>
+        <ol class="steps" id="steps"></ol>
+      </div>
+    </div>
+    <div class="legend">
+      <span><b class="lg" style="background:var(--mute)">×</b>dead end: a pointer leads nowhere</span>
+      <span><b class="lg" style="background:var(--bad)">≠</b>conflict: two rules disagree</span>
+      <span><b class="lg" style="background:var(--warn)">?</b>guess: the rules do not say</span>
+      ${loops.length ? '<span><b class="lg" style="background:var(--bad)">↻</b>loop: a cycle the rules drive</span>' : ''}
+      <span><b class="lg" style="background:var(--ok)">✓</b>first real action</span>
+    </div>
+    <p class="note" id="cap" style="margin:0"></p>
+  </section>`;
+} else {
+  h += `<section class="hero" aria-label="Static reading map">
+    <div class="stage">
+      <div>
+        <div class="mazebox" id="staticbox" tabindex="0"></div>
+      </div>
+      <div class="side">
+        <div class="now" id="staticnow" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><svg width="24" height="10" aria-hidden="true"><line x1="0" y1="5" x2="24" y2="5" stroke="var(--wall)" stroke-width="2"/></svg>@import</span>
+      <span><svg width="24" height="10" aria-hidden="true"><line x1="0" y1="5" x2="24" y2="5" stroke="var(--mute)" stroke-width="1.6" stroke-dasharray="4 3"/></svg>markdown link</span>
+      <span><svg width="24" height="10" aria-hidden="true"><line x1="0" y1="5" x2="24" y2="5" stroke="var(--bad)" stroke-width="1.6" stroke-dasharray="3 3"/></svg>dead link / broken tool</span>
+    </div>
+    <p class="note" style="margin:0">Static map from <code>scan.py</code> (files, imports, links and tools). To draw execution mazes with contradictions and walkers, trace entry points into <code>flows.json</code>.</p>
+  </section>`;
+}
+
+h += `<section>
+  <span class="eyebrow">What the maze is made of</span>
+  <h2>The harness in numbers</h2>
+  <p class="lede">${entries.length
+    ? 'Each maze above is one way work starts, traced rule by rule to the first real action. The dark-walled corridor is the only way through, and it opens to the side only where the trace does: a shaded passage where the rules send the agent somewhere that does not exist, pull it two ways or leave it to guess, and a short plain one where a rule makes it choose. A longer stretch between two steps means more to read there. The faint maze around it is backdrop and cannot be entered. The sections below give the evidence for each.'
+    : 'Static audit across every discovered instruction file and linked document. The sections below give the evidence for each measurement.'}</p>
+  <div class="tiles">
+    <div class="tile ${nrPct >= 50 ? 'bad' : ''}">${nrTile}</div>
+    ${autoLayer ? `<div class="tile"><div class="n">${kb(autoBytes)}<small> KB${autoTokens != null ? ' (' + fmtTok(autoTokens) + ')' : ''}</small></div><div class="k">always-on context loaded every turn (<code>auto</code> layer${autoTokens != null ? '; token count is an estimate' : ''})</div></div>` : ''}
+    ${F.contradictions ? `<div class="tile ${contra.length ? 'bad' : ''}"><div class="n">${contra.length}</div><div class="k">pairs of rules that send the agent opposite ways</div></div>` : ''}
+    <div class="tile ${S.dead_links ? 'warn' : ''}"><div class="n">${S.dead_links}<small> / ${S.links}</small></div><div class="k">file links that lead nowhere</div></div>
+    ${worst ? `<div class="tile warn"><div class="n">${worst.steps}<small> steps</small></div><div class="k">before the first real action, ${worst.first_kb} KB read (${esc(worst.name)})</div></div>` : ''}
+    ${S.tools ? `<div class="tile ${S.tool_problems ? 'warn' : ''}"><div class="n">${S.tool_problems}<small> / ${S.tools}</small></div><div class="k">commands the rules name that are missing, take an unknown flag, or read missing or stale data</div></div>` : ''}
+    ${S.line_refs ? `<div class="tile ${S.stale_line_refs ? 'warn' : ''}"><div class="n">${S.stale_line_refs}<small> / ${S.line_refs}</small></div><div class="k">line numbers in rules whose file has moved since</div></div>` : ''}
+    ${A.attention ? `<div class="tile ${S.attention_flags ? 'warn' : ''}"><div class="n">${S.attention_flags}</div><div class="k">code folders where the work and the rules' attention part ways</div></div>` : ''}
+    <div class="tile"><div class="n">${S.duplicate_pairs}</div><div class="k">near-duplicate rule pairs across files</div></div>
+    ${F.loops ? `<div class="tile ${deadLoops ? 'bad' : ''}"><div class="n">${deadLoops}</div><div class="k">loops with no way out</div></div>` : ''}
+    <div class="tile"><div class="n">${kb(S.bytes)}<small> KB</small></div><div class="k">${S.files} files, ${S.lines} rule units</div></div>
+  </div>
+  ${S.unjudged ? `<p class="note warnbox"><b>${S.unjudged} units (${S.unjudged_pct}%) are in a language the word lists do not cover</b> and are left out of the directive counts. Have a reader judge them with label.py.</p>` : ''}
+  <p class="note">${how}${entries.length ? ' The maze is laid out from the trace by a fixed rule, so the same trace always gives the same maze. How the corridor bends carries no data; where it opens does.' : ''}</p>
+</section>`;
+
+if (contra.length) {
+  h += `<section><h2>Same situation, two roads</h2><p class="lede">Left: what the agent runs into. Right: what two different files tell it to do. Following either breaks the other.</p><div class="forks">`;
+  for (const c of contra) {
+    h += `<div class="fork"><div class="sit">${esc(c.situation)}</div>`;
+    for (const s of [c.a, c.b]) {
+      h += `<div class="side${s.checked === false ? ' unv' : ''}"><b>${esc(s.does)}</b><q>${esc(s.quote)}</q><div class="src">${esc(s.source)}${String(s.source).startsWith('ext:') ? '<span class="ext">outside the repo</span>' : ''}</div>${s.checked === false ? `<div class="unvnote">Quote not checked${s.unverified ? ': ' + esc(s.unverified) : ''}</div>` : ''}</div>`;
+    }
+    h += `</div>`;
+  }
+  h += `</div></section>`;
+}
+
+if (loops.length) {
+  h += `<section><h2>Loops</h2><p class="lede">Cycles the rules can drive an agent around. A loop with no exit is a thread that wakes, finds nothing to do, sleeps, and is woken again.</p><div class="loops">`;
+  loops.forEach((l, i) => {
+    h += `<figure class="card" style="margin:0"><h3>${esc(l.name)}</h3><div id="loop${i}"></div><p class="note">${l.exit ? 'Exit: ' + esc(l.exit) : '<b style="color:var(--bad)">No exit.</b> '}${esc(l.note || '')}</p></figure>`;
+  });
+  h += `</div></section>`;
+}
+
+h += `<section><span class="eyebrow">Data view</span><h2>Layers: when the agent sees each file</h2><div class="tablewrap"><table><thead><tr><th>Layer</th><th class="num">Files</th><th class="num">Size</th><th class="num">Est. tokens</th><th class="num">Units</th><th class="num">Directives</th><th class="num">No reason</th></tr></thead><tbody>`;
+const LN = {
+  auto: 'auto (every turn)',
+  path: 'path (on file open)',
+  skill: 'skill (on call)',
+  read: 'read (when pointed to)',
+  memory: 'memory (on recall)',
+};
+for (const [k, L] of Object.entries(A.layers)) {
+  const p = L.directive ? Math.round(100 * L.no_reason / L.directive) : 0;
+  h += `<tr><td>${esc(LN[k] || k)}</td><td class="num">${L.files}</td><td class="num">${kb(L.bytes)} KB</td><td class="num">${L.est_tokens != null ? fmtTok(L.est_tokens) : '—'}</td><td class="num">${L.lines}</td><td class="num">${L.directive}</td><td class="num">${L.no_reason} (${p}%)</td></tr>`;
+}
+h += `</tbody></table></div>`;
+
+const cs = Object.entries(A.concepts || {}).map(([k, v]) => [k, Object.keys(v).length]).sort((a, b) => b[1] - a[1]);
+if (cs.length) {
+  const mx = Math.max(...cs.map(c => c[1]), 1);
+  h += `<h3 style="margin-top:18px">How many files repeat the same rule</h3><p class="note">A rule written in many places drifts: one copy gets updated, the others stay. Most contradictions start here.</p><div class="bars">`;
+  for (const [k, n] of cs) {
+    h += `<div class="bar"><span>${esc(k)}</span><div class="b" style="width:${100 * n / mx}%"></div><span class="v">${n}</span></div>`;
+  }
+  h += `</div>`;
+}
+
+h += `<h3 style="margin-top:18px">Files (${Object.keys(A.files).length})</h3><div id="files-browser"></div></section>`;
+
+const T = A.tools || [], TF = A.tool_forks || [], TP = T.filter(t => t.problems.length);
+if (T.length) {
+  h += `<section><h2>Rules that call tools</h2><p class="lede">Every script, package script and make target the rules tell the agent to run, checked against the repo without running anything. A rule that names a missing tool or flag sends the agent to improvise.</p><div class="loops">`;
+  h += `<div class="card"><h3>Tools with a problem (${TP.length} of ${T.length})</h3><div id="tools-bad"></div></div>`;
+  h += `<div class="card"><h3>Two tools for one job (${TF.length})</h3><p class="note">Different files send the agent to different tools for the same job. One of them usually went stale.</p>${TF.length ? '<ul class="plain">' + TF.map(f => `<li><b>${esc(f.name)}</b> <span class="note">(${f.why === 'concept' ? 'same concept' : 'same name'})</span><br>${Object.entries(f.tools).map(([k, v]) => `<span class="mono">${esc(k)}</span> <span class="note">from ${v.map(esc).join(', ')}</span>`).join('<br>')}</li>`).join('') + '</ul>' : '<p class="note">None found.</p>'}</div>`;
+  h += `</div></section>`;
+}
+
+const LR = A.line_refs || [], LRP = LR.filter(x => x.problem), AT = (A.attention || {}).folders || [];
+if (LR.length || AT.length) {
+  h += `<section><h2>Where the map and the code drifted apart</h2><p class="lede">Two kinds of drift no link check sees: a rule that names a line in a file that has moved under it, and a pointer that still opens but describes code nobody works on any more.</p><div class="loops">`;
+  h += `<div class="card"><h3>Line numbers that may have moved (${LRP.length} of ${LR.length})</h3><p class="note">Each rule that names a line, checked against the file: is the line still there, and how many commits changed the file after the rule was written.</p><div id="linerefs-list"></div></div>`;
+  if (AT.length) {
+    const top = AT.slice(0, 14), mx = Math.max(...top.map(r => Math.max(r.commit_share, r.mention_share)), 0.01);
+    h += `<div class="card"><h3>Where the work is, where the rules point</h3><p class="note">Share of commits to each code folder in the last ${(A.attention || {}).days} days (dark) against share of rule units that name the folder or a file in it (light). A folder the team is busy in that the harness hardly names is where an agent following the rules looks in the wrong place.</p><div class="bars att">`;
+    for (const r of top) {
+      h += `<div class="bar" title="${r.commits} commits, named in ${r.mentions} units"><span class="mono">${esc(r.folder)}${r.flag ? `<b class="flag">${esc(r.flag)}</b>` : ''}</span><div><div class="b" style="width:${Math.round(100 * r.commit_share / mx)}%"></div><div class="b" style="width:${Math.round(100 * r.mention_share / mx)}%;opacity:.35"></div></div><span class="v">${Math.round(100 * r.commit_share)}% / ${Math.round(100 * r.mention_share)}%</span></div>`;
+    }
+    h += `</div></div>`;
+  }
+  h += `</div></section>`;
+}
+
+h += `<section><h2>Dead ends and echoes</h2><div class="loops">`;
+h += `<div class="card"><h3>Links that lead nowhere (${A.dead_links.length})</h3><div id="deadlinks-list"></div></div>`;
+h += `<div class="card"><h3>Near-duplicate rules (${S.duplicate_pairs} pairs)</h3><div id="dups-list"></div></div>`;
+h += `</div></section>`;
+
+const MT = A.meta || {}, SL = MT.symlinks || [], UF = MT.unfollowed || [], IG = MT.ignored;
+if (SL.length || UF.length || IG || MT.hooks_checked) {
+  h += `<section><h2>Scan scope and exclusions</h2><ul class="plain">`;
+  if (MT.hooks_checked) h += `<li>Checked ${MT.hooks_checked} hook command${MT.hooks_checked === 1 ? '' : 's'} in <span class="mono">.claude/settings.json</span>.</li>`;
+  if (IG) h += `<li>Config <span class="mono">${esc(MT.config || '.harness-maze.json')}</span> ignored ${IG.links || 0} dead link${IG.links === 1 ? '' : 's'} and ${IG.tools || 0} tool problem${IG.tools === 1 ? '' : 's'}.</li>`;
+  h += SL.map(l => `<li><span class="mono">${esc(l.dir)}</span> is a link to <span class="mono">${esc(l.to)}</span>: ${l.followed ? 'followed and scanned' : '<b>not followed</b>'}</li>`).join('');
+  h += UF.slice(0, 20).map(u => `<li>Link at <span class="mono">${esc(u.file)}:${u.line}</span> → <span class="mono">${esc(u.ref)}</span> was not followed (past the follow depth)</li>`).join('');
+  h += `</ul></section>`;
+}
+
+h += `<footer class="note">Made with harness-maze${MT.tool_version ? ' ' + esc(MT.tool_version) : ''}. Numbers come from scan.py; flows, contradictions and loops from flows.json.${MT.harness ? ` Harness fingerprint <span class="mono">${esc(MT.harness)}</span>.` : ''}</footer>`;
+document.getElementById('app').innerHTML = h;
+
+// Theme toggle button
+const themeBtn = document.getElementById('theme-btn');
+const currentTheme = () => {
+  const dt = document.documentElement.dataset.theme;
+  if (dt === 'light' || dt === 'dark') return dt;
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+};
+const syncThemeBtn = () => {
+  const dark = currentTheme() === 'dark';
+  themeBtn.textContent = dark ? '☀ Light' : '☾ Dark';
+};
+syncThemeBtn();
+themeBtn.onclick = () => {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('hm-theme', next); } catch (_) {}
+  syncThemeBtn();
+};
+
+// Copy Markdown summary
+const copyBtn = document.getElementById('copy-md');
+function buildMarkdownSummary() {
+  const out = [
+    `## ${D.title}`,
+    '',
+    `- **Files / Rule units**: ${S.files} files (${kb(S.bytes)} KB), ${S.lines} rule units`,
+    autoLayer ? `- **Always-on (\`auto\`)**: ${kb(autoBytes)} KB${autoTokens != null ? ` (${fmtTok(autoTokens)}/turn)` : ''}` : null,
+    `- **Directives without a reason**: ${nrPct}% (${M})`,
+    `- **Dead links**: ${S.dead_links} / ${S.links}`,
+    S.tools ? `- **Tool problems / forks**: ${S.tool_problems} / ${S.tools} (${S.tool_forks} forks)` : null,
+    S.line_refs ? `- **Line refs moved**: ${S.stale_line_refs} / ${S.line_refs}` : null,
+    A.attention ? `- **Attention gaps**: ${S.attention_flags}` : null,
+    worst ? `- **Worst traced path**: ${worst.name} (${worst.steps} steps, ${worst.first_kb} KB before first action)` : null,
+    contra.length ? `- **Contradictions**: ${contra.length}` : null,
+    loops.length ? `- **Loops without exit**: ${deadLoops} / ${loops.length}` : null,
+  ].filter(Boolean);
+  return out.join('\n');
+}
+copyBtn.onclick = async () => {
+  const text = buildMarkdownSummary();
+  let ok = false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {}
+  }
+  if (!ok) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    ta.remove();
+  }
+  const prev = copyBtn.textContent;
+  copyBtn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+  setTimeout(() => { copyBtn.textContent = prev; }, 1600);
+};
+
+// Download active SVG with resolved CSS variables
+document.getElementById('save-svg').onclick = () => {
+  const svg = document.querySelector('#mazebox svg, #staticbox svg');
+  if (!svg) return;
+  const clone = svg.cloneNode(true);
+  const cs = getComputedStyle(document.documentElement);
+  const vars = ['--bg', '--card', '--ink', '--mute', '--line', '--accent', '--paper', '--w0', '--w1', '--w2', '--w3', '--wall', '--dead-bg', '--bad', '--bad-bg', '--warn', '--warn-bg', '--ok', '--ok-bg', '--info-bg', '--mono', '--sans'];
+  const resolved = vars.map(v => `${v}:${cs.getPropertyValue(v).trim()};`).join('');
+  const pageStyle = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');
+  const styleEl = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+  styleEl.textContent = `:root{${resolved}}\n` + pageStyle + `\nsvg{background:${cs.getPropertyValue('--paper').trim()}}`;
+  clone.insertBefore(styleEl, clone.firstChild);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (D.title || 'harness-maze').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.svg';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// Expandable list helper
+function renderExpandable(id, items, renderItem, initialLimit, emptyText = 'None found.') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!items.length) {
+    el.innerHTML = `<p class="note">${emptyText}</p>`;
+    return;
+  }
+  let expanded = false;
+  const drawList = () => {
+    const shown = expanded ? items : items.slice(0, initialLimit);
+    el.innerHTML = `<ul class="plain wrapany">${shown.map(renderItem).join('')}</ul>`
+      + (items.length > initialLimit
+        ? `<button class="morebtn" type="button">${expanded ? 'Show fewer' : `Show all (${items.length})`}</button>`
+        : '');
+    const btn = el.querySelector('.morebtn');
+    if (btn) btn.onclick = () => { expanded = !expanded; drawList(); };
+  };
+  drawList();
+}
+
+renderExpandable('tools-bad', TP, t =>
+  `<li><span class="mono">${esc(t.key)}</span>: ${t.problems.map(esc).join('; ')}<br><span class="note">named at ${t.refs.slice(0, 4).map(r => esc(r.file + ':' + r.line)).join(', ')}${t.refs.length > 4 ? ' …' : ''}</span></li>`,
+  20);
+renderExpandable('linerefs-list', LRP, x =>
+  `<li><span class="mono">${esc(x.file)}:${x.line}</span> → <span class="mono">${esc(x.ref)}</span> line ${x.target_line}<br><span class="note">${esc(x.problem)}</span></li>`,
+  20);
+renderExpandable('deadlinks-list', A.dead_links, d =>
+  `<li><span class="mono">${esc(d.file)}:${d.line}</span> → <span class="mono">${esc(d.ref)}</span></li>`,
+  25);
+renderExpandable('dups-list', A.duplicates || [], d =>
+  `<li><span class="mono">${esc(d.a.file)}:${d.a.line}</span> ≈ <span class="mono">${esc(d.b.file)}:${d.b.line}</span> <span class="note">(${d.score})</span><br><span class="note">${esc(d.a.text)}</span></li>`,
+  12);
+
+// Searchable & filterable Files table
+(function initFilesBrowser() {
+  const el = document.getElementById('files-browser');
+  if (!el) return;
+  const allFiles = Object.entries(A.files)
+    .map(([k, x]) => ({
+      name: k,
+      ...x,
+      ratio: x.directive ? x.no_reason / x.directive : 0,
+    }))
+    .sort((a, b) => b.directive - a.directive || b.bytes - a.bytes);
+  const layersPresent = ['all', ...Object.keys(A.layers)];
+  let activeLayer = 'all', query = '', showAll = false;
+
+  el.innerHTML = `
+    <div class="filterbar">
+      <input type="search" id="file-q" placeholder="Filter files by path…" aria-label="Filter files">
+      <div id="layer-pills" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
+    <div class="tablewrap" id="files-tbl"></div>
+  `;
+  const pillsEl = document.getElementById('layer-pills');
+  const tblEl = document.getElementById('files-tbl');
+  const qEl = document.getElementById('file-q');
+
+  const drawPills = () => {
+    pillsEl.innerHTML = layersPresent.map(L =>
+      `<button class="pill" type="button" data-layer="${esc(L)}" aria-pressed="${L === activeLayer}">${esc(L)}</button>`
+    ).join('');
+    pillsEl.querySelectorAll('button').forEach(b => {
+      b.onclick = () => { activeLayer = b.dataset.layer; showAll = false; drawPills(); drawTable(); };
+    });
+  };
+
+  const drawTable = () => {
+    const q = query.trim().toLowerCase();
+    const filtered = allFiles.filter(f =>
+      (activeLayer === 'all' || f.layer === activeLayer)
+      && (!q || f.name.toLowerCase().includes(q))
+    );
+    const limit = (q || activeLayer !== 'all' || showAll) ? filtered.length : 12;
+    const rows = filtered.slice(0, limit);
+    if (!rows.length) {
+      tblEl.innerHTML = '<p class="note">No matching files.</p>';
+      return;
+    }
+    tblEl.innerHTML = `<table>
+      <thead><tr><th>File</th><th>Layer</th><th class="num">Size</th><th class="num">Est. tokens</th><th class="num">Directives</th><th class="num">No reason</th><th class="num">Dead links</th></tr></thead>
+      <tbody>${rows.map(f => `<tr>
+        <td class="mono">${esc(f.name)}${f.origin === 'external' ? '<span class="ext">outside</span>' : ''}</td>
+        <td>${esc(f.layer)}</td>
+        <td class="num">${kb(f.bytes)} KB</td>
+        <td class="num">${f.est_tokens != null ? fmtTok(f.est_tokens) : '—'}</td>
+        <td class="num">${f.directive}</td>
+        <td class="num">${f.directive ? Math.round(100 * f.ratio) + '%' : '—'}</td>
+        <td class="num">${f.dead_links || 0}</td>
+      </tr>`).join('')}</tbody>
+    </table>` + (filtered.length > limit
+      ? `<button class="morebtn" id="files-more" type="button">Show all (${filtered.length})</button>`
+      : (showAll && filtered.length > 12 ? `<button class="morebtn" id="files-more" type="button">Show fewer</button>` : ''));
+    const more = document.getElementById('files-more');
+    if (more) more.onclick = () => { showAll = !showAll; drawTable(); };
+  };
+
+  qEl.oninput = e => { query = e.target.value; drawTable(); };
+  drawPills();
+  drawTable();
+})();
+
+// Static reading map when flows.json has no entries
+if (!entries.length) {
+  (function initStaticMap() {
+    const box = document.getElementById('staticbox');
+    const nowEl = document.getElementById('staticnow');
+    if (!box || !nowEl) return;
+
+    const layerOrder = ['auto', 'path', 'skill', 'read', 'memory'];
+    const filesArr = Object.entries(A.files).map(([name, info]) => ({ name, ...info }));
+    const deadByFile = {};
+    for (const d of A.dead_links || []) {
+      (deadByFile[d.file] ||= []).push(d);
+    }
+    const toolsByFile = {};
+    for (const t of A.tools || []) {
+      for (const r of t.refs || []) {
+        (toolsByFile[r.file] ||= []).push(t);
+      }
+    }
+    const staleByFile = {};
+    for (const x of A.line_refs || []) {
+      if (x.problem) (staleByFile[x.file] ||= []).push(x);
+    }
+
+    const cols = layerOrder
+      .map(L => ({ layer: L, files: filesArr.filter(f => f.layer === L).sort((a, b) => b.bytes - a.bytes) }))
+      .filter(c => c.files.length);
+
+    const maxPerCol = 12;
+    const colW = 196, colGap = 44, boxH = 44, rowGap = 10, padX = 18, padY = 34;
+    const maxRows = Math.max(...cols.map(c => Math.min(c.files.length, maxPerCol) + (c.files.length > maxPerCol ? 1 : 0)), 1);
+    const W = Math.max(480, padX * 2 + cols.length * colW + Math.max(0, cols.length - 1) * colGap);
+    const H = Math.max(220, padY + maxRows * (boxH + rowGap) + 18);
+
+    const pos = {};
+    cols.forEach((c, ci) => {
+      c.x = padX + ci * (colW + colGap);
+      c.files.slice(0, maxPerCol).forEach((f, ri) => {
+        pos[f.name] = { x: c.x, y: padY + ri * (boxH + rowGap), w: colW, h: boxH, f };
+      });
+    });
+
+    const edges = [];
+    for (const f of filesArr) {
+      if (!pos[f.name]) continue;
+      if (f.imported_by && pos[f.imported_by]) {
+        edges.push({ from: f.imported_by, to: f.name, kind: 'imp' });
+      }
+      if (f.linked_by && pos[f.linked_by]) {
+        edges.push({ from: f.linked_by, to: f.name, kind: 'lnk' });
+      }
+    }
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Static reading map of ${filesArr.length} instruction files">`;
+    cols.forEach(c => {
+      svg += `<text class="scolhdr" x="${c.x}" y="18">${esc(c.layer)} (${c.files.length})</text>`;
+    });
+
+    edges.forEach((ed, idx) => {
+      const a = pos[ed.from], b = pos[ed.to];
+      const x1 = a.x + a.w, y1 = a.y + a.h / 2;
+      const x2 = b.x, y2 = b.y + b.h / 2;
+      const mx = (x1 + x2) / 2;
+      svg += `<path class="sedge ${ed.kind}" data-from="${esc(ed.from)}" data-to="${esc(ed.to)}" data-ei="${idx}" d="M${x1} ${y1}C${mx} ${y1},${mx} ${y2},${x2} ${y2}"/>`;
+    });
+
+    cols.forEach(c => {
+      c.files.slice(0, maxPerCol).forEach(f => {
+        const p = pos[f.name];
+        const base = f.name.split('/').slice(-2).join('/');
+        const short = base.length > 24 ? '…' + base.slice(-23) : base;
+        const dCnt = (deadByFile[f.name] || []).length;
+        const tBad = (toolsByFile[f.name] || []).filter(t => t.problems.length).length;
+        const sCnt = (staleByFile[f.name] || []).length;
+        const cls = (dCnt || tBad) ? ' bad' : sCnt ? ' warn' : '';
+        const badges = [
+          dCnt ? `×${dCnt}` : '',
+          tBad ? `!${tBad}` : '',
+          sCnt ? `~${sCnt}` : '',
+        ].filter(Boolean).join(' ');
+        svg += `<g class="snode ${esc(f.layer)}${cls}" data-file="${esc(f.name)}" role="button" tabindex="0" aria-label="${esc(f.name)}">
+          <title>${esc(f.name)} (${kb(f.bytes)} KB)</title>
+          <rect class="box" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}"/>
+          <text class="fn" x="${p.x + 10}" y="${p.y + 18}">${esc(short)}</text>
+          <text class="meta" x="${p.x + 10}" y="${p.y + 34}">${kb(f.bytes)} KB${f.est_tokens != null ? ' · ' + fmtTok(f.est_tokens) : ''}</text>
+          ${badges ? `<text class="badge" x="${p.x + p.w - 8}" y="${p.y + 18}" text-anchor="end" fill="${(dCnt || tBad) ? 'var(--bad)' : 'var(--warn)'}">${esc(badges)}</text>` : ''}
+        </g>`;
+      });
+      if (c.files.length > maxPerCol) {
+        const y = padY + maxPerCol * (boxH + rowGap) + 18;
+        svg += `<text class="scolhdr" x="${c.x}" y="${y}" style="fill:var(--mute)">+ ${c.files.length - maxPerCol} more in table below</text>`;
+      }
+    });
+    svg += `</svg>`;
+    box.innerHTML = svg;
+
+    let selected = filesArr[0] ? filesArr[0].name : null;
+    function selectFile(name) {
+      selected = name;
+      box.querySelectorAll('.snode').forEach(g => g.classList.toggle('on', g.dataset.file === name));
+      box.querySelectorAll('.sedge').forEach(e => {
+        const hit = e.dataset.from === name || e.dataset.to === name;
+        e.classList.toggle('hi', hit);
+        e.classList.toggle('dim', !hit);
+      });
+      const f = A.files[name];
+      if (!f) return;
+      const dList = deadByFile[name] || [];
+      const tList = toolsByFile[name] || [];
+      const sList = staleByFile[name] || [];
+      const noPct = f.directive ? Math.round(100 * f.no_reason / f.directive) : 0;
+      nowEl.className = 'now' + (dList.length || tList.some(t => t.problems.length) ? ' k-conflict' : sList.length ? ' k-ambig' : '');
+      nowEl.innerHTML = `
+        <span class="tag t-${f.layer === 'auto' ? 'act' : 'read'}">${esc(f.layer)}</span>
+        <div class="lbl mono">${esc(name)}</div>
+        <div class="det">${kb(f.bytes)} KB${f.est_tokens != null ? ' · ' + fmtTok(f.est_tokens) : ''} · ${f.lines} units · ${f.directive} directives (${noPct}% without reason)</div>
+        ${f.imported_by ? `<div class="files">@imported by ${esc(f.imported_by)}</div>` : ''}
+        ${f.linked_by ? `<div class="files">linked from ${esc(f.linked_by)}</div>` : ''}
+        ${dList.length ? `<div class="why"><b>Dead links (${dList.length}):</b> ${dList.slice(0, 4).map(d => `<span class="mono">${esc(d.ref)}</span>`).join(', ')}</div>` : ''}
+        ${tList.length ? `<div class="why"><b>Tools (${tList.length}):</b> ${tList.slice(0, 4).map(t => `<span class="mono">${esc(t.key)}</span>${t.problems.length ? ' (' + esc(t.problems[0]) + ')' : ''}`).join(', ')}</div>` : ''}
+        ${sList.length ? `<div class="why"><b>Stale line refs (${sList.length}):</b> ${sList.slice(0, 3).map(s => `<span class="mono">${esc(s.ref)}:${s.target_line}</span>`).join(', ')}</div>` : ''}
+        <div class="why note">Click any file node in the diagram to inspect its links and tools.</div>
+      `;
+    }
+
+    box.onclick = ev => {
+      const g = ev.target.closest('.snode');
+      if (g) selectFile(g.dataset.file);
+    };
+    box.onkeydown = ev => {
+      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest('.snode')) {
+        ev.preventDefault();
+        selectFile(ev.target.closest('.snode').dataset.file);
+      }
+    };
+    if (selected) selectFile(selected);
+  })();
+}
+
+// Interactive execution maze when flows.json has entries
+if (entries.length) {
+  const $ = id => document.getElementById(id);
+  const tabs = $('tabs'), box = $('mazebox'), nowEl = $('now'), stepsEl = $('steps'), wpills = $('wpills');
+  const still = matchMedia('(prefers-reduced-motion:reduce)'), narrow = matchMedia('(max-width:720px)');
+  const CS = 30, PAD = 22;
+  const hash = t => {
+    let x = 2166136261;
+    for (const c of String(t)) x = Math.imul(x ^ c.codePointAt(0), 16777619);
+    return x >>> 0;
+  };
+  const rng = a => () => {
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+
+  // A real maze: one spanning tree over the grid, so there is exactly one way from the gate to the exit.
+  function carve(W, H, seed, nRings) {
+    const R = rng(seed), N = W * H, id = (x, y) => y * W + x, blocked = new Set(), rings = [], open = new Set();
+    const link = (a, b) => open.add(a < b ? a + '|' + b : b + '|' + a);
+    [[W - 3, 0], [0, H - 3]].slice(0, nRings).forEach(([bx, by]) => {
+      const cells = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]].map(([dx, dy]) => id(bx + dx, by + dy));
+      for (let dx = 0; dx < 3; dx++) for (let dy = 0; dy < 3; dy++) blocked.add(id(bx + dx, by + dy));
+      rings.push({ cells, centre: id(bx + 1, by + 1) });
+    });
+    const par = new Int32Array(N).fill(-1), seen = new Uint8Array(N), kids = Array.from({ length: N }, () => []);
+    const nb = c => {
+      const x = c % W, y = (c - x) / W, o = [];
+      if (x > 0) o.push(c - 1);
+      if (x < W - 1) o.push(c + 1);
+      if (y > 0) o.push(c - W);
+      if (y < H - 1) o.push(c + W);
+      return o.filter(n => !blocked.has(n));
+    };
+    const act = [0];
+    seen[0] = 1;
+    while (act.length) {
+      const i = R() < .72 ? act.length - 1 : Math.floor(R() * act.length);
+      const c = act[i], f = nb(c).filter(n => !seen[n]);
+      if (!f.length) { act.splice(i, 1); continue; }
+      const n = f[Math.floor(R() * f.length)];
+      seen[n] = 1;
+      par[n] = c;
+      kids[c].push(n);
+      link(c, n);
+      act.push(n);
+    }
+    const path = [];
+    for (let c = N - 1; c !== -1; c = par[c]) path.push(c);
+    path.reverse();
+    return { W, H, open, rings, kids, path, on: new Set(path) };
+  }
+
+  // The side passage a trap sits on: a real dead end of the maze next to the route.
+  function passage(m, c, deep) {
+    let best = null;
+    const walk = (n, trail) => {
+      trail = trail.concat(n);
+      const k = m.kids[n];
+      if (!k.length) {
+        if (trail.length >= 2 && trail.length <= 7 && (!best || (deep ? trail.length > best.length : trail.length < best.length))) {
+          best = trail;
+        }
+        return;
+      }
+      if (trail.length < 7) k.forEach(x => walk(x, trail));
+    };
+    m.kids[c].filter(k => !m.on.has(k)).forEach(k => walk(k, []));
+    return best;
+  }
+
+  function fit(m, nodes) {
+    const L = m.path.length, n = nodes.length, w = nodes.map(x => 1 + (x.kbHere || 0)), tot = w.reduce((a, b) => a + b, 0);
+    let acc = 0, prev = -1, miss = 0, drift = 0;
+    const at = [], side = [];
+    for (let i = 0; i < n; i++) {
+      acc += w[i];
+      const kind = nodes[i].kind;
+      if (i === n - 1) { at.push(L - 1); side.push(null); break; }
+      const want = Math.round(acc / tot * (L - 1)), lo = prev + 2, hi = L - 1 - 2 * (n - 1 - i);
+      if (lo > hi) return null;
+      let pick = Math.min(hi, Math.max(lo, want)), br = null;
+      if (nodes[i].need === 'stub') {
+        for (let d = 0; d <= hi - lo && !br; d++) {
+          for (const c of [pick + d, pick - d]) {
+            if (c >= lo && c <= hi && !br) {
+              const k = m.kids[m.path[c]].find(x => !m.on.has(x));
+              if (k != null) { br = [k].concat(m.kids[k].slice(0, 1)); pick = c; }
+            }
+          }
+        }
+        if (!br) miss += .01;
+      } else if (nodes[i].need) {
+        let found = -1;
+        for (let d = 0; d <= hi - lo && found < 0; d++) {
+          for (const c of [pick + d, pick - d]) {
+            if (c >= lo && c <= hi && found < 0) {
+              const p = passage(m, m.path[c], kind === 'dead');
+              if (p) { found = c; br = p; }
+            }
+          }
+        }
+        if (found < 0) miss++; else pick = found;
+      }
+      drift += Math.abs(pick - want);
+      at.push(pick);
+      side.push(br);
+      prev = pick;
+    }
+    return { at, side, score: miss * 1e4 + drift * 3 + Math.abs(L - 4.5 * n) };
+  }
+
+  function layout(e, tall) {
+    const n = e.nodes.length, area = Math.max(170, n * 24), nR = Math.min(loops.length, 2);
+    let W = Math.round(Math.sqrt(area * (tall ? .6 : 1.75))), H = Math.round(area / W);
+    W = Math.max(W, 9);
+    H = Math.max(H, 9);
+    let prevKb = 0;
+    const nodes = e.nodes.map((x, xi) => {
+      const c = x.cum_kb ?? prevKb;
+      const o = {
+        kind: x.kind,
+        need: TRAP[x.kind] || WK.some(w => (w.stops.get(xi) || {}).lost) ? 'pass' : x.kind === 'branch' ? 'stub' : null,
+        kbHere: e.first_kb ? 4 * (c - prevKb) / e.first_kb : 0,
+      };
+      prevKb = c;
+      return o;
+    });
+    let best = null;
+    for (let k = 0; k < 80; k++) {
+      const m = carve(W, H, hash(e.id + '/' + W + 'x' + H) + k, nR), f = fit(m, nodes);
+      if (f && (!best || f.score < best.f.score)) best = { m, f };
+    }
+    return best;
+  }
+
+  let cur = 0, pos = -1, M = null, WK = [], clock = 0, timer = 0, playing = false, loopSel = null, focusWalker = null, speedMul = 1;
+  const CELL = 95;
+
+  function walkersOf(e) {
+    const ws = (e.walks || []).slice(0, 4);
+    if (!ws.length) {
+      return [{
+        who: 'The agent', col: 'var(--accent)', real: false, stuck: null, off: 0,
+        stops: new Map(e.nodes.map((n, i) => [i, { lost: true }]).filter(([i]) => TRAP[e.nodes[i].kind])),
+      }];
+    }
+    return ws.map((w, k) => ({
+      who: w.who, col: `var(--w${k})`, real: true, note: w.note,
+      stuck: w.stuck ? w.stuck - 1 : null,
+      off: (k - (ws.length - 1) / 2) * 5,
+      stops: new Map((w.stops || []).map(x => [x.step - 1, x])),
+    }));
+  }
+
+  const xy = c => [PAD + (c % M.m.W) * CS + CS / 2, PAD + Math.floor(c / M.m.W) * CS + CS / 2];
+
+  function plan(w, e) {
+    const { m, f } = M, P = c => xy(c).map(v => v + w.off), last = w.stuck ?? e.nodes.length - 1, K = [];
+    let t = 0;
+    const g = xy(0);
+    K.push({ t: 0, p: [g[0] - CS / 2 - 4 + w.off, g[1] + w.off], main: true });
+    w.tw = [];
+    w.det = [];
+    for (let i = 0; i <= last; i++) {
+      for (let j = i ? f.at[i - 1] + 1 : 0; j <= f.at[i]; j++) {
+        t += CELL;
+        K.push({ t, p: P(m.path[j]), main: true });
+      }
+      const st = w.stops.get(i), b = f.side[i];
+      if (st && st.lost && b) {
+        const d = [m.path[f.at[i]]].concat(b).map(P);
+        w.det.push({ t, pts: d });
+        for (let q = 1; q < d.length; q++) { t += CELL; K.push({ t, p: d[q], off: i }); }
+        t += 800;
+        K.push({ t, p: d[d.length - 1], off: i });
+        for (let q = d.length - 2; q >= 0; q--) { t += CELL; K.push({ t, p: d[q], off: i }); }
+      }
+      t += st && st.did ? 450 : 180;
+      K.push({ t, p: P(m.path[f.at[i]]), main: true });
+      w.tw[i] = t;
+    }
+    w.K = K;
+    w.T = t;
+  }
+
+  function where(w, tau) {
+    tau = Math.max(0, Math.min(tau, w.T));
+    const K = w.K;
+    let k = 0;
+    while (k < K.length - 1 && K[k + 1].t <= tau) k++;
+    const a = K[k], b = K[Math.min(k + 1, K.length - 1)], fr = b.t > a.t ? (tau - a.t) / (b.t - a.t) : 0;
+    const p = [a.p[0] + (b.p[0] - a.p[0]) * fr, a.p[1] + (b.p[1] - a.p[1]) * fr];
+    const trail = K.slice(0, k + 1).filter(x => x.main).map(x => x.p);
+    if (b.main && a.main) trail.push(p);
+    return { p, trail, off: a.off != null ? a.off : b.off != null ? b.off : null, reached: w.tw.filter(x => x <= tau).length, end: tau >= w.T };
+  }
+
+  function syncHash() {
+    if (!history.replaceState) return;
+    const e = entries[cur];
+    if (!e) return;
+    const parts = [`entry=${encodeURIComponent(e.id)}`];
+    if (loopSel != null) parts.push(`loop=${loopSel}`);
+    else if (pos >= 0) parts.push(`step=${pos + 1}`);
+    const nextHash = '#' + parts.join('&');
+    if (location.hash !== nextHash) history.replaceState(null, '', nextHash);
+  }
+
+  function drawWalkerPills() {
+    if (!WK[0] || !WK[0].real || WK.length < 2) {
+      wpills.innerHTML = '';
+      return;
+    }
+    wpills.innerHTML = WK.map((w, k) =>
+      `<button class="wpill" type="button" data-wk="${k}" aria-pressed="${focusWalker === k}"><span class="dot" style="background:${w.col}"></span>${esc(w.who)}</button>`
+    ).join('');
+    wpills.querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        const k = +b.dataset.wk;
+        focusWalker = focusWalker === k ? null : k;
+        drawWalkerPills();
+        paint();
+      };
+    });
+  }
+
+  function draw() {
+    const e = entries[cur];
+    focusWalker = null;
+    WK = walkersOf(e);
+    M = layout(e, narrow.matches);
+    const { m, f } = M, { W, H } = m, X = x => PAD + x * CS, Y = y => PAD + y * CS;
+    WK.forEach(w => plan(w, e));
+    let d = '', gh = '', fl = '', mk = '';
+    const key = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+    const walk = new Set(m.path), way = new Set();
+    m.path.forEach((c, k) => k && way.add(key(m.path[k - 1], c)));
+    f.side.forEach((b, i) => {
+      if (b) b.forEach((c, k) => { walk.add(c); way.add(key(k ? b[k - 1] : m.path[f.at[i]], c)); });
+    });
+    m.rings.forEach(r => r.cells.forEach((c, k) => { walk.add(c); way.add(key(c, r.cells[(k + 1) % 8])); }));
+    const edge = (a, b, seg) => {
+      if (way.has(key(a, b))) return;
+      if (walk.has(a) || walk.has(b)) d += seg;
+      else if (!m.open.has(key(a, b))) gh += seg;
+    };
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const c = y * W + x;
+        if (x < W - 1) edge(c, c + 1, `M${X(x + 1)} ${Y(y)}V${Y(y + 1)}`);
+        if (y < H - 1) edge(c, c + W, `M${X(x)} ${Y(y + 1)}H${X(x + 1)}`);
+      }
+    }
+    d += `M${X(0)} ${Y(1)}V${Y(H)}H${X(W)}M${X(0)} ${Y(0)}H${X(W)}V${Y(H - 1)}`;
+    const cell = (c, cls) => `<rect class="${cls}" x="${X(c % W)}" y="${Y(Math.floor(c / W))}" width="${CS}" height="${CS}"/>`;
+    f.side.forEach((b, i) => {
+      if (b && e.nodes[i].kind !== 'branch') {
+        fl += b.map(c => cell(c, 'fl-' + (TRAP[e.nodes[i].kind] ? e.nodes[i].kind : 'dead'))).join('');
+      }
+    });
+    m.rings.forEach((r, k) => {
+      const l = loops[k], out = l.exit ? ' out' : '';
+      fl += r.cells.map(c => cell(c, 'fl-loop' + out)).join('') + cell(r.centre, 'pillar');
+      const P = r.cells.concat(r.cells[0]).map(c => xy(c));
+      fl += `<circle class="spin${out}" r="4.5" cx="${still.matches ? P[0][0] : 0}" cy="${still.matches ? P[0][1] : 0}">${still.matches ? '' : `<animateMotion dur="5s" repeatCount="indefinite" path="M${P.map(p => p.join(' ')).join('L')}"/>`}</circle>`;
+      const [cx, cy] = xy(r.centre);
+      mk += `<g class="mk k-loop${out}" data-loop="${k}" transform="translate(${cx} ${cy})" role="button" tabindex="0" aria-label="Loop: ${esc(l.name)}"><title>${esc(l.name)}</title><circle class="hit" r="15"/><circle class="h" r="13.5"/><circle class="b" r="10"/><text>↻</text></g>`;
+    });
+    f.side.forEach((b, i) => {
+      if (b && e.nodes[i].kind === 'dead') {
+        const [x, y] = xy(b[b.length - 1]);
+        fl += `<path class="endx" d="M${x - 5} ${y - 5}l10 10M${x + 5} ${y - 5}l-10 10"/>`;
+      }
+    });
+    e.nodes.forEach((nd, i) => {
+      const [x, y] = xy(m.path[f.at[i]]), t = TRAP[nd.kind];
+      mk += `<g class="mk k-${nd.kind}" data-i="${i}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="Step ${i + 1}: ${esc(nd.label)}"><title>${i + 1}. ${esc(nd.label)}</title><circle class="hit" r="15"/><circle class="h" r="13.5"/><circle class="b" r="10"/><text>${t ? t[0] : nd.kind === 'first' ? '✓' : i + 1}</text></g>`;
+    });
+    const [sx, sy] = xy(0), [ex, ey] = xy(W * H - 1);
+    box.innerHTML = `<svg viewBox="0 0 ${W * CS + 2 * PAD} ${H * CS + 2 * PAD}" role="img" aria-label="Maze for ${esc(e.name)}: ${e.steps} steps before the first real action, ${traps(e)} traps. The steps are listed next to it.">
+      ${fl}<path class="ghost" d="${gh}"/><path class="wall" d="${d}"/>
+      <path class="gate" d="M${sx - CS / 2 - 16} ${sy - 19}l9 5l-9 5z"/><text class="gatetxt" x="${sx - CS / 2 - 18}" y="${sy + 19}">IN</text>
+      <path class="gate" d="M${ex + CS / 2 + 6} ${ey - 6}l10 6l-10 6z"/><text class="gatetxt" x="${ex + CS / 2 + 1}" y="${ey - 11}">OUT</text>
+      <polyline class="route" points="${m.path.map(c => xy(c).join(',')).join(' ')}"/>
+      ${WK.map((w, k) => `<g id="wd${k}" style="stroke:${w.col}"></g><polyline class="wtrail" id="wt${k}" style="stroke:${w.col}" points=""/>`).join('')}
+      ${mk}${WK.map((w, k) => `<rect class="wstuck" id="ws${k}" width="12" height="12" rx="2" style="fill:${w.col}" visibility="hidden"/><circle class="agent" id="wa${k}" r="6" style="fill:${w.col}"/>`).join('')}
+    </svg>`;
+    stepsEl.innerHTML = e.nodes.map((nd, i) =>
+      `<li><button data-i="${i}"><span class="g k-${nd.kind}">${TRAP[nd.kind] ? TRAP[nd.kind][0] : nd.kind === 'first' ? '✓' : i + 1}</span><span>${esc(nd.label)}</span><span class="c">${nd.cum_kb != null ? nd.cum_kb + ' KB' : ''}</span></button></li>`
+    ).join('');
+    const k = { dead: 0, conflict: 0, ambig: 0 };
+    e.nodes.forEach(x => x.kind in k && k[x.kind]++);
+    $('cap').innerHTML = `${esc(e.who || '')}${e.who ? ' · ' : ''}<b>${e.steps}</b> steps and <b>${e.first_kb} KB</b> of reading before the first real action · ${k.dead} dead end${k.dead === 1 ? '' : 's'}, ${k.conflict} conflict${k.conflict === 1 ? '' : 's'}, ${k.ambig} guess${k.ambig === 1 ? '' : 'es'}${loops.length > m.rings.length ? ` · ${loops.length - m.rings.length} more loop${loops.length - m.rings.length === 1 ? '' : 's'} listed below` : ''}${WK[0].real ? `<br>The coloured lines are ${WK.length} walker${WK.length === 1 ? '' : 's'}: ${F.walk_note ? esc(F.walk_note) : 'separate agents that were given only the situation and asked to go through it.'} Each line is one run, so read it as an example of what can happen, not as a rate.${(e.walks || []).length > 4 ? ' Only the first four are drawn.' : ''}` : ''}`;
+    stop();
+    pos = -1;
+    loopSel = null;
+    clock = WK[0].real ? Infinity : 0;
+    drawWalkerPills();
+    paint();
+  }
+
+  function tauOf(w) {
+    return pos >= 0 && clock == null ? w.tw[Math.min(pos, w.tw.length - 1)] : clock ?? 0;
+  }
+
+  function paint() {
+    const e = entries[cur], n = e.nodes.length;
+    const st = WK.map((w, k) => {
+      const tau = tauOf(w), s = where(w, tau);
+      const dim = focusWalker != null && focusWalker !== k;
+      const wt = $('wt' + k), wd = $('wd' + k), a = $('wa' + k), sq = $('ws' + k);
+      wt.setAttribute('points', s.trail.map(q => q.join(',')).join(' '));
+      wd.innerHTML = w.det.filter(x => x.t < tau).map(x => `<polyline class="wdet" points="${x.pts.map(q => q.join(',')).join(' ')}"/>`).join('');
+      const stuck = s.end && w.stuck != null;
+      a.setAttribute('cx', s.p[0]);
+      a.setAttribute('cy', s.p[1]);
+      a.setAttribute('visibility', stuck ? 'hidden' : 'visible');
+      if (stuck) {
+        const c = xy(M.m.path[M.f.at[w.stuck]]), same = WK.filter(v => v.stuck === w.stuck), j = same.indexOf(w);
+        sq.setAttribute('x', c[0] + (j - (same.length - 1) / 2) * 14 - 6);
+        sq.setAttribute('y', c[1] + 13);
+      }
+      sq.setAttribute('visibility', stuck ? 'visible' : 'hidden');
+      [wt, wd, a, sq].forEach(el => el.classList.toggle('dimmed', dim));
+      return s;
+    });
+    if (!WK[0].real && playing) pos = st[0].reached - 1;
+    const sel = pos >= 0 ? e.nodes[pos] : null;
+    document.querySelectorAll('#mazebox .mk').forEach(g =>
+      g.classList.toggle('on', loopSel != null ? g.dataset.loop == loopSel : pos >= 0 && g.dataset.i == pos)
+    );
+    stepsEl.querySelectorAll('button').forEach(b =>
+      b.setAttribute('aria-current', loopSel == null && b.dataset.i == pos)
+    );
+    const over = clock != null && clock >= Math.max(...WK.map(w => w.T));
+    $('prev').disabled = pos < 0;
+    $('next').disabled = pos >= n - 1;
+    $('play').textContent = playing ? '❚❚ Pause' : over || (!WK[0].real && pos >= n - 1) ? '↺ Walk again' : '▶ Walk it';
+    $('cnt').textContent = sel && sel.kind !== 'first'
+      ? `step ${pos + 1} of ${e.steps} · ${sel.cum_kb ?? 0} KB read so far`
+      : sel ? `out after ${e.steps} steps and ${e.first_kb} KB` : '';
+
+    const dot = w => `<span class="dot" style="background:${w.col}"></span>`;
+    if (loopSel != null) {
+      const l = loops[loopSel];
+      nowEl.className = 'now k-loop';
+      nowEl.innerHTML = `<span class="tag t-conflict">loop</span><div class="lbl">${esc(l.name)}</div><div class="det">${l.nodes.map(esc).join(' → ')} → back to the start</div><div class="why">${l.exit ? 'Way out: ' + esc(l.exit) : '<b>No way out.</b>'} ${esc(l.note || '')}</div>`;
+      syncHash();
+      return;
+    }
+    if (!sel) {
+      nowEl.className = 'now';
+      if (WK[0].real) {
+        nowEl.innerHTML = `<span class="tag t-read">${playing ? 'walking' : clock ? 'how it went' : 'start'}</span><div class="lbl">${esc(e.name)}</div><ul>${WK.map((w, k) => {
+          const s = st[k], lost = [...w.stops.values()].filter(x => x.lost).length;
+          const txt = !s.end
+            ? (s.off != null ? `off the route at step ${s.off + 1}` : `step ${Math.min(s.reached + 1, n)} of ${n}`)
+            : w.stuck != null
+              ? `<b>stopped at step ${w.stuck + 1}</b>: ${esc(e.nodes[w.stuck].label)}`
+              : `out${lost ? `, after losing time at ${lost} place${lost === 1 ? '' : 's'}` : ', without losing time'}`;
+          return `<li class="wrow" data-wk="${k}" style="opacity:${focusWalker != null && focusWalker !== k ? .45 : 1}">${dot(w)}<span><b>${esc(w.who)}</b> ${txt}${s.end && w.note ? `<br><span class="note">${esc(w.note)}</span>` : ''}</span></li>`;
+        }).join('')}</ul><div class="why note">Pick a marker in the maze to see what each one did there, or click a walker to isolate its trail.</div>`;
+      } else {
+        nowEl.innerHTML = `<span class="tag t-read">start</span><div class="lbl">${esc(e.name)}</div><div class="det">${esc(e.who || '')}</div><div class="why">The agent comes in at the top left. Press <b>Walk it</b> to follow it to its first real action, or pick any marker in the maze.</div>`;
+      }
+      syncHash();
+      return;
+    }
+    const t = TRAP[sel.kind];
+    nowEl.className = 'now k-' + sel.kind;
+    const did = WK[0].real ? `<ul>${WK.map((w, k) => {
+      const x = w.stops.get(pos);
+      const txt = w.stuck != null && w.stuck < pos
+        ? '<span class="note">never got this far</span>'
+        : x && x.did
+          ? esc(x.did) + (w.stuck === pos ? ' <b>Stopped here.</b>' : '')
+          : w.stuck === pos ? '<b>Stopped here.</b>' : '<span class="note">passed without trouble</span>';
+      return `<li class="wrow" data-wk="${k}" style="opacity:${focusWalker != null && focusWalker !== k ? .45 : 1}">${dot(w)}<span><b>${esc(w.who)}</b> ${txt}</span></li>`;
+    }).join('')}</ul>` : '';
+    nowEl.innerHTML = `<span class="tag t-${sel.kind}">${sel.kind === 'first' ? 'first real action' : t ? t[1] : sel.kind}</span> <span class="note">step ${pos + 1} of ${n}</span><div class="lbl">${esc(sel.label)}</div>${sel.detail ? `<div class="det">${esc(sel.detail)}</div>` : ''}${t ? `<div class="why">${t[2]}</div>` : sel.kind === 'first' ? '<div class="why">Out of the maze. Everything before this was reading and deciding.</div>' : ''}${(sel.files || []).length ? `<div class="files">reads ${sel.files.map(esc).join(' · ')}</div>` : ''}${did}`;
+    syncHash();
+  }
+
+  nowEl.onclick = ev => {
+    const row = ev.target.closest('.wrow');
+    if (!row) return;
+    const k = +row.dataset.wk;
+    focusWalker = focusWalker === k ? null : k;
+    drawWalkerPills();
+    paint();
+  };
+
+  function stop() {
+    cancelAnimationFrame(timer);
+    playing = false;
+  }
+
+  function play() {
+    if (playing) { stop(); return paint(); }
+    const max = Math.max(...WK.map(w => w.T));
+    if (still.matches) {
+      clock = Infinity;
+      pos = WK[0].real ? -1 : entries[cur].nodes.length - 1;
+      loopSel = null;
+      return paint();
+    }
+    if (clock == null) clock = pos >= 0 ? Math.min(...WK.map(w => tauOf(w))) : 0;
+    if (clock >= max) clock = 0;
+    loopSel = null;
+    pos = -1;
+    playing = true;
+    let last = performance.now();
+    const tick = now => {
+      clock += (now - last) * speedMul;
+      last = now;
+      if (clock >= max) {
+        clock = max;
+        playing = false;
+        paint();
+        return;
+      }
+      paint();
+      timer = requestAnimationFrame(tick);
+    };
+    timer = requestAnimationFrame(tick);
+  }
+
+  function jump(i) {
+    stop();
+    loopSel = null;
+    pos = Math.max(-1, Math.min(entries[cur].nodes.length - 1, i));
+    clock = pos < 0 ? 0 : null;
+    paint();
+  }
+
+  $('play').onclick = play;
+  $('reset').onclick = () => jump(-1);
+  $('prev').onclick = () => jump(pos - 1);
+  $('next').onclick = () => jump(pos + 1);
+  $('speed').onclick = () => {
+    speedMul = speedMul === 1 ? 2 : 1;
+    $('speed').textContent = speedMul + '×';
+    $('speed').setAttribute('aria-pressed', speedMul === 2);
+  };
+  stepsEl.onclick = ev => {
+    const b = ev.target.closest('button');
+    if (b) jump(+b.dataset.i);
+  };
+  const pickMk = ev => {
+    const g = ev.target.closest('.mk');
+    if (!g) return;
+    if (g.dataset.loop != null) { stop(); loopSel = g.dataset.loop; paint(); }
+    else jump(+g.dataset.i);
+  };
+  box.onclick = pickMk;
+  box.onkeydown = ev => {
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); $('next').click(); }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); $('prev').click(); }
+    else if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest('.mk')) { ev.preventDefault(); pickMk(ev); }
+  };
+
+  entries.forEach((e, i) => {
+    const b = document.createElement('button');
+    b.role = 'tab';
+    const t = traps(e);
+    b.textContent = e.name + (t ? ` · ${t} trap${t === 1 ? '' : 's'}` : '');
+    b.onclick = () => {
+      cur = i;
+      [...tabs.children].forEach((x, j) => x.setAttribute('aria-selected', i === j));
+      draw();
+    };
+    tabs.appendChild(b);
+  });
+  narrow.addEventListener('change', draw);
+
+  // Restore deep link from URL hash if present
+  const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const wantEntry = params.get('entry');
+  const idx = wantEntry ? Math.max(0, entries.findIndex(e => e.id === wantEntry)) : 0;
+  tabs.children[idx].click();
+  if (params.has('loop')) {
+    const li = Number(params.get('loop'));
+    if (!Number.isNaN(li) && loops[li]) { stop(); loopSel = String(li); paint(); }
+  } else if (params.has('step')) {
+    const st = Number(params.get('step'));
+    if (!Number.isNaN(st) && st >= 1 && st <= entries[cur].nodes.length) jump(st - 1);
+  }
+}
+
+loops.forEach((l, i) => {
+  const n = l.nodes.length, W = 560, H = 380, cx = W / 2, cy = H / 2, RX = 190, RY = 130, BW = 150, BH = 54;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(l.nodes.join(' → '))}"><defs><marker id="ar${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>`;
+  const P = l.nodes.map((_, k) => {
+    const t = -Math.PI / 2 + 2 * Math.PI * k / n;
+    return [cx + RX * Math.cos(t), cy + RY * Math.sin(t)];
+  });
+  const edge = (dx, dy) => {
+    const sx = Math.abs(dx) > 1e-9 ? (BW / 2 + 6) / Math.abs(dx) : 1e9;
+    const sy = Math.abs(dy) > 1e-9 ? (BH / 2 + 6) / Math.abs(dy) : 1e9;
+    return Math.min(sx, sy);
+  };
+  for (let k = 0; k < n; k++) {
+    const [a, b] = [P[k], P[(k + 1) % n]];
+    const dx = b[0] - a[0], dy = b[1] - a[1], o = edge(dx, dy);
+    s += `<line x1="${a[0] + dx * o}" y1="${a[1] + dy * o}" x2="${b[0] - dx * o}" y2="${b[1] - dy * o}" stroke="var(--mute)" stroke-width="1.5" marker-end="url(#ar${i})"/>`;
+  }
+  l.nodes.forEach((t, k) => {
+    const amb = (l.ambiguous || []).includes(k), [x, y] = P[k];
+    const words = String(t).split(' '), lines = [];
+    let curLine = '';
+    for (const w of words) {
+      if ((curLine + ' ' + w).trim().length > 22) { lines.push(curLine.trim()); curLine = w; }
+      else curLine += ' ' + w;
+    }
+    lines.push(curLine.trim());
+    s += `<rect x="${x - BW / 2}" y="${y - BH / 2}" width="${BW}" height="${BH}" rx="8" fill="${amb ? 'var(--warn-bg)' : 'var(--card)'}" stroke="${amb ? 'var(--warn)' : 'var(--line)'}"/>`;
+    const m = Math.min(lines.length, 3);
+    lines.slice(0, 3).forEach((ln, j) => {
+      s += `<text x="${x}" y="${y + 4 + (j - (m - 1) / 2) * 14}" text-anchor="middle" font-size="12" fill="var(--ink)">${esc(ln)}</text>`;
+    });
+  });
+  document.getElementById('loop' + i).innerHTML = s + '</svg>';
+});
+</script>
+</body>
+</html>

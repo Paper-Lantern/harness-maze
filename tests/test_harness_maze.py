@@ -605,6 +605,18 @@ class RealWorldFalsePositives(unittest.TestCase):
         b = scan.scan([d], includes=['CHANGELOG.md:read'], dates='off')
         self.assertIn('CHANGELOG.md', b['files'])
 
+    def test_npm_flags_and_bare_suffix_conventions_not_flagged(self):
+        d = tree({
+            'CLAUDE.md': (
+                '- Run `npm run -All` to check everything.\n'
+                '- Follow naming suffixes `.service.ts`, `.controller.ts`, `.repository.ts`.\n'
+                '- Missing doc [guide](docs/missing.md).\n'
+            ),
+        })
+        a = scan.scan([d], dates='off')
+        self.assertEqual([x['ref'] for x in a['dead_links']], ['docs/missing.md'])
+        self.assertEqual(a['tools'], [])
+
 
 if __name__ == '__main__':
     unittest.main()

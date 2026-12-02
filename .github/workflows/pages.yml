@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Assemble Pages artifact
         run: |
-          mkdir -p _site/tiny-shop _site/fantasy-survival _site/claude-code-action _site/ruff
+          mkdir -p _site/tiny-shop _site/fantasy-survival _site/claude-code-action _site/ruff _site/vscode _site/n8n
           cp docs/index.html _site/index.html
           cp docs/demo.gif docs/demo.png docs/fantasy-survival.gif _site/
           [ -f docs/og-card.png ] && cp docs/og-card.png _site/og-card.png
@@ -29,6 +29,8 @@ jobs:
           cp examples/fantasy-survival/maze.html _site/fantasy-survival/index.html
           cp examples/claude-code-action/maze.html _site/claude-code-action/index.html
           cp examples/ruff/maze.html _site/ruff/index.html
+          cp examples/vscode/maze.html _site/vscode/index.html
+          cp examples/n8n/maze.html _site/n8n/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
