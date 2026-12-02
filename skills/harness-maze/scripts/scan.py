@@ -37,12 +37,12 @@ import argparse, fnmatch, hashlib, json, os, re, shlex, subprocess, sys, time, u
 from collections import defaultdict
 
 if __package__:
-    from . import drift
+    from . import bottlenecks, drift
 else:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import drift  # noqa: E402
+    import bottlenecks, drift  # noqa: E402
 
-VERSION = '0.7.2'
+VERSION = '0.8.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
@@ -1107,10 +1107,12 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
     by_label = {f['label']: f for f in files}
     lrefs = drift.line_refs(recs, by_label, roots, rels_by_root, dates)
     att = drift.attention(recs, roots, multi, active_days) if dates == 'git' and active_days else None
+    bns = bottlenecks.analyze(files, rels_by_root, recs, roots, multi=multi)
     meta['options']['active_days'] = active_days
     out = dict(meta=meta, summary={}, layers={}, files=fsum, dead_links=dead, duplicates=dups[:300],
                duplicate_pairs=len(dups), duplicate_clusters=clusters, concepts=chits,
-               tools=trows, tool_forks=tool_forks(trows, recs, concepts), line_refs=lrefs, records=recs)
+               tools=trows, tool_forks=tool_forks(trows, recs, concepts), line_refs=lrefs,
+               bottlenecks=bns, records=recs)
     if att is not None:
         out['attention'] = att
     summarize(out)
@@ -1171,6 +1173,8 @@ def summarize(audit):
         line_refs=len(audit.get('line_refs', [])),
         stale_line_refs=sum(bool(x.get('problem')) for x in audit.get('line_refs', [])),
         attention_flags=sum(bool(x.get('flag')) for x in (audit.get('attention') or {}).get('folders', [])),
+        bottlenecks=len(audit.get('bottlenecks', [])),
+        bottlenecks_high=sum(b.get('severity') == 'high' for b in audit.get('bottlenecks', [])),
         # lexicon: word-list guess. reader: every unit judged by a reader. sample: see 'estimate'.
         method=prev.get('method', 'lexicon'))
     for k in ('estimate', 'lexicon_check'):
@@ -1198,8 +1202,15 @@ def format_markdown(audit):
         f"| Tools with problems / forks | {s['tool_problems']} / {s['tools']} ({s['tool_forks']} forks) |",
         f"| Line refs moved | {s['stale_line_refs']} / {s['line_refs']} |",
         f"| Attention gaps | {s['attention_flags']} |",
+        f"| Maze bottlenecks | {s.get('bottlenecks', 0)} ({s.get('bottlenecks_high', 0)} high) |",
         f"| Near-duplicate pairs | {s['duplicate_pairs']} |",
     ]
+    bns = audit.get('bottlenecks', [])
+    if bns:
+        lines += ['', '### Maze bottlenecks']
+        lines += [f"- **[{b['severity']}]** `{b['file']}:{b['line']}` ({b['kind']}): {b['title']} — {b['detail']}" for b in bns[:15]]
+        if len(bns) > 15:
+            lines.append(f"- ... and {len(bns) - 15} more")
     if audit.get('dead_links'):
         lines += ['', '### Dead links']
         lines += [f"- `{d['file']}:{d['line']}` -> `{d['ref']}`" for d in audit['dead_links'][:15]]
@@ -1228,6 +1239,7 @@ def format_sarif(audit):
         'tool_problem': {'id': 'HM002', 'name': 'ToolProblem', 'shortDescription': {'text': 'Referenced script, flag or data file has a problem'}},
         'stale_line_ref': {'id': 'HM003', 'name': 'StaleLineRef', 'shortDescription': {'text': 'Line number reference may have drifted'}},
         'attention_gap': {'id': 'HM004', 'name': 'AttentionGap', 'shortDescription': {'text': 'Code folder commits and harness mentions diverge'}},
+        'maze_bottleneck': {'id': 'HM005', 'name': 'MazeBottleneck', 'shortDescription': {'text': 'Silent routing, scoping, budget, import or anchor bottleneck'}},
     }
     results = []
 
@@ -1258,6 +1270,11 @@ def format_sarif(audit):
         results.append({'ruleId': 'HM004', 'level': 'note',
                         'message': {'text': f"{f['folder']}: {f['flag']} ({f['commits']} commits, {f['mentions']} mentions)"},
                         'locations': loc(f['folder'], 1)})
+    sev_map = {'high': 'error', 'medium': 'warning', 'low': 'note'}
+    for b in audit.get('bottlenecks', []):
+        results.append({'ruleId': 'HM005', 'level': sev_map.get(b.get('severity'), 'warning'),
+                        'message': {'text': f"[{b['kind']}] {b['title']}: {b['detail']}"},
+                        'locations': loc(b['file'], b.get('line', 1))})
 
     return json.dumps({
         '$schema': 'https://json.schemastore.org/sarif-2.1.0.json',
@@ -1295,7 +1312,7 @@ def main():
                     help='window for "where the work is": commits per code folder over this many days (0: skip)')
     ap.add_argument('--fail-on', default=None, metavar='KEY[,KEY...]',
                     help='exit 1 if any of these summary counts is above zero, for CI: dead_links, tool_problems, '
-                         'tool_forks, stale_line_refs, attention_flags, duplicate_pairs')
+                         'tool_forks, stale_line_refs, attention_flags, duplicate_pairs, bottlenecks, bottlenecks_high')
     ap.add_argument('--version', action='version', version=f'harness-maze {VERSION}')
     a = ap.parse_args()
     for r in a.roots:
@@ -1354,7 +1371,8 @@ def main():
               f"{s['no_reason']} without a reason ({s['no_reason_pct']}%, word-list guess), "
               f"{s['dead_links']}/{s['links']} dead links, {s['duplicate_pairs']} near-duplicate pairs, "
               f"{s['tool_problems']}/{s['tools']} tools with a problem, {s['tool_forks']} tool forks, "
-              f"{s['stale_line_refs']}/{s['line_refs']} line refs moved, {s['attention_flags']} attention gaps -> {out_path}")
+              f"{s['stale_line_refs']}/{s['line_refs']} line refs moved, {s['attention_flags']} attention gaps, "
+              f"{s.get('bottlenecks', 0)} bottlenecks -> {out_path}")
     m = out['meta']
     for l in m['symlinks']:
         print(f"symlinked folder {l['dir']} -> {l['to']}: {'read' if l['followed'] else 'NOT read (--no-follow-symlinks)'}",

@@ -56,6 +56,19 @@ A line number in a rule is a promise about a file that keeps changing. Past the 
 
 "Busy, rarely named" is the dangerous one: the team works there every day, and the docs the rules send the agent to describe something else. Check the code map or architecture doc for that folder first. "Named often, little work" is usually a tool folder (fine) or a system being retired whose docs still sit on the main road.
 
+## Silent maze bottlenecks
+
+Checks distilled from harness-doctor linters for bugs where no error is thrown, yet the agent silently loads the wrong file, skips a rule, or loses its place:
+
+- **Shadowed `AGENTS.md` (`shadowed_entry`)**: Claude Code ignores `AGENTS.md` whenever a `CLAUDE.md`, `.claude/CLAUDE.md`, or gitignored `CLAUDE.local.md` sits at or above that folder without `@AGENTS.md`. Meanwhile Codex and Cursor still follow `AGENTS.md`, splitting team behaviour silently. Fix: add `@AGENTS.md` on its own line (a prose `"read AGENTS.md"` does not auto-expand), or keep one canonical file.
+- **Mis-scoped rule files (`misscoped_rule`)**: Claude Code only reads `paths:` in `.claude/rules/*.md` (a Cursor-style `globs:` or Copilot `applyTo:` is silently ignored, promoting the rule into every turn's `auto` layer). Conversely, Cursor silently ignores plain `.md` files under `.cursor/rules/` unless renamed `.mdc`.
+- **Dead path globs (`dead_glob`)**: A path-scoped rule (`paths:`, `globs:`, `applyTo:`) whose pattern matches zero files in the repository never loads. Fix the glob after a folder move or delete the rule.
+- **Context load folds & budgets (`budget_overflow`)**: Files past platform ceilings lose rules without warning — Claude Code's 200-line adherence guideline on `auto` files, `MEMORY.md`'s 200-line / 25 KB load fold (anything past the fold is never loaded), Codex's 32 KB `AGENTS.md` truncation, and Windsurf's 12,000-character limit.
+- **Skill trigger budget (`skill_budget`)**: Missing `description:` prevents triggering; a single skill over 1,536 characters gets truncated in listings; a combined catalog over ~15,000 characters pushes trailing skills out of the system prompt.
+- **Deep or circular `@import` chains (`import_depth`, `import_cycle`)**: Claude Code stops expanding `@imports` past 4 hops, and circular imports indicate tangled dependencies. Flatten into root references or on-demand skills.
+- **Broken section anchors (`broken_anchor`)**: The target markdown file opens cleanly, so link checks look green, but `#old-section` is gone (closest matching heading is suggested when found).
+- **Emphasis saturation (`emphasis_wall`)**: When 30%+ of rules shout `CRITICAL` / `MUST` / `NEVER`, none stand out. Keep hard invariants in hooks or linters and reserve strong markers for genuine stops.
+
 ## What the scan could not see
 
 `meta.unfollowed` lists links past the follow depth, `meta.symlinks` the linked folders, and the summary the units in a language with no word list. If a finding depends on one of those, say so; the map is silent there, not clean.

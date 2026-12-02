@@ -132,7 +132,8 @@ def _run_map(argv):
         f"{s['dead_links']}/{s['links']} dead links, "
         f"{s['tool_problems']}/{s['tools']} tool problems, "
         f"{s['stale_line_refs']}/{s['line_refs']} line refs moved, "
-        f"{s['attention_flags']} attention gaps -> {a.out}"
+        f"{s['attention_flags']} attention gaps, "
+        f"{s.get('bottlenecks', 0)} bottlenecks -> {a.out}"
     )
     if a.open:
         webbrowser.open(Path(a.out).resolve().as_uri())

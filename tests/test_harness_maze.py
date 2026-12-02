@@ -643,5 +643,177 @@ class RealWorldFalsePositives(unittest.TestCase):
         self.assertEqual(a['tools'], [])
 
 
+class Bottlenecks(unittest.TestCase):
+    def test_shadowed_entry_and_import_suppression(self):
+        shadowed = tree({
+            'CLAUDE.md': '# Guide\n\nFollow repo conventions.\n',
+            'AGENTS.md': '- Always run pytest.\n',
+        })
+        a = scan.scan([shadowed], dates='off')
+        kinds = [(b['kind'], b['file'], b['severity']) for b in a['bottlenecks']]
+        self.assertIn(('shadowed_entry', 'AGENTS.md', 'high'), kinds)
+
+        prose = tree({
+            'CLAUDE.md': 'Please read AGENTS.md before editing.\n',
+            'AGENTS.md': '- Always run pytest.\n',
+        })
+        b_prose = scan.scan([prose], dates='off')['bottlenecks']
+        self.assertTrue(any(x['kind'] == 'shadowed_entry' and x['file'] == 'CLAUDE.md' and x['severity'] == 'medium' for x in b_prose))
+
+        imported = tree({
+            'CLAUDE.md': '@AGENTS.md\n',
+            'AGENTS.md': '- Always run pytest.\n',
+        })
+        b_imp = scan.scan([imported], dates='off')['bottlenecks']
+        self.assertFalse(any(x['kind'] == 'shadowed_entry' for x in b_imp))
+
+    def test_misscoped_rule_and_dead_glob_with_multiline_braces(self):
+        d = tree({
+            'CLAUDE.md': '- Keep code clean.\n',
+            '.claude/rules/bad-key.md': '---\nglobs: "**/*.ts"\n---\n- Use strict mode.\n',
+            '.claude/rules/good-brace.md': '---\npaths:\n  - "src/**/*.{ts,tsx}"\n---\n- Export types.\n',
+            '.claude/rules/dead-scope.md': '---\npaths:\n  - "legacy/**/*.rb"\n---\n- Dead rule.\n',
+            '.github/instructions/rulesets.instructions.md': '---\napplyTo: ".github/rulesets/**"\n---\n- Apply rulesets.\n',
+            '.github/instructions/build-scripts.instructions.md': '---\napplyTo: "build/next/**"\n---\n- Build scripts.\n',
+            '.github/rulesets/README.md': '# Rulesets\n',
+            'build/next/index.ts': 'export const ok = true;\n',
+            '.cursor/rules/plain.md': '---\nalwaysApply: true\n---\n- Cursor ignores plain md.\n',
+            'src/app/index.tsx': 'export const x = 1;\n',
+        })
+        a = scan.scan([d], dates='off')
+        hits = {(b['kind'], b['file']) for b in a['bottlenecks']}
+        self.assertIn(('misscoped_rule', '.claude/rules/bad-key.md'), hits)
+        self.assertIn(('misscoped_rule', '.cursor/rules/plain.md'), hits)
+        self.assertIn(('dead_glob', '.claude/rules/dead-scope.md'), hits)
+        self.assertNotIn(('dead_glob', '.claude/rules/good-brace.md'), hits)
+        self.assertNotIn(('dead_glob', '.github/instructions/rulesets.instructions.md'), hits)
+        self.assertNotIn(('dead_glob', '.github/instructions/build-scripts.instructions.md'), hits)
+
+    def test_budget_overflow_and_skill_budget(self):
+        long_claude = '\n'.join(f'- Rule number {i}.' for i in range(215)) + '\n'
+        long_agents = '- Keep code modular and tested.\n' * 1200  # > 32 KB
+        long_memory = '\n'.join(f'- Memory line {i}.' for i in range(205)) + '\n'
+        long_desc = 'Trigger when editing authentication and billing handlers. ' * 35  # > 1536 chars
+        d = tree({
+            'CLAUDE.md': long_claude,
+            'AGENTS.md': long_agents,
+            'docs/MEMORY.md': long_memory,
+            '.claude/skills/no-desc/SKILL.md': '---\nname: no-desc\n---\n# Body\n- Run tests.\n',
+            '.claude/skills/long-desc/SKILL.md': f'---\nname: long-desc\ndescription: >\n  {long_desc}\n---\n- Check auth.\n',
+        })
+        # Make skills > 15k aggregate by adding extra verbose skills
+        extra_desc = 'Detailed routing guidance for database migrations. ' * 90  # ~4410 chars each
+        for k in range(4):
+            p = os.path.join(d, '.claude', 'skills', f'extra-{k}', 'SKILL.md')
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'w', encoding='utf-8') as fh:
+                fh.write(f'---\nname: extra-{k}\ndescription: {extra_desc}\n---\n- Migrate safely.\n')
+
+        a = scan.scan([d], includes=['docs/MEMORY.md:memory'], dates='off')
+        budgets = [b for b in a['bottlenecks'] if b['kind'] == 'budget_overflow']
+        self.assertTrue(any(b['file'] == 'CLAUDE.md' and b['severity'] == 'medium' for b in budgets))
+        self.assertTrue(any(b['file'] == 'AGENTS.md' and b['severity'] == 'high' for b in budgets))
+        self.assertTrue(any(b['file'] == 'docs/MEMORY.md' and b['severity'] == 'high' for b in budgets))
+
+        skills = [b for b in a['bottlenecks'] if b['kind'] == 'skill_budget']
+        self.assertTrue(any(b['file'] == '.claude/skills/no-desc/SKILL.md' and b['severity'] == 'high' for b in skills))
+        self.assertTrue(any(b['file'] == '.claude/skills/long-desc/SKILL.md' and b['severity'] == 'medium' for b in skills))
+        self.assertTrue(any('Skill listing budget overflow' in b['title'] and b['severity'] == 'high' for b in skills))
+
+    def test_import_depth_and_cycle(self):
+        d = tree({
+            'CLAUDE.md': '@docs/a.md\n',
+            'docs/a.md': '@b.md\n- A rule.\n',
+            'docs/b.md': '@c.md\n- B rule.\n',
+            'docs/c.md': '@d.md\n- C rule.\n',
+            'docs/d.md': '@e.md\n- D rule.\n',
+            'docs/e.md': '@a.md\n- E rule past hop 4.\n',
+        })
+        a = scan.scan([d], dates='off')
+        kinds = {b['kind'] for b in a['bottlenecks']}
+        self.assertIn('import_depth', kinds)
+        self.assertIn('import_cycle', kinds)
+
+        # Clean 4-hop chain should NOT trigger import_depth or import_cycle
+        clean = tree({
+            'CLAUDE.md': '@docs/a.md\n',
+            'docs/a.md': '@b.md\n- A.\n',
+            'docs/b.md': '@c.md\n- B.\n',
+            'docs/c.md': '@d.md\n- C.\n',
+            'docs/d.md': '- D.\n',
+        })
+        b_clean = scan.scan([clean], dates='off')['bottlenecks']
+        self.assertFalse(any(x['kind'] in ('import_depth', 'import_cycle') for x in b_clean))
+
+    def test_broken_anchor_with_closest_hint_and_valid_slugs(self):
+        d = tree({
+            'CLAUDE.md': (
+                'See [missing](docs/guide.md#old-build-steps), '
+                '[ok](docs/guide.md#build-steps), '
+                '[dup](docs/guide.md#build-steps-1), '
+                '[ko](docs/guide.md#빌드-규칙), '
+                'and [line link](docs/guide.md#L12-L20).\n'
+            ),
+            'docs/guide.md': (
+                '# Build steps\nRun build.\n\n'
+                '## Build steps\nDuplicate heading.\n\n'
+                '## 빌드 규칙\n한국어 제목.\n'
+            ),
+        })
+        a = scan.scan([d], dates='off')
+        anchors = [b for b in a['bottlenecks'] if b['kind'] == 'broken_anchor']
+        self.assertEqual(len(anchors), 1)
+        self.assertIn('#old-build-steps', anchors[0]['title'])
+        self.assertIn('closest: `#build-steps`', anchors[0]['detail'])
+
+    def test_emphasis_wall_detection(self):
+        d = tree({
+            'CLAUDE.md': '\n'.join([
+                '- CRITICAL: Do step 1.',
+                '- NEVER skip step 2.',
+                '- ALWAYS check step 3.',
+                '- MUST validate step 4.',
+                '- FORBIDDEN to edit step 5.',
+                '- Normal rule 6.',
+                '- Normal rule 7.',
+                '- Normal rule 8.',
+            ]) + '\n',
+        })
+        a = scan.scan([d], dates='off')
+        self.assertTrue(any(b['kind'] == 'emphasis_wall' and b['file'] == 'CLAUDE.md' for b in a['bottlenecks']))
+
+        calm = tree({
+            'CLAUDE.md': '\n'.join(f'- Run check {i} cleanly before merge.' for i in range(1, 10)) + '\n',
+        })
+        b_calm = scan.scan([calm], dates='off')['bottlenecks']
+        self.assertFalse(any(b['kind'] == 'emphasis_wall' for b in b_calm))
+
+    def test_sarif_markdown_fail_on_and_html_include_bottlenecks(self):
+        d = tree({
+            'CLAUDE.md': '# Top\nFollow project guidelines.\n',
+            'AGENTS.md': '- Always test before commit.\n',
+        })
+        out_sarif = run('scan.py', d, '--dates', 'off', '--format', 'sarif')
+        self.assertEqual(out_sarif.returncode, 0, out_sarif.stderr)
+        sarif = json.loads(out_sarif.stdout)
+        rule_ids = [r['ruleId'] for r in sarif['runs'][0]['results']]
+        self.assertIn('HM005', rule_ids)
+
+        out_md = run('scan.py', d, '--dates', 'off', '--format', 'markdown')
+        self.assertIn('Maze bottlenecks', out_md.stdout)
+
+        fail_high = run('scan.py', d, '--dates', 'off', '--fail-on', 'bottlenecks_high')
+        self.assertEqual(fail_high.returncode, 1)
+
+        audit_p = os.path.join(d, 'audit.json')
+        html_p = os.path.join(d, 'maze.html')
+        dump(scan.scan([d], dates='off'), audit_p)
+        r = run('render.py', audit_p, '-o', html_p)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        page = text(html_p)
+        self.assertIn('Silent maze bottlenecks', page)
+        self.assertIn('shadowed_entry', page)
+
+
 if __name__ == '__main__':
     unittest.main()

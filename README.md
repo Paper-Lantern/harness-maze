@@ -81,6 +81,7 @@ Use `harness-maze init` to create `.harness-maze.json` with project `include` gl
 | **Two tools for one job** | Two docs that each point at a different script for the same task. The agent uses whichever doc it read first, and the two scripts drift apart. |
 | **Line numbers that moved** | "The guard is around line 120 of `app.py`." Each line a rule names is checked against the file: is it still there, and how many commits changed the file after the rule was written. |
 | **Where the work is, where the rules point** | Commits per code folder in the last 30 days against how often the rules name that folder or a file in it. A busy folder the harness hardly names usually means a map that describes the previous system. |
+| **Silent maze bottlenecks** | Rules that fail without throwing an error: `AGENTS.md` shadowed by `CLAUDE.md`/`CLAUDE.local.md`, wrong frontmatter keys (`globs:` in `.claude/rules/`), zero-match scope globs, 200-line / 25 KB / 32 KB load folds, skill listing truncation (`1,536` / `15,000` chars), `@import` chains past 4 hops or cycles, broken `#heading` anchors, and ALL-CAPS emphasis walls. |
 
 ## How it works
 
@@ -169,7 +170,7 @@ Linters for instruction files have grown up alongside this one. They are the bet
 | [driftlint](https://github.com/alifurkangokce/driftlint) | claims the code no longer supports: dead paths and commands, size budgets, twin files drifting; SARIF, PR-only diffs, a baseline |
 | [claude-md-doctor](https://github.com/agent-clinic/claude-md-doctor) | size and token vitals, dead references, countable claims checked against the repo, a backtest of rules against past sessions |
 
-What harness-maze adds is the algorithm view: which files an agent actually reads from each way work starts, where two rules pull it opposite ways, how much it reads before the first real action, and, with walkers, where agents of different sizes really get lost. From these tools it borrowed `--fail-on`, SARIF output, and the idea that a rule is a claim about the code that can go stale.
+What harness-maze adds is the algorithm view: which files an agent actually reads from each way work starts, where two rules pull it opposite ways, how much it reads before the first real action, and, with walkers, where agents of different sizes really get lost. From these tools it borrowed `--fail-on`, SARIF output, the idea that a rule is a claim about the code that can go stale, and the silent-loading bottleneck checks (shadowed `AGENTS.md`, `globs:` vs `paths:`, load/skill budgets, `@import` depth, and broken `#heading` anchors).
 
 ## Limits
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0
+
+- **Silent maze bottleneck diagnostics (`bottlenecks.py`).** Distilled 9 zero-error routing, loading, and truncation bottleneck checks inspired by neighbouring harness-doctor tools (`driftlint`, `claude-md-doctor`, `agnix`):
+  - `shadowed_entry`: flags `AGENTS.md` files silently skipped when `CLAUDE.md` / `.claude/CLAUDE.md` / `CLAUDE.local.md` exists above them without `@AGENTS.md`, plus short `CLAUDE.md` prose pointers missing `@`.
+  - `misscoped_rule`: flags `.claude/rules/*.md` using `globs:` / `applyTo:` instead of `paths:`, and plain `.md` files inside `.cursor/rules/`.
+  - `dead_glob`: evaluates brace-expanded multiline YAML scope patterns (`paths:`, `globs:`, `applyTo:`) against repository files and flags zero-match rules.
+  - `budget_overflow`: flags `MEMORY.md` over the 200-line / 25 KB load fold, `AGENTS.md` over 32 KB, `.windsurfrules` over 12,000 chars, and `auto` files over 200 lines.
+  - `skill_budget`: flags `SKILL.md` missing `description:`, descriptions over 1,536 chars, and aggregate skill catalogs past the ~15,000-char listing budget.
+  - `import_depth` & `import_cycle`: traces `@import` graphs for chains past Claude Code's 4-hop limit and circular imports.
+  - `broken_anchor`: checks `#section` markdown link anchors against target heading slugs (with closest-heading suggestions).
+  - `emphasis_wall`: flags dense ALL-CAPS / strong-emphasis shout saturation (>= 30% in `auto`/`skill` files).
+- **UI, CI, and documentation integration.** Added a filterable **Silent maze bottlenecks** panel and summary tile to `template.html`, `Static reading map` bottleneck badges, SARIF rule `HM005` (`MazeBottleneck`), Markdown report rows, `--fail-on bottlenecks,bottlenecks_high`, and remediation guidance in `reading-the-map.md`.
+
 ## 0.7.2
 
 - **Accurate Latin-script language classification (`scan.py`).** English technical tables, `camelCase`/`snake_case` identifier lists, and citations are no longer misclassified as `latin-other` (`unjudged`). Expanded function-word matching and identifier-aware thresholds keep English prose and mixed tables inside `en`.

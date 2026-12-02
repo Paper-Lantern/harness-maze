@@ -335,6 +335,15 @@ td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowra
 .warnbox { background: var(--warn-bg); border: 1px solid var(--warn); border-radius: 8px; padding: 8px 12px; color: var(--ink); margin-top: 12px; }
 .warnbox details { margin-top: 6px; }
 .warnbox summary { cursor: pointer; font-size: 12px; color: var(--mute); }
+.sev { display: inline-block; font: 700 10px var(--mono); text-transform: uppercase; letter-spacing: .04em; border-radius: 4px; padding: 1px 6px; }
+.sev-high { background: var(--bad); color: #fff; }
+.sev-medium { background: var(--warn); color: #fff; }
+.sev-low { background: var(--info-bg); color: var(--mute); border: 1px solid var(--line); }
+.bn-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.bn-item:last-child { border-bottom: none; }
+.bn-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.bn-kind { font: 600 11px var(--mono); color: var(--accent); background: var(--ok-bg); padding: 1px 6px; border-radius: 4px; }
+.bn-fix { font-size: 13px; color: var(--accent); margin-top: 3px; }
 
 @media (max-width: 760px) {
   .tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
@@ -345,7 +354,7 @@ td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowra
 </head>
 <body>
 <div class="wrap" id="app"></div>
-<script id="data" type="application/json">{"audit": {"meta": {"tool": "harness-maze", "tool_version": "0.7.2", "options": {"includes": [], "externals": [], "follow_depth": 3, "follow_symlinks": true, "dup_threshold": 0.45, "concepts": null, "lexicon": "b8e42741823f", "dates": "off", "stale_days": 30, "active_days": 30}, "harness": "5f5d671c413d213e", "symlinks": [], "unfollowed": [], "hooks_checked": 1}, "summary": {"files": 10, "bytes": 28548, "chars": 28523, "est_tokens": 7131, "auto_bytes": 5817, "auto_est_tokens": 1452, "lines": 275, "directive": 154, "no_reason": 146, "no_reason_pct": 95, "links": 25, "dead_links": 0, "duplicate_pairs": 9, "duplicate_clusters": 3, "languages": {"en": 275}, "unjudged": 0, "unjudged_pct": 0, "unjudged_languages": {}, "tools": 8, "tool_problems": 0, "tool_forks": 0, "line_refs": 0, "stale_line_refs": 0, "attention_flags": 0, "method": "lexicon"}, "layers": {"auto": {"files": 1, "bytes": 5817, "est_tokens": 1452, "lines": 23, "directive": 19, "no_reason": 15, "unjudged": 0}, "path": {"files": 1, "bytes": 1807, "est_tokens": 452, "lines": 26, "directive": 10, "no_reason": 10, "unjudged": 0}, "skill": {"files": 8, "bytes": 20924, "est_tokens": 5227, "lines": 226, "directive": 125, "no_reason": 121, "unjudged": 0}}, "files": {"CLAUDE.md": {"layer": "auto", "bytes": 5817, "chars": 5809, "est_tokens": 1452, "lines": 23, "directive": 19, "no_reason": 15, "unjudged": 0, "links": 18, "dead_links": 0}, "base-action/CLAUDE.md": {"layer": "path", "bytes": 1807, "chars": 1807, "est_tokens": 452, "lines": 26, "directive": 10, "no_reason": 10, "unjudged": 0, "links": 5, "dead_links": 0}, ".claude/agents/code-quality-reviewer.md": {"layer": "skill", "bytes": 3786, "chars": 3786, "est_tokens": 946, "lines": 38, "directive": 21, "no_reason": 21, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/agents/documentation-accuracy-reviewer.md": {"layer": "skill", "bytes": 4004, "chars": 3998, "est_tokens": 1000, "lines": 36, "directive": 27, "no_reason": 25, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/agents/performance-reviewer.md": {"layer": "skill", "bytes": 3096, "chars": 3095, "est_tokens": 774, "lines": 33, "directive": 16, "no_reason": 15, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/agents/security-code-reviewer.md": {"layer": "skill", "bytes": 3845, "chars": 3845, "est_tokens": 961, "lines": 38, "directive": 20, "no_reason": 20, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/agents/test-coverage-reviewer.md": {"layer": "skill", "bytes": 2667, "chars": 2667, "est_tokens": 667, "lines": 32, "directive": 18, "no_reason": 17, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/commands/commit-and-pr.md": {"layer": "skill", "bytes": 114, "chars": 114, "est_tokens": 28, "lines": 1, "directive": 1, "no_reason": 1, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/commands/label-issue.md": {"layer": "skill", "bytes": 2798, "chars": 2788, "est_tokens": 697, "lines": 40, "directive": 19, "no_reason": 19, "unjudged": 0, "links": 2, "dead_links": 0}, ".claude/commands/review-pr.md": {"layer": "skill", "bytes": 614, "chars": 614, "est_tokens": 154, "lines": 8, "directive": 3, "no_reason": 3, "unjudged": 0, "links": 0, "dead_links": 0}}, "dead_links": [], "duplicates": [{"score": 1.0, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 49, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/documentation-accuracy-reviewer.md", "line": 47, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 1.0, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 49, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/performance-reviewer.md", "line": 38, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 1.0, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 49, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/test-coverage-reviewer.md", "line": 44, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 1.0, "a": {"file": ".claude/agents/documentation-accuracy-reviewer.md", "line": 47, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/performance-reviewer.md", "line": 38, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 1.0, "a": {"file": ".claude/agents/documentation-accuracy-reviewer.md", "line": 47, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/test-coverage-reviewer.md", "line": 44, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 1.0, "a": {"file": ".claude/agents/performance-reviewer.md", "line": 38, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/test-coverage-reviewer.md", "line": 44, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 0.6, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 57, "text": "End with actionable recommendations prioritized by impact"}, "b": {"file": ".claude/agents/documentation-accuracy-reviewer.md", "line": 54, "text": "End with actionable recommendations"}}, {"score": 0.5, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 57, "text": "End with actionable recommendations prioritized by impact"}, "b": {"file": ".claude/agents/performance-reviewer.md", "line": 51, "text": "Prioritize recommendations by impact vs. effort"}}, {"score": 0.47, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 52, "text": "Start with a brief summary of overall code quality"}, "b": {"file": ".claude/agents/documentation-accuracy-reviewer.md", "line": 50, "text": "Start with a summary of overall documentation quality"}}], "duplicate_pairs": 9, "duplicate_clusters": 3, "concepts": {}, "tools": [{"key": ".github/scripts/check_workflow_hardening.py", "kind": "script", "name": ".github/scripts/check_workflow_hardening.py", "path": ".github/scripts/check_workflow_hardening.py", "exists": true, "refs": [{"file": "CLAUDE.md", "line": 56}], "flags_used": [], "flags_missing": [], "data": [{"path": ".github/egress-firewall.yaml", "exists": true, "changed": null, "age_days": null, "stale": false}], "changed": null, "age_days": null, "problems": []}, {"key": "base-action/test-local.sh", "kind": "script", "name": "./test-local.sh", "path": "base-action/test-local.sh", "exists": true, "refs": [{"file": "base-action/CLAUDE.md", "line": 15}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "npm run format", "kind": "pkg", "name": "format", "exists": true, "defined_in": "package.json", "command": "prettier --write .", "refs": [{"file": "CLAUDE.md", "line": 8}, {"file": "base-action/CLAUDE.md", "line": 8}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run format:check", "kind": "pkg", "name": "format:check", "exists": true, "defined_in": "package.json", "command": "prettier --check .", "refs": [{"file": "CLAUDE.md", "line": 9}, {"file": "base-action/CLAUDE.md", "line": 9}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run test", "kind": "pkg", "name": "test", "exists": true, "defined_in": "package.json", "command": "bun test", "refs": [{"file": "CLAUDE.md", "line": 41}, {"file": "CLAUDE.md", "line": 6}, {"file": "base-action/CLAUDE.md", "line": 10}, {"file": "base-action/CLAUDE.md", "line": 16}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run typecheck", "kind": "pkg", "name": "typecheck", "exists": true, "defined_in": "package.json", "command": "tsc --noEmit", "refs": [{"file": "CLAUDE.md", "line": 7}, {"file": "base-action/CLAUDE.md", "line": 7}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "scripts/edit-issue-labels.sh", "kind": "script", "name": "./scripts/edit-issue-labels.sh", "path": "scripts/edit-issue-labels.sh", "exists": true, "refs": [{"file": ".claude/commands/label-issue.md", "line": 28}, {"file": ".claude/commands/label-issue.md", "line": 48}], "flags_used": ["--add-label"], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "scripts/gh.sh", "kind": "script", "name": "./scripts/gh.sh", "path": "scripts/gh.sh", "exists": true, "refs": [{"file": ".claude/commands/label-issue.md", "line": 17}, {"file": ".claude/commands/label-issue.md", "line": 21}, {"file": ".claude/commands/label-issue.md", "line": 22}, {"file": ".claude/commands/label-issue.md", "line": 23}, {"file": ".claude/commands/label-issue.md", "line": 24}, {"file": ".claude/commands/label-issue.md", "line": 25}, {"file": ".claude/commands/label-issue.md", "line": 26}, {"file": ".claude/commands/label-issue.md", "line": 27}], "flags_used": ["--comments", "--limit"], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}], "tool_forks": [], "line_refs": []}, "flows": {"title": "anthropics/claude-code-action: harness maze", "entries": [{"id": "review-pr", "name": "Review a pull request (/review-pr)", "who": "An agent invoked via .claude/commands/review-pr.md", "nodes": [{"kind": "read", "label": "CLAUDE.md loads (root + base-action)", "detail": "Always-on instructions: Bun commands, strict TypeScript, token lifecycle, and GitHub Actions security hardening.", "files": ["CLAUDE.md", "base-action/CLAUDE.md"], "cum_kb": 7.4}, {"kind": "read", "label": "Load /review-pr command", "detail": "Instructs the agent to spawn five specialized reviewer subagents.", "files": [".claude/commands/review-pr.md"], "cum_kb": 8.0}, {"kind": "read", "label": "Load five reviewer subagent prompts", "detail": "Reads code-quality, performance, test-coverage, documentation-accuracy, and security-code reviewers.", "files": [".claude/agents/code-quality-reviewer.md", ".claude/agents/performance-reviewer.md", ".claude/agents/test-coverage-reviewer.md", ".claude/agents/documentation-accuracy-reviewer.md", ".claude/agents/security-code-reviewer.md"], "cum_kb": 25.0}, {"kind": "ambig", "label": "Filter subagent feedback against repo context", "detail": "Subagent prompts include generic web-app checks (e.g. SQL injection, XSS, file uploads in security-code-reviewer.md). The parent agent must decide what is noteworthy for a Bun GitHub Action.", "cum_kb": 25.0}, {"kind": "first", "label": "Post inline and top-level PR review comments"}], "steps": 4, "first_kb": 25.0}, {"id": "commit-pr", "name": "Commit changes and open a PR (/commit-and-pr)", "who": "An agent finishing a code or workflow change", "nodes": [{"kind": "read", "label": "CLAUDE.md loads", "files": ["CLAUDE.md", "base-action/CLAUDE.md"], "cum_kb": 7.4}, {"kind": "read", "label": "Load /commit-and-pr command", "detail": "Single sentence: run tests, typechecks, and format checks, then commit, push, and create a PR.", "files": [".claude/commands/commit-and-pr.md"], "cum_kb": 7.6}, {"kind": "branch", "label": "Did the change touch .github/workflows/?", "detail": "If yes, CLAUDE.md requires ubuntu-24.04-firewall, .github/egress-firewall.yaml allow-list rules, and --permission-mode auto.", "cum_kb": 7.6}, {"kind": "act", "label": "Run bun test, bun run typecheck, bun run format:check", "detail": "Commands are defined in CLAUDE.md rather than inside commit-and-pr.md.", "cum_kb": 7.6}, {"kind": "first", "label": "Commit, push, and open pull request"}], "steps": 4, "first_kb": 7.6}, {"id": "label-issue", "name": "Triage and label a GitHub issue (/label-issue)", "who": "An agent running the issue triage command", "nodes": [{"kind": "read", "label": "CLAUDE.md loads", "files": ["CLAUDE.md"], "cum_kb": 5.7}, {"kind": "read", "label": "Load /label-issue command", "detail": "Strict read-only triage: never post comments; fetch labels and apply via wrapper scripts.", "files": [".claude/commands/label-issue.md"], "cum_kb": 8.4}, {"kind": "act", "label": "Fetch available labels with ./scripts/gh.sh label list", "detail": "scripts/gh.sh exists in the repository.", "cum_kb": 8.4}, {"kind": "ambig", "label": "Template leftover: android / ios platform labels", "detail": "Step 4 asks to consider android/ios labels if applicable, which appears carried over from another repo template.", "cum_kb": 8.4}, {"kind": "first", "label": "Apply labels via ./scripts/edit-issue-labels.sh"}], "steps": 4, "first_kb": 8.4}], "contradictions": [], "loops": [], "quotes_checked": false, "quotes_unchecked": 0}, "title": "anthropics/claude-code-action: harness maze"}</script>
+<script id="data" type="application/json">{"audit": {"meta": {"tool": "harness-maze", "tool_version": "0.8.0", "options": {"includes": [], "externals": [], "follow_depth": 3, "follow_symlinks": true, "dup_threshold": 0.45, "concepts": null, "lexicon": "b8e42741823f", "dates": "off", "stale_days": 30, "active_days": 30}, "harness": "5f5d671c413d213e", "symlinks": [], "unfollowed": [], "hooks_checked": 1}, "summary": {"files": 10, "bytes": 28548, "chars": 28523, "est_tokens": 7131, "auto_bytes": 5817, "auto_est_tokens": 1452, "lines": 275, "directive": 154, "no_reason": 146, "no_reason_pct": 95, "links": 25, "dead_links": 0, "duplicate_pairs": 9, "duplicate_clusters": 3, "languages": {"en": 275}, "unjudged": 0, "unjudged_pct": 0, "unjudged_languages": {}, "tools": 8, "tool_problems": 0, "tool_forks": 0, "line_refs": 0, "stale_line_refs": 0, "attention_flags": 0, "bottlenecks": 0, "bottlenecks_high": 0, "method": "lexicon"}, "layers": {"auto": {"files": 1, "bytes": 5817, "est_tokens": 1452, "lines": 23, "directive": 19, "no_reason": 15, "unjudged": 0}, "path": {"files": 1, "bytes": 1807, "est_tokens": 452, "lines": 26, "directive": 10, "no_reason": 10, "unjudged": 0}, "skill": {"files": 8, "bytes": 20924, "est_tokens": 5227, "lines": 226, "directive": 125, "no_reason": 121, "unjudged": 0}}, "files": {"CLAUDE.md": {"layer": "auto", "bytes": 5817, "chars": 5809, "est_tokens": 1452, "lines": 23, "directive": 19, "no_reason": 15, "unjudged": 0, "links": 18, "dead_links": 0}, "base-action/CLAUDE.md": {"layer": "path", "bytes": 1807, "chars": 1807, "est_tokens": 452, "lines": 26, "directive": 10, "no_reason": 10, "unjudged": 0, "links": 5, "dead_links": 0}, ".claude/agents/code-quality-reviewer.md": {"layer": "skill", "bytes": 3786, "chars": 3786, "est_tokens": 946, "lines": 38, "directive": 21, "no_reason": 21, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/agents/documentation-accuracy-reviewer.md": {"layer": "skill", "bytes": 4004, "chars": 3998, "est_tokens": 1000, "lines": 36, "directive": 27, "no_reason": 25, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/agents/performance-reviewer.md": {"layer": "skill", "bytes": 3096, "chars": 3095, "est_tokens": 774, "lines": 33, "directive": 16, "no_reason": 15, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/agents/security-code-reviewer.md": {"layer": "skill", "bytes": 3845, "chars": 3845, "est_tokens": 961, "lines": 38, "directive": 20, "no_reason": 20, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/agents/test-coverage-reviewer.md": {"layer": "skill", "bytes": 2667, "chars": 2667, "est_tokens": 667, "lines": 32, "directive": 18, "no_reason": 17, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/commands/commit-and-pr.md": {"layer": "skill", "bytes": 114, "chars": 114, "est_tokens": 28, "lines": 1, "directive": 1, "no_reason": 1, "unjudged": 0, "links": 0, "dead_links": 0}, ".claude/commands/label-issue.md": {"layer": "skill", "bytes": 2798, "chars": 2788, "est_tokens": 697, "lines": 40, "directive": 19, "no_reason": 19, "unjudged": 0, "links": 2, "dead_links": 0}, ".claude/commands/review-pr.md": {"layer": "skill", "bytes": 614, "chars": 614, "est_tokens": 154, "lines": 8, "directive": 3, "no_reason": 3, "unjudged": 0, "links": 0, "dead_links": 0}}, "dead_links": [], "duplicates": [{"score": 1.0, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 49, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/documentation-accuracy-reviewer.md", "line": 47, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 1.0, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 49, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/performance-reviewer.md", "line": 38, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 1.0, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 49, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/test-coverage-reviewer.md", "line": 44, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 1.0, "a": {"file": ".claude/agents/documentation-accuracy-reviewer.md", "line": 47, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/performance-reviewer.md", "line": 38, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 1.0, "a": {"file": ".claude/agents/documentation-accuracy-reviewer.md", "line": 47, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/test-coverage-reviewer.md", "line": 44, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 1.0, "a": {"file": ".claude/agents/performance-reviewer.md", "line": 38, "text": "**Review Structure:** Provide your analysis in this format:"}, "b": {"file": ".claude/agents/test-coverage-reviewer.md", "line": 44, "text": "**Review Structure:** Provide your analysis in this format:"}}, {"score": 0.6, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 57, "text": "End with actionable recommendations prioritized by impact"}, "b": {"file": ".claude/agents/documentation-accuracy-reviewer.md", "line": 54, "text": "End with actionable recommendations"}}, {"score": 0.5, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 57, "text": "End with actionable recommendations prioritized by impact"}, "b": {"file": ".claude/agents/performance-reviewer.md", "line": 51, "text": "Prioritize recommendations by impact vs. effort"}}, {"score": 0.47, "a": {"file": ".claude/agents/code-quality-reviewer.md", "line": 52, "text": "Start with a brief summary of overall code quality"}, "b": {"file": ".claude/agents/documentation-accuracy-reviewer.md", "line": 50, "text": "Start with a summary of overall documentation quality"}}], "duplicate_pairs": 9, "duplicate_clusters": 3, "concepts": {}, "tools": [{"key": ".github/scripts/check_workflow_hardening.py", "kind": "script", "name": ".github/scripts/check_workflow_hardening.py", "path": ".github/scripts/check_workflow_hardening.py", "exists": true, "refs": [{"file": "CLAUDE.md", "line": 56}], "flags_used": [], "flags_missing": [], "data": [{"path": ".github/egress-firewall.yaml", "exists": true, "changed": null, "age_days": null, "stale": false}], "changed": null, "age_days": null, "problems": []}, {"key": "base-action/test-local.sh", "kind": "script", "name": "./test-local.sh", "path": "base-action/test-local.sh", "exists": true, "refs": [{"file": "base-action/CLAUDE.md", "line": 15}], "flags_used": [], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "npm run format", "kind": "pkg", "name": "format", "exists": true, "defined_in": "package.json", "command": "prettier --write .", "refs": [{"file": "CLAUDE.md", "line": 8}, {"file": "base-action/CLAUDE.md", "line": 8}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run format:check", "kind": "pkg", "name": "format:check", "exists": true, "defined_in": "package.json", "command": "prettier --check .", "refs": [{"file": "CLAUDE.md", "line": 9}, {"file": "base-action/CLAUDE.md", "line": 9}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run test", "kind": "pkg", "name": "test", "exists": true, "defined_in": "package.json", "command": "bun test", "refs": [{"file": "CLAUDE.md", "line": 41}, {"file": "CLAUDE.md", "line": 6}, {"file": "base-action/CLAUDE.md", "line": 10}, {"file": "base-action/CLAUDE.md", "line": 16}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "npm run typecheck", "kind": "pkg", "name": "typecheck", "exists": true, "defined_in": "package.json", "command": "tsc --noEmit", "refs": [{"file": "CLAUDE.md", "line": 7}, {"file": "base-action/CLAUDE.md", "line": 7}], "flags_used": [], "flags_missing": [], "data": [], "problems": []}, {"key": "scripts/edit-issue-labels.sh", "kind": "script", "name": "./scripts/edit-issue-labels.sh", "path": "scripts/edit-issue-labels.sh", "exists": true, "refs": [{"file": ".claude/commands/label-issue.md", "line": 28}, {"file": ".claude/commands/label-issue.md", "line": 48}], "flags_used": ["--add-label"], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}, {"key": "scripts/gh.sh", "kind": "script", "name": "./scripts/gh.sh", "path": "scripts/gh.sh", "exists": true, "refs": [{"file": ".claude/commands/label-issue.md", "line": 17}, {"file": ".claude/commands/label-issue.md", "line": 21}, {"file": ".claude/commands/label-issue.md", "line": 22}, {"file": ".claude/commands/label-issue.md", "line": 23}, {"file": ".claude/commands/label-issue.md", "line": 24}, {"file": ".claude/commands/label-issue.md", "line": 25}, {"file": ".claude/commands/label-issue.md", "line": 26}, {"file": ".claude/commands/label-issue.md", "line": 27}], "flags_used": ["--comments", "--limit"], "flags_missing": [], "data": [], "changed": null, "age_days": null, "problems": []}], "tool_forks": [], "line_refs": [], "bottlenecks": []}, "flows": {"title": "anthropics/claude-code-action: harness maze", "entries": [{"id": "review-pr", "name": "Review a pull request (/review-pr)", "who": "An agent invoked via .claude/commands/review-pr.md", "nodes": [{"kind": "read", "label": "CLAUDE.md loads (root + base-action)", "detail": "Always-on instructions: Bun commands, strict TypeScript, token lifecycle, and GitHub Actions security hardening.", "files": ["CLAUDE.md", "base-action/CLAUDE.md"], "cum_kb": 7.4}, {"kind": "read", "label": "Load /review-pr command", "detail": "Instructs the agent to spawn five specialized reviewer subagents.", "files": [".claude/commands/review-pr.md"], "cum_kb": 8.0}, {"kind": "read", "label": "Load five reviewer subagent prompts", "detail": "Reads code-quality, performance, test-coverage, documentation-accuracy, and security-code reviewers.", "files": [".claude/agents/code-quality-reviewer.md", ".claude/agents/performance-reviewer.md", ".claude/agents/test-coverage-reviewer.md", ".claude/agents/documentation-accuracy-reviewer.md", ".claude/agents/security-code-reviewer.md"], "cum_kb": 25.0}, {"kind": "ambig", "label": "Filter subagent feedback against repo context", "detail": "Subagent prompts include generic web-app checks (e.g. SQL injection, XSS, file uploads in security-code-reviewer.md). The parent agent must decide what is noteworthy for a Bun GitHub Action.", "cum_kb": 25.0}, {"kind": "first", "label": "Post inline and top-level PR review comments"}], "steps": 4, "first_kb": 25.0}, {"id": "commit-pr", "name": "Commit changes and open a PR (/commit-and-pr)", "who": "An agent finishing a code or workflow change", "nodes": [{"kind": "read", "label": "CLAUDE.md loads", "files": ["CLAUDE.md", "base-action/CLAUDE.md"], "cum_kb": 7.4}, {"kind": "read", "label": "Load /commit-and-pr command", "detail": "Single sentence: run tests, typechecks, and format checks, then commit, push, and create a PR.", "files": [".claude/commands/commit-and-pr.md"], "cum_kb": 7.6}, {"kind": "branch", "label": "Did the change touch .github/workflows/?", "detail": "If yes, CLAUDE.md requires ubuntu-24.04-firewall, .github/egress-firewall.yaml allow-list rules, and --permission-mode auto.", "cum_kb": 7.6}, {"kind": "act", "label": "Run bun test, bun run typecheck, bun run format:check", "detail": "Commands are defined in CLAUDE.md rather than inside commit-and-pr.md.", "cum_kb": 7.6}, {"kind": "first", "label": "Commit, push, and open pull request"}], "steps": 4, "first_kb": 7.6}, {"id": "label-issue", "name": "Triage and label a GitHub issue (/label-issue)", "who": "An agent running the issue triage command", "nodes": [{"kind": "read", "label": "CLAUDE.md loads", "files": ["CLAUDE.md"], "cum_kb": 5.7}, {"kind": "read", "label": "Load /label-issue command", "detail": "Strict read-only triage: never post comments; fetch labels and apply via wrapper scripts.", "files": [".claude/commands/label-issue.md"], "cum_kb": 8.4}, {"kind": "act", "label": "Fetch available labels with ./scripts/gh.sh label list", "detail": "scripts/gh.sh exists in the repository.", "cum_kb": 8.4}, {"kind": "ambig", "label": "Template leftover: android / ios platform labels", "detail": "Step 4 asks to consider android/ios labels if applicable, which appears carried over from another repo template.", "cum_kb": 8.4}, {"kind": "first", "label": "Apply labels via ./scripts/edit-issue-labels.sh"}], "steps": 4, "first_kb": 8.4}], "contradictions": [], "loops": [], "quotes_checked": false, "quotes_unchecked": 0}, "title": "anthropics/claude-code-action: harness maze"}</script>
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
 const A = D.audit, F = D.flows || {}, S = A.summary;
@@ -373,6 +382,10 @@ const deadLoops = loops.filter(l => !l.exit).length;
 const autoLayer = (A.layers || {}).auto;
 const autoBytes = S.auto_bytes ?? (autoLayer ? autoLayer.bytes : 0);
 const autoTokens = S.auto_est_tokens ?? (autoLayer ? autoLayer.est_tokens : null);
+
+const BNS = A.bottlenecks || [];
+const bnHigh = S.bottlenecks_high ?? BNS.filter(b => b.severity === 'high').length;
+const bnCount = S.bottlenecks ?? BNS.length;
 
 const unjudgedSummary = (() => {
   if (!S.unjudged) return '';
@@ -486,6 +499,7 @@ h += `<section>
     ${S.tools ? `<div class="tile ${S.tool_problems ? 'warn' : ''}"><div class="n">${S.tool_problems}<small> / ${S.tools}</small></div><div class="k">commands the rules name that are missing, take an unknown flag, or read missing or stale data</div></div>` : ''}
     ${S.line_refs ? `<div class="tile ${S.stale_line_refs ? 'warn' : ''}"><div class="n">${S.stale_line_refs}<small> / ${S.line_refs}</small></div><div class="k">line numbers in rules whose file has moved since</div></div>` : ''}
     ${A.attention ? `<div class="tile ${S.attention_flags ? 'warn' : ''}"><div class="n">${S.attention_flags}</div><div class="k">code folders where the work and the rules' attention part ways</div></div>` : ''}
+    ${bnCount ? `<div class="tile ${bnHigh ? 'bad' : 'warn'}"><div class="n">${bnCount}${bnHigh ? `<small> (${bnHigh} high)</small>` : ''}</div><div class="k">silent routing, scope, budget, import or anchor bottlenecks</div></div>` : ''}
     <div class="tile"><div class="n">${S.duplicate_pairs}</div><div class="k">near-duplicate rule pairs across files</div></div>
     ${F.loops ? `<div class="tile ${deadLoops ? 'bad' : ''}"><div class="n">${deadLoops}</div><div class="k">loops with no way out</div></div>` : ''}
     <div class="tile"><div class="n">${kb(S.bytes)}<small> KB</small></div><div class="k">${S.files} files, ${S.lines} rule units</div></div>
@@ -563,6 +577,10 @@ if (LR.length || AT.length) {
   h += `</div></section>`;
 }
 
+if (BNS.length) {
+  h += `<section id="bottlenecks-sec"><span class="eyebrow">Static traps</span><h2>Silent maze bottlenecks (${BNS.length})</h2><p class="lede">Configuration, scope, budget, import-graph, and anchor bugs that cause agents to silently skip rules, hit truncated files, or lose the trail without throwing an error.</p><div id="bottlenecks-browser"></div></section>`;
+}
+
 h += `<section><h2>Dead ends and echoes</h2><div class="loops">`;
 h += `<div class="card"><h3>Links that lead nowhere (${A.dead_links.length})</h3><div id="deadlinks-list"></div></div>`;
 h += `<div class="card"><h3>Near-duplicate rules (${S.duplicate_pairs} pairs)</h3><div id="dups-list"></div></div>`;
@@ -613,9 +631,11 @@ function buildMarkdownSummary() {
     S.tools ? `- **Tool problems / forks**: ${S.tool_problems} / ${S.tools} (${S.tool_forks} forks)` : null,
     S.line_refs ? `- **Line refs moved**: ${S.stale_line_refs} / ${S.line_refs}` : null,
     A.attention ? `- **Attention gaps**: ${S.attention_flags}` : null,
+    bnCount ? `- **Silent bottlenecks**: ${bnCount} (${bnHigh} high)` : null,
     worst ? `- **Worst traced path**: ${worst.name} (${worst.steps} steps, ${worst.first_kb} KB before first action)` : null,
     contra.length ? `- **Contradictions**: ${contra.length}` : null,
     loops.length ? `- **Loops without exit**: ${deadLoops} / ${loops.length}` : null,
+    ...(BNS.slice(0, 5).map(b => `  - [${b.severity}] \`${b.file}:${b.line}\` (${b.kind}): ${b.title}`)),
   ].filter(Boolean);
   return out.join('\n');
 }
@@ -694,6 +714,69 @@ renderExpandable('deadlinks-list', A.dead_links, d =>
 renderExpandable('dups-list', A.duplicates || [], d =>
   `<li><span class="mono">${esc(d.a.file)}:${d.a.line}</span> ≈ <span class="mono">${esc(d.b.file)}:${d.b.line}</span> <span class="note">(${d.score})</span><br><span class="note">${esc(d.a.text)}</span></li>`,
   12);
+
+// Filterable Silent Maze Bottlenecks panel
+(function initBottlenecksBrowser() {
+  const el = document.getElementById('bottlenecks-browser');
+  if (!el || !BNS.length) return;
+  const sevs = ['all', ...['high', 'medium', 'low'].filter(s => BNS.some(b => b.severity === s))];
+  const kinds = ['all', ...new Set(BNS.map(b => b.kind))];
+  let activeSev = 'all', activeKind = 'all', expanded = false;
+
+  el.innerHTML = `
+    <div class="filterbar">
+      <div id="bn-sev-pills" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      <div id="bn-kind-pills" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
+    <div class="card" id="bn-list"></div>
+  `;
+  const sevEl = document.getElementById('bn-sev-pills');
+  const kindEl = document.getElementById('bn-kind-pills');
+  const listEl = document.getElementById('bn-list');
+
+  const draw = () => {
+    sevEl.innerHTML = sevs.map(s =>
+      `<button class="pill" type="button" data-sev="${esc(s)}" aria-pressed="${s === activeSev}">${esc(s)}</button>`
+    ).join('');
+    kindEl.innerHTML = kinds.map(k =>
+      `<button class="pill" type="button" data-kind="${esc(k)}" aria-pressed="${k === activeKind}">${esc(k)}</button>`
+    ).join('');
+    sevEl.querySelectorAll('button').forEach(b => {
+      b.onclick = () => { activeSev = b.dataset.sev; expanded = false; draw(); };
+    });
+    kindEl.querySelectorAll('button').forEach(b => {
+      b.onclick = () => { activeKind = b.dataset.kind; expanded = false; draw(); };
+    });
+
+    const filtered = BNS.filter(b =>
+      (activeSev === 'all' || b.severity === activeSev)
+      && (activeKind === 'all' || b.kind === activeKind)
+    );
+    if (!filtered.length) {
+      listEl.innerHTML = '<p class="note">No bottlenecks match this filter.</p>';
+      return;
+    }
+    const limit = expanded ? filtered.length : 15;
+    const shown = filtered.slice(0, limit);
+    listEl.innerHTML = shown.map(b => `
+      <div class="bn-item">
+        <div class="bn-head">
+          <span class="sev sev-${esc(b.severity)}">${esc(b.severity)}</span>
+          <span class="bn-kind">${esc(b.kind)}</span>
+          <span class="mono">${esc(b.file)}:${b.line}</span>
+          <b>${esc(b.title)}</b>
+        </div>
+        <div class="note" style="margin-top:4px">${esc(b.detail)}</div>
+        ${b.fix ? `<div class="bn-fix">Fix: ${esc(b.fix)}</div>` : ''}
+      </div>
+    `).join('') + (filtered.length > 15
+      ? `<button class="morebtn" id="bn-more" type="button">${expanded ? 'Show fewer' : `Show all (${filtered.length})`}</button>`
+      : '');
+    const more = document.getElementById('bn-more');
+    if (more) more.onclick = () => { expanded = !expanded; draw(); };
+  };
+  draw();
+})();
 
 // Searchable & filterable Files table
 (function initFilesBrowser() {
@@ -787,6 +870,10 @@ if (!entries.length) {
     for (const x of A.line_refs || []) {
       if (x.problem) (staleByFile[x.file] ||= []).push(x);
     }
+    const bnsByFile = {};
+    for (const b of BNS) {
+      (bnsByFile[b.file] ||= []).push(b);
+    }
 
     const cols = layerOrder
       .map(L => ({ layer: L, files: filesArr.filter(f => f.layer === L).sort((a, b) => b.bytes - a.bytes) }))
@@ -838,10 +925,13 @@ if (!entries.length) {
         const dCnt = (deadByFile[f.name] || []).length;
         const tBad = (toolsByFile[f.name] || []).filter(t => t.problems.length).length;
         const sCnt = (staleByFile[f.name] || []).length;
-        const cls = (dCnt || tBad) ? ' bad' : sCnt ? ' warn' : '';
+        const bList = bnsByFile[f.name] || [];
+        const bHigh = bList.some(b => b.severity === 'high');
+        const cls = (dCnt || tBad || bHigh) ? ' bad' : (sCnt || bList.length) ? ' warn' : '';
         const badges = [
           dCnt ? `×${dCnt}` : '',
           tBad ? `!${tBad}` : '',
+          bList.length ? `⚠${bList.length}` : '',
           sCnt ? `~${sCnt}` : '',
         ].filter(Boolean).join(' ');
         svg += `<g class="snode ${esc(f.layer)}${cls}" data-file="${esc(f.name)}" role="button" tabindex="0" aria-label="${esc(f.name)}">
@@ -849,7 +939,7 @@ if (!entries.length) {
           <rect class="box" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}"/>
           <text class="fn" x="${p.x + 10}" y="${p.y + 18}">${esc(short)}</text>
           <text class="meta" x="${p.x + 10}" y="${p.y + 34}">${kb(f.bytes)} KB${f.est_tokens != null ? ' · ' + fmtTok(f.est_tokens) : ''}</text>
-          ${badges ? `<text class="badge" x="${p.x + p.w - 8}" y="${p.y + 18}" text-anchor="end" fill="${(dCnt || tBad) ? 'var(--bad)' : 'var(--warn)'}">${esc(badges)}</text>` : ''}
+          ${badges ? `<text class="badge" x="${p.x + p.w - 8}" y="${p.y + 18}" text-anchor="end" fill="${(dCnt || tBad || bHigh) ? 'var(--bad)' : 'var(--warn)'}">${esc(badges)}</text>` : ''}
         </g>`;
       });
       if (c.files.length > maxPerCol) {
@@ -874,14 +964,16 @@ if (!entries.length) {
       const dList = deadByFile[name] || [];
       const tList = toolsByFile[name] || [];
       const sList = staleByFile[name] || [];
+      const bnList = bnsByFile[name] || [];
       const noPct = f.directive ? Math.round(100 * f.no_reason / f.directive) : 0;
-      nowEl.className = 'now' + (dList.length || tList.some(t => t.problems.length) ? ' k-conflict' : sList.length ? ' k-ambig' : '');
+      nowEl.className = 'now' + (dList.length || tList.some(t => t.problems.length) || bnList.some(b => b.severity === 'high') ? ' k-conflict' : (sList.length || bnList.length) ? ' k-ambig' : '');
       nowEl.innerHTML = `
         <span class="tag t-${f.layer === 'auto' ? 'act' : 'read'}">${esc(f.layer)}</span>
         <div class="lbl mono">${esc(name)}</div>
         <div class="det">${kb(f.bytes)} KB${f.est_tokens != null ? ' · ' + fmtTok(f.est_tokens) : ''} · ${f.lines} units · ${f.directive} directives (${noPct}% without reason)</div>
         ${f.imported_by ? `<div class="files">@imported by ${esc(f.imported_by)}</div>` : ''}
         ${f.linked_by ? `<div class="files">linked from ${esc(f.linked_by)}</div>` : ''}
+        ${bnList.length ? `<div class="why"><b>Bottlenecks (${bnList.length}):</b> ${bnList.slice(0, 3).map(b => `<span class="sev sev-${esc(b.severity)}">${esc(b.severity)}</span> ${esc(b.title)}`).join('; ')}</div>` : ''}
         ${dList.length ? `<div class="why"><b>Dead links (${dList.length}):</b> ${dList.slice(0, 4).map(d => `<span class="mono">${esc(d.ref)}</span>`).join(', ')}</div>` : ''}
         ${tList.length ? `<div class="why"><b>Tools (${tList.length}):</b> ${tList.slice(0, 4).map(t => `<span class="mono">${esc(t.key)}</span>${t.problems.length ? ' (' + esc(t.problems[0]) + ')' : ''}`).join(', ')}</div>` : ''}
         ${sList.length ? `<div class="why"><b>Stale line refs (${sList.length}):</b> ${sList.slice(0, 3).map(s => `<span class="mono">${esc(s.ref)}:${s.target_line}</span>`).join(', ')}</div>` : ''}

@@ -1,7 +1,7 @@
 {
  "meta": {
   "tool": "harness-maze",
-  "tool_version": "0.7.2",
+  "tool_version": "0.8.0",
   "options": {
    "includes": [
     "docs/*.md:read"
@@ -61,6 +61,8 @@
   "line_refs": 0,
   "stale_line_refs": 0,
   "attention_flags": 0,
+  "bottlenecks": 1,
+  "bottlenecks_high": 1,
   "method": "reader",
   "lexicon_check": {
    "judged": 54,
@@ -500,6 +502,17 @@
   }
  ],
  "line_refs": [],
+ "bottlenecks": [
+  {
+   "kind": "shadowed_entry",
+   "severity": "high",
+   "file": "AGENTS.md",
+   "line": 1,
+   "title": "AGENTS.md shadowed by CLAUDE.md",
+   "detail": "Claude Code skips `AGENTS.md` because `CLAUDE.md` exists at or above it and does not `@import` it. Codex/Cursor read AGENTS.md while Claude Code ignores it.",
+   "fix": "Import `@AGENTS.md` from `CLAUDE.md`, or consolidate into one canonical source."
+  }
+ ],
  "records": [
   {
    "id": "68f96937c0",
