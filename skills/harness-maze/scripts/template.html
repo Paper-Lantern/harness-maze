@@ -333,6 +333,8 @@ td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowra
 .bar .b { height: 12px; background: var(--accent); border-radius: 3px; opacity: .8; }
 .bar .v { font: 13px var(--mono); text-align: right; }
 .warnbox { background: var(--warn-bg); border: 1px solid var(--warn); border-radius: 8px; padding: 8px 12px; color: var(--ink); margin-top: 12px; }
+.warnbox details { margin-top: 6px; }
+.warnbox summary { cursor: pointer; font-size: 12px; color: var(--mute); }
 
 @media (max-width: 760px) {
   .tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
@@ -372,6 +374,23 @@ const autoLayer = (A.layers || {}).auto;
 const autoBytes = S.auto_bytes ?? (autoLayer ? autoLayer.bytes : 0);
 const autoTokens = S.auto_est_tokens ?? (autoLayer ? autoLayer.est_tokens : null);
 
+const unjudgedSummary = (() => {
+  if (!S.unjudged) return '';
+  const ul = S.unjudged_languages || {};
+  const breakdown = Object.entries(ul).map(([k, v]) => `${esc(k)}: ${v}`).join(', ');
+  const byFile = Object.entries(A.files || {})
+    .filter(([, x]) => x.unjudged > 0)
+    .sort((a, b) => b[1].unjudged - a[1].unjudged);
+  const samples = A.unjudged_units || [];
+  const details = (byFile.length || samples.length)
+    ? `<details><summary>Where they sit (${byFile.length} file${byFile.length === 1 ? '' : 's'})</summary>${
+        byFile.length ? `<ul class="plain" style="margin-top:6px">${byFile.slice(0, 12).map(([f, x]) => `<li><span class="mono">${esc(f)}</span> (${x.unjudged} unit${x.unjudged === 1 ? '' : 's'})</li>`).join('')}${byFile.length > 12 ? `<li>… and ${byFile.length - 12} more files</li>` : ''}</ul>` : ''
+      }${
+        samples.length ? `<ul class="plain wrapany" style="margin-top:6px">${samples.slice(0, 10).map(u => `<li><span class="mono">${esc(u.file)}:${u.line}</span> [${esc(u.lang || '?')}] ${esc(u.text)}</li>`).join('')}</ul>` : ''
+      }</details>`
+    : '';
+  return `<div class="note warnbox"><b>${S.unjudged} unit${S.unjudged === 1 ? '' : 's'} (${S.unjudged_pct}%) ${S.unjudged === 1 ? 'is' : 'are'} in a language the word lists do not cover${breakdown ? ' (' + breakdown + ')' : ''}</b> and ${S.unjudged === 1 ? 'is' : 'are'} left out of the directive counts. Have a reader judge them with label.py.${details}</div>`;
+})();
 const TRAP = {
   dead: ['×', 'Dead end', 'A pointer that leads nowhere. The agent searches for what is not there, then gives up or skips the rule.'],
   conflict: ['≠', 'Conflict', 'Two rules disagree about this step. Whichever way the agent goes, it breaks one of them.'],
@@ -471,7 +490,7 @@ h += `<section>
     ${F.loops ? `<div class="tile ${deadLoops ? 'bad' : ''}"><div class="n">${deadLoops}</div><div class="k">loops with no way out</div></div>` : ''}
     <div class="tile"><div class="n">${kb(S.bytes)}<small> KB</small></div><div class="k">${S.files} files, ${S.lines} rule units</div></div>
   </div>
-  ${S.unjudged ? `<p class="note warnbox"><b>${S.unjudged} units (${S.unjudged_pct}%) are in a language the word lists do not cover</b> and are left out of the directive counts. Have a reader judge them with label.py.</p>` : ''}
+  ${unjudgedSummary}
   <p class="note">${how}${entries.length ? ' The maze is laid out from the trace by a fixed rule, so the same trace always gives the same maze. How the corridor bends carries no data; where it opens does.' : ''}</p>
 </section>`;
 

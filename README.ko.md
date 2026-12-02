@@ -9,7 +9,7 @@
 
 에이전트는 지침 파일(`CLAUDE.md`, `AGENTS.md`, `.claude/rules`, 스킬, 훅, Cursor 규칙)로 움직인다. 이 파일들은 사고가 날 때마다 한 줄씩 늘어나고, 몇 달 지나면 일이 시작될 때 에이전트가 실제로 무엇을 읽고 어디서 두 규칙이 충돌하는지 아무도 말하지 못한다. `harness-maze`는 이 파일들을 **데이터**와 **알고리즘** 두 가지로 읽어 한 장의 자급자족 HTML 지도로 그린다.
 
-**라이브 인터랙티브 지도:** [갤러리](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [101개 파일 게임 스튜디오](https://paper-lantern.github.io/harness-maze/fantasy-survival/) · [microsoft/vscode](https://paper-lantern.github.io/harness-maze/vscode/) · [n8n-io/n8n](https://paper-lantern.github.io/harness-maze/n8n/) · [claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
+**라이브 인터랙티브 지도:** [갤러리](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [microsoft/vscode](https://paper-lantern.github.io/harness-maze/vscode/) · [n8n-io/n8n](https://paper-lantern.github.io/harness-maze/n8n/) · [claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
 
 ![예시 하네스의 미로를 걷는 세 에이전트: 둘은 막다른 길로 들어가고, 셋 모두 출구 앞에서 멈춘다](docs/demo.gif)
 
@@ -79,7 +79,7 @@ harness-maze scan . --fail-on dead_links,tool_problems,stale_line_refs
 | **반복** | 다섯 파일에 복사한 규칙은 한 곳만 고쳐진다. 다음 모순이 거기서 나온다. |
 | **문제 있는 도구 · 훅** | 규칙이나 `.claude/settings.json` 훅이 「`scripts/x.sh --fast`를 돌려라」고 할 때, 스크립트가 없거나 그 옵션이 소스에 없거나 읽는 데이터 파일이 없거나 낡았으면 에이전트는 벽에 부딪친다. |
 | **한 가지 일에 도구 둘** | 문서 두 곳이 같은 일에 서로 다른 스크립트를 가리킨다. 에이전트는 먼저 읽은 문서를 따르고, 두 스크립트는 점점 달라진다. |
-| **옮겨 간 줄 번호** | 「그림자는 `level.gd` 1165줄 근처」. 규칙이 가리키는 줄마다 그 줄이 아직 있는지, 규칙을 쓴 뒤 그 파일이 몇 번 바뀌었는지 본다. |
+| **옮겨 간 줄 번호** | 「가드는 `app.py` 120줄 근처」. 규칙이 가리키는 줄마다 그 줄이 아직 있는지, 규칙을 쓴 뒤 그 파일이 몇 번 바뀌었는지 본다. |
 | **일하는 곳과 규칙이 가리키는 곳** | 최근 30일 코드 폴더별 커밋과, 규칙이 그 폴더나 그 안의 파일을 부르는 횟수를 맞대 본다. 팀이 한창 일하는 폴더를 하네스가 거의 부르지 않으면 대개 지도가 옛 시스템을 그리고 있다. |
 
 ## 어떻게 동작하나
@@ -91,7 +91,7 @@ scan.py   ──►  audit.json  ──►  label.py  ─┐
 you/agent ──────────────────►  flows.json  ─┘
 ```
 
-1. **`scan.py`** (`harness-maze scan`): 낱말의 뜻을 몰라도 되는 구조적 검사를 맡는다. Claude Code, Codex, Cursor, Gemini CLI, Copilot, Windsurf의 지침 파일을 층(`auto`, `path`, `skill`, `read`, `memory`)으로 나눠 찾고, `@import`와 링크를 따라가며(`--follow-depth`, 기본 3), `.claude/settings.json` 훅 명령·도구·줄 번호·git 커밋 집중도를 점검한다. 지시/이유는 [`lexicon.json`](skills/harness-maze/scripts/lexicon.json)(영어·한국어)으로 1차 짐작만 하며, 목록에 없는 언어는 *판정 안 됨*으로 따로 알린다.
+1. **`scan.py`** (`harness-maze scan`): 낱말의 뜻을 몰라도 되는 구조적 검사를 맡는다. Claude Code, Codex, Cursor, Gemini CLI, Copilot, Windsurf의 지침 파일을 층(`auto`, `path`, `skill`, `read`, `memory`)으로 나눠 찾고, `@import`와 링크를 따라가며(`--follow-depth`, 기본 3), `.claude/settings.json` 훅 명령·도구·줄 번호·git 커밋 집중도를 점검한다. 지시/이유는 [`lexicon.json`](skills/harness-maze/scripts/lexicon.json)(영어·한국어)으로 1차 짐작만 하며, 영어 기술 표·식별자 목록은 `en`으로 유지하고 목록 밖 언어(`es`, `fr`, `de`, `pt`, `it`, `ja`, `zh`, `latin-other`)는 언어·파일·샘플 단위로 묶어 *판정 안 됨*으로 알린다.
 2. **`label.py`** (`harness-maze label`): 1차 짐작을 읽는 쪽(사람이나 에이전트)의 판정(`rule`, `fact`, `pointer`, `data`, `other`, 그리고 이유 유무)으로 바꾼다. 150개까지는 전수 판정, 그 이상은 층화 표본과 95% 신뢰구간을 계산하며 `--reuse`와 코헨 카파(`agree`)를 지원한다.
 3. **`flows.json`**: 알고리즘 보기다. 시작점마다 첫 실제 작업까지 단계(`read`, `branch`, `act`, `conflict`, `dead`, `ambig`, `first`)를 추적하고 모순을 원문 인용하며, 선택적으로 모델별 워커를 보낸다([`flows-format.md`](skills/harness-maze/references/flows-format.md)).
 4. **`render.py`** (`harness-maze render`): 흐름의 파일과 모순 인용을 `audit.json`과 대조해 검증한 뒤, 라이트/다크 전환, 워커 경로 포커스, URL 딥링크, SVG 저장, Markdown 요약을 담은 단일 `maze.html`을 쓴다.
@@ -110,17 +110,14 @@ python3 $S/render.py audit.json flows.json -o maze.html
 
 스킬은 재기만 하고 고치지 않는다. 각 발견이 보통 무엇을 뜻하는지는 [`reading-the-map.md`](skills/harness-maze/references/reading-the-map.md)에 정리돼 있다.
 
-## 공개 OSS · 실제 하네스 사례
+## 공개 OSS 사례
 
 | 하네스 | 규모 | 지도가 드러낸 것 | 인터랙티브 지도 |
 |---|---|---|---|
-| **[FantasySurvival](examples/fantasy-survival)** | 레포 2개, 파일 101개, 2.2 MB (한국어) | 정적 검사(`0` dead links)는 깨끗했지만, 모델 3종 모두 *지난 게임*을 가리키는 살아있는 코드 지도에서 길을 잃었다. | [지도 열기](https://paper-lantern.github.io/harness-maze/fantasy-survival/) |
 | **[microsoft/vscode](examples/vscode)** | 파일 108개, 1.87 MB (`auto` 16.4 KB/턴) | 원문 인용 모순 1쌍(`copilot-instructions.md:101` JSDoc 필수 vs `coding-guidelines:31` 주석 없음 기본), 쌍둥이 규칙 중복 27쌍, 없는 `pnpm run lint`/`test-build-scripts`, `agentHost` 죽은 경로 포착. | [지도 열기](https://paper-lantern.github.io/harness-maze/vscode/) |
-| **[n8n-io/n8n](examples/n8n)** | 파일 182개, 1.96 MB (`auto` 24.7 KB/턴) | 10,035개 단위, 중복 90쌍, 도구 갈라짐 6건(`scripts/instance-seeding/AGENTS.md` 안의 낡은 정리 경로 `bin/seedInstance/seedInstance.mjs` 포함). | [지도 열기](https://paper-lantern.github.io/harness-maze/n8n/) |
+| **[n8n-io/n8n](examples/n8n)** | 파일 182개, 1.96 MB (`auto` 24.7 KB/턴) | 10,036개 단위, 중복 89쌍, 도구 갈라짐 6건(`scripts/instance-seeding/AGENTS.md` 안의 낡은 정리 경로 `bin/seedInstance/seedInstance.mjs` 포함). | [지도 열기](https://paper-lantern.github.io/harness-maze/n8n/) |
 | **[anthropics/claude-code-action](examples/claude-code-action)** | 파일 10개, 27.9 KB (`auto` 5.7 KB/턴) | 서브에이전트 5개·커맨드 3개로 짜임새가 좋으나(`0/25` dead links, `0/8` tool problems), 추적 결과 웹앱용 보안 체크리스트와 템플릿 잔여물(`android`/`ios` 라벨)이 보였다. | [지도 열기](https://paper-lantern.github.io/harness-maze/claude-code-action/) |
 | **[astral-sh/ruff](examples/ruff)** | 깊이 1 기준 18개 (`@AGENTS.md` 20.1 KB/턴) | 6개 스킬과 `.claude/settings.json` 훅은 정상이나, `triage-ty-issue/SKILL.md:83`의 `docs/reference/` 링크 둘이 실제로 빠져 있다. | [지도 열기](https://paper-lantern.github.io/harness-maze/ruff/) |
-
-![실제 하네스의 세 갈래를 세 모델이 걷는 모습](docs/fantasy-survival.gif)
 
 ## 얼마나 정확하게 재나
 
@@ -176,7 +173,7 @@ harness-maze가 더하는 것은 알고리즘 보기다. 일이 시작되는 길
 
 ## 한계
 
-- `label.py` 없이 보는 지시/이유는 단어 목록의 짐작이고 영어와 한국어만 된다. 끝자리보다 방향을 믿자.
+- `label.py` 없이 보는 지시/이유는 단어 목록의 짐작이고 영어와 한국어만 지원한다. 식별자·기술 표는 `en`으로 유지하고, 그 밖의 긴 라틴 문자는 `es`·`fr`·`de`·`pt`·`it`·`latin-other`로 구분해 `unjudged` 상세 목록으로 보여 주므로 `label.py`로 판정할 수 있다. 끝자리보다 방향을 믿자.
 - 추정 토큰(`est_tokens`)은 모델 토크나이저가 아니라 CJK 비중을 고려한 휴리스틱 계산이다.
 - 위 평가는 판정한 사람이 하나고 영어 공개 파일뿐이다. 한국어 목록은 비공개 하네스로 다듬었고 공개 평가 묶음에는 없다.
 - 읽는 양은 하한이다. 파일은 한 번만 세고 도구 출력과 대화는 넣지 않는다.
@@ -192,7 +189,7 @@ action.yml               PR 요약 · SARIF · CI 게이트용 GitHub Action
 harness_maze/            표준 스크립트로 연결되는 통합 CLI
 .claude-plugin/          Claude Code 플러그인 · 마켓플레이스 매니페스트
 skills/harness-maze/     SKILL.md, references/, 표준 라이브러리 전용 scripts/
-examples/                tiny-shop, fantasy-survival, claude-code-action, ruff
+examples/                tiny-shop, vscode, n8n, claude-code-action, ruff
 docs/                    GitHub Pages 갤러리, 데모 GIF/PNG, og-card.png
 eval/                    공개 골드 라벨, 평가 스크립트, 실험 원자료
 tests/                   python3 -m unittest discover tests

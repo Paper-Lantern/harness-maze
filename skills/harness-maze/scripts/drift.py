@@ -1,6 +1,6 @@
 """Where the harness and the code have drifted apart, in two ways a link check cannot see.
 
-line_refs: a rule that names a line ("`app.py:120`", "around line 1165", "1165줄") keeps pointing
+line_refs: a rule that names a line ("`app.py:120`", "around line 120", "120줄") keeps pointing
   at that number while the file moves under it. Each one is checked against the file: is the line
   still there, and (with git) how many commits changed the file after the rule's line was written.
 

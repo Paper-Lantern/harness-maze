@@ -1,7 +1,7 @@
 {
  "meta": {
   "tool": "harness-maze",
-  "tool_version": "0.7.1",
+  "tool_version": "0.7.2",
   "options": {
    "includes": [
     "docs/*.md:read"
@@ -54,6 +54,7 @@
   },
   "unjudged": 0,
   "unjudged_pct": 0,
+  "unjudged_languages": {},
   "tools": 6,
   "tool_problems": 5,
   "tool_forks": 1,

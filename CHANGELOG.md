@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2
+
+- **Accurate Latin-script language classification (`scan.py`).** English technical tables, `camelCase`/`snake_case` identifier lists, and citations are no longer misclassified as `latin-other` (`unjudged`). Expanded function-word matching and identifier-aware thresholds keep English prose and mixed tables inside `en`.
+- **Specific Latin language tags & detailed unjudged diagnostics (`scan.py`, `template.html`).** Long Latin-script units outside `lexicon.json` are now classified into `es`, `fr`, `de`, `pt`, `it` (leaving `latin-other` for remaining Latin scripts). `audit.json` records `summary.unjudged_languages` plus up to 40 `unjudged_units` samples, and the HTML report's `.warnbox` expands into a per-language, per-file, and sample unit breakdown.
+- **Public showcase cleanup.** Removed the private game studio example and refreshed `tiny-shop` plus all four public OSS showcases (`microsoft/vscode`, `n8n-io/n8n`, `anthropics/claude-code-action`, `astral-sh/ruff`).
+
 ## 0.7.1
 
 - **Two new large-scale OSS showcases (`microsoft/vscode` and `n8n-io/n8n`).** Added traced mazes highlighting real issues surfaced by `harness-maze`: VS Code's quote-verified JSDoc vs "Default to NO comment" contradiction, 27 twin-file duplicates, missing ESLint commands, and dead `agentHost` paths; plus n8n's 182-file / 24.7 KB auto-layer harness with 90 near-duplicates and 6 tool forks (including `bin/seedInstance/seedInstance.mjs`).
@@ -20,12 +26,11 @@
 
 ## 0.6.0
 
-- **Line numbers that moved.** `line_refs` in `audit.json` and a card on the page: every line a rule names (`app.py:120`, `line 120`, `120줄`, `120행`), whether it is past the end of the file, and how many commits changed the file after the rule's line was written (git blame against git log). On the real-harness example it found the "around line 1165" that a walker tripped over; the code had moved to line 1803 across 9 commits.
-- **Where the work is, where the rules point.** `attention`: commits per code folder over `--active-days` (default 30) against rule units that name the folder or a file in it, with a flag when the two part ways. On the real-harness example the folder holding the current game's battle code had 23% of the commits and 2% of the mentions, the trap all three walkers hit, and the first folder flagged.
+- **Line numbers that moved.** `line_refs` in `audit.json` and a card on the page: every line a rule names (`app.py:120`, `line 120`, `120줄`, `120행`), whether it is past the end of the file, and how many commits changed the file after the rule's line was written (git blame against git log).
+- **Where the work is, where the rules point.** `attention`: commits per code folder over `--active-days` (default 30) against rule units that name the folder or a file in it, with a flag when the two part ways.
 - **`--fail-on KEY[,KEY...]`** for CI: exit 1 when any named count is above zero.
-- **Fewer false tool forks.** In a long unit (a row of a decision table) only a tool named near the concept counts toward it. The one fork the real-harness example reported was two tools named for different reasons in the same row.
+- **Fewer false tool forks.** In a long unit (a row of a decision table) only a tool named near the concept counts toward it.
 - README: a section on neighbouring tools (agnix, driftlint, claude-md-doctor) and what each is better at.
-- New example, `examples/fantasy-survival`: a real game studio harness walked by three models through three situations, with what the scan got right and wrong, checked by hand.
 - Step 4b asks walkers for a work log instead of an account of their reasoning (one model's safeguards refused the old wording on every run), and says to check walker reports before drawing them.
 
 ## 0.5.0

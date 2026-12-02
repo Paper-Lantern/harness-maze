@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "harness-maze"
-version = "0.7.1"
+version = "0.7.2"
 description = "Audit your CLAUDE.md, AGENTS.md and skills as a program, and draw one map of the maze."
 readme = "README.md"
 requires-python = ">=3.9"

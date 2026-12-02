@@ -101,10 +101,15 @@ class Languages(unittest.TestCase):
             '- Ejecuta siempre las pruebas antes de hacer commit, y pide revisión a otra persona del equipo.',
             '- Escribe los mensajes de commit en modo imperativo y en una sola línea para que sean fáciles de leer.',
             '- Antes de empezar una tarea nueva, lee la documentación de arquitectura que está en la carpeta docs.',
+            '- Nigdy nie rób force-push na główną gałąź repozytorium, ponieważ niszczy pracę innych członków zespołu.',
         ]) + '\n'})
-        s = scan.scan([d])['summary']
-        self.assertEqual(s['languages'], {'latin-other': 4, 'ja': 2, 'zh': 2})
-        self.assertEqual((s['unjudged'], s['unjudged_pct'], s['directive']), (8, 100, 0))
+        a = scan.scan([d], dates='off')
+        s = a['summary']
+        self.assertEqual(s['languages'], {'es': 4, 'ja': 2, 'zh': 2, 'latin-other': 1})
+        self.assertEqual(s['unjudged_languages'], {'es': 4, 'ja': 2, 'zh': 2, 'latin-other': 1})
+        self.assertEqual((s['unjudged'], s['unjudged_pct'], s['directive']), (9, 100, 0))
+        self.assertEqual(len(a['unjudged_units']), 9)
+        self.assertIn('es', {u['lang'] for u in a['unjudged_units']})
 
     def test_long_latin_unit_gets_its_own_language(self):
         d = tree({'CLAUDE.md': '\n'.join([
@@ -113,7 +118,27 @@ class Languages(unittest.TestCase):
             '- Always run the full test suite before you open a pull request, because a broken build blocks the whole team.',
         ]) + '\n'})
         langs = [r['lang'] for r in scan.scan([d], dates='off')['records']]
-        self.assertEqual(langs, ['latin-other', 'latin-other', 'en'])
+        self.assertEqual(langs, ['es', 'es', 'en'])
+
+    def test_english_tech_tables_and_identifiers_are_not_latin_other(self):
+        d = tree({
+            'CLAUDE.md': '\n'.join([
+                '| Module | Allowed tokens | Notes |',
+                '|---|---|---|',
+                '| `scripts/raid/sim/` | `arena` · `soft-sep` · `tick_loop` | `SharedBase` paint, `CanvasModulate` readable band, `AgentState` |',
+                '- Validate `renderConfig`, `parseAuditJson`, `computeEstTokens`, `extractHooks`, and `traceFlows` before export.',
+                '- Follow empirical layout constraints (Smith et al., 2024; Lee, Park, and Chen, 2023) for orthogonal grids.',
+            ]) + '\n',
+            'docs/ko-mix.md': '\n'.join([
+                '- 자세한 레이아웃은 `docs/guide.md` 를 참고하세요.',
+                '- `parseAuditJson`, `computeEstTokens`, `buildReadingMap`, `normalizeSlug`, `traceEntryStep`, `formatSarifOutput` 함수만 사용.',
+            ]) + '\n',
+        })
+        a = scan.scan([d], includes=['docs/ko-mix.md:read'], dates='off')
+        s = a['summary']
+        self.assertEqual(s['unjudged'], 0, a.get('unjudged_units'))
+        self.assertEqual(s.get('unjudged_languages', {}), {})
+        self.assertEqual(a.get('unjudged_units', []), [])
 
     def test_korean_and_english_are_judged(self):
         lex = scan.load_lexicon()
@@ -413,8 +438,8 @@ def git_repo(files):
 class Drift(unittest.TestCase):
     def test_finds_line_refs_in_several_spellings(self):
         import drift
-        refs = drift.find_line_refs('See `app/main.py:12`, `lib/x.gd` 1165줄 근처, and `util.ts` line 40.')
-        self.assertEqual(refs, [('app/main.py', 12), ('lib/x.gd', 1165), ('util.ts', 40)])
+        refs = drift.find_line_refs('See `app/main.py:12`, `lib/x.py` 120줄 근처, and `util.ts` line 40.')
+        self.assertEqual(refs, [('app/main.py', 12), ('lib/x.py', 120), ('util.ts', 40)])
 
     def test_line_ref_past_the_end_and_moved_since(self):
         code = ''.join(f'line {i}\n' for i in range(50))

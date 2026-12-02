@@ -42,7 +42,7 @@ else:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import drift  # noqa: E402
 
-VERSION = '0.7.1'
+VERSION = '0.7.2'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
@@ -348,8 +348,40 @@ def units(text):
 
 # ---------- semantic first pass (lexicon) ----------
 
-EN_WORDS = set('the to of and with that this you your when from are if by must should never always'
-               ' before after into can any only not use for is it be'.split())
+EN_WORDS = set(
+    'the to of and with that this you your when from are if by must should never always'
+    ' before after into can any only not use for is it be do does did have has had'
+    ' will would may might all each every no or in on at as an a'.split()
+)
+
+NON_EN_LATIN = {
+    'es': set('el la los las un una unos unas y o pero porque para por con sin sobre entre cuando antes después siempre nunca haz hagas debe deben puedes puede esta este esto ese esa eso son es está están equipo rama'.split()),
+    'fr': set('le la les un une des du de et ou mais parce que pour avec sans sur entre quand avant après toujours jamais ne pas doit doivent peut peuvent est sont dans cette cet ces'.split()),
+    'de': set('der die das ein eine einen einem einer und oder aber weil für mit ohne auf über wenn bevor nach immer niemals nicht muss müssen darf dürfen kann können ist sind im zum zur zu'.split()),
+    'pt': set('o os as um uma uns umas e ou mas porque para com sem sobre entre quando antes depois sempre nunca não deve devem pode podem está são neste nesta isso'.split()),
+    'it': set('il lo la i gli le un una uno e o ma perché per con senza su tra quando prima dopo sempre mai non deve devono può possono è sono questo questa questi'.split()),
+}
+NON_EN_EXCL = {k: v - EN_WORDS for k, v in NON_EN_LATIN.items()}
+
+
+def _latin_words(text):
+    """Prose words in Latin script, dropping inline code, URLs, and snake_case/camelCase identifiers."""
+    prose = re.sub(r'`[^`]*`|\]\([^)]*\)|https?://\S+', ' ', text)
+    out = []
+    for tok in re.findall(r"[A-Za-zÀ-ÿĀ-ž_']+", prose):
+        tok = tok.strip("'")
+        if not tok or '_' in tok or re.search(r'[a-z][A-Z]|[A-Z]{2,}[a-z]', tok):
+            continue
+        low = tok.lower()
+        if len(low) == 1 and low not in ('a', 'y', 'o', 'e', 'i'):
+            continue
+        out.append(low)
+    return out
+
+
+def _latin_accents(text):
+    prose = re.sub(r'`[^`]*`|\]\([^)]*\)|https?://\S+', ' ', text)
+    return sum(1 for ch in prose if ch.isalpha() and 0xC0 <= ord(ch) < 0x250)
 
 
 def script(text):
@@ -384,12 +416,24 @@ def script(text):
 
 
 def latin_language(texts):
-    """English or not, decided once per file from its Latin-script units. Short imperative lines
-    ("Add debug prints") carry no function words, so a per-line test would misjudge them."""
-    words = re.findall(r"[a-zà-ÿ']+", re.sub(r'`[^`]*`|\]\([^)]*\)|https?://\S+', ' ', ' '.join(texts)).lower())
-    if len(words) < 40:
+    """Identify the dominant Latin-script language of a file without misclassifying technical English."""
+    joined = ' '.join(texts)
+    words = _latin_words(joined)
+    if len(words) < 12:
         return 'en'      # too little to tell; stray Latin lines in a non-Latin file are usually English
-    return 'en' if sum(w in EN_WORDS for w in words) / len(words) >= 0.08 else 'latin-other'
+    en_hits = sum(w in EN_WORDS for w in words)
+    best_lang, other_hits = max(((k, sum(w in ws for w in words)) for k, ws in NON_EN_EXCL.items()),
+                                key=lambda kv: kv[1])
+    if other_hits >= 3 and other_hits / len(words) >= 0.06 and other_hits > en_hits:
+        return best_lang
+    if en_hits / len(words) >= 0.06:
+        return 'en'
+    accents = _latin_accents(joined)
+    if accents >= 6 and en_hits / len(words) < 0.04:
+        return 'latin-other'
+    if len(words) >= 40 and en_hits / len(words) < 0.03:
+        return 'latin-other'
+    return 'en'
 
 
 def load_lexicon(path=None):
@@ -819,11 +863,20 @@ def file_language(us):
 
 
 def unit_latin(text):
-    """English or not for one long Latin unit, or None when it is too short to tell on its own."""
-    words = re.findall(r"[a-zà-ÿ']+", re.sub(r'`[^`]*`|\]\([^)]*\)|https?://\S+', ' ', text).lower())
-    if len(words) < 12:
+    """Language for one Latin unit when clear, or None to inherit the file's language."""
+    words = _latin_words(text)
+    if len(words) < 8:
         return None
-    return 'en' if sum(w in EN_WORDS for w in words) / len(words) >= 0.08 else 'latin-other'
+    en_hits = sum(w in EN_WORDS for w in words)
+    best_lang, other_hits = max(((k, sum(w in ws for w in words)) for k, ws in NON_EN_EXCL.items()),
+                                key=lambda kv: kv[1])
+    if other_hits >= 2 and other_hits / len(words) >= 0.08 and other_hits > en_hits:
+        return best_lang
+    if en_hits >= 2 and en_hits / len(words) >= 0.08 and en_hits >= other_hits:
+        return 'en'
+    if _latin_accents(text) >= 3 and en_hits == 0:
+        return 'latin-other'
+    return None
 
 
 def sha(text):
@@ -1070,14 +1123,21 @@ def summarize(audit):
     for x in fsum.values():
         x.update(lines=0, directive=0, no_reason=0, unjudged=0)
     langs = defaultdict(int)
+    unjudged_langs = defaultdict(int)
+    unjudged_samples = []
     for r in recs:
         x = fsum[r['file']]
         x['lines'] += 1
-        x['unjudged'] += r['directive'] is None
+        is_unj = r['directive'] is None
+        x['unjudged'] += is_unj
         x['directive'] += bool(r['directive'])
         x['no_reason'] += bool(r['directive']) and not r['reason']
         if r.get('lang'):
             langs[r['lang']] += 1
+            if is_unj:
+                unjudged_langs[r['lang']] += 1
+        if is_unj and len(unjudged_samples) < 40:
+            unjudged_samples.append(dict(file=r['file'], line=r['line'], lang=r.get('lang'), text=r['text'][:140]))
     layers = defaultdict(lambda: dict(files=0, bytes=0, est_tokens=0, lines=0, directive=0, no_reason=0, unjudged=0))
     for x in fsum.values():
         L = layers[x['layer']]
@@ -1104,6 +1164,7 @@ def summarize(audit):
         duplicate_clusters=audit.get('duplicate_clusters', 0),
         languages=dict(sorted(langs.items(), key=lambda kv: -kv[1])),
         unjudged=unjudged, unjudged_pct=round(100 * unjudged / worded) if worded else 0,
+        unjudged_languages=dict(sorted(unjudged_langs.items(), key=lambda kv: (-kv[1], kv[0]))),
         tools=len(audit.get('tools', [])),
         tool_problems=sum(bool(t.get('problems')) for t in audit.get('tools', [])),
         tool_forks=len(audit.get('tool_forks', [])),
@@ -1115,6 +1176,10 @@ def summarize(audit):
     for k in ('estimate', 'lexicon_check'):
         if k in prev:
             audit['summary'][k] = prev[k]
+    if unjudged_samples:
+        audit['unjudged_units'] = unjudged_samples
+    else:
+        audit.pop('unjudged_units', None)
     return audit['summary']
 
 
@@ -1298,9 +1363,10 @@ def main():
         print(f"note: {len(m['unfollowed'])} linked docs not read (deeper than --follow-depth {follow_depth})",
               file=sys.stderr)
     if s['unjudged']:
+        ul = s.get('unjudged_languages') or {}
+        detail = ', '.join(f'{k}: {v}' for k, v in ul.items()) if ul else ', '.join(k for k in s['languages'] if k not in load_lexicon(a.lexicon))
         print(f"note: {s['unjudged']} units ({s['unjudged_pct']}%) are in a language with no word list "
-              f"({', '.join(k for k in s['languages'] if k not in load_lexicon(a.lexicon))}). "
-              f"They are not counted above. Run label.py so a reader judges them.", file=sys.stderr)
+              f"({detail}). They are not counted above. Run label.py so a reader judges them.", file=sys.stderr)
     keys = [k.strip() for k in fail_str.split(',') if k.strip()]
     bad = [k for k in keys if k not in s or not isinstance(s[k], int)]
     if bad:

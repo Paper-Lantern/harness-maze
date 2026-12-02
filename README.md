@@ -9,7 +9,7 @@
 
 Agents run on instruction files (`CLAUDE.md`, `AGENTS.md`, `.claude/rules`, skills, hooks, Cursor rules) that grow one incident at a time until nobody knows what the agent actually reads or where two rules send it opposite ways. `harness-maze` audits those files **as data** and **as an algorithm**, and compiles everything into one self-contained HTML map.
 
-**Live interactive maps:** [Gallery](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [101-file game studio](https://paper-lantern.github.io/harness-maze/fantasy-survival/) · [microsoft/vscode](https://paper-lantern.github.io/harness-maze/vscode/) · [n8n-io/n8n](https://paper-lantern.github.io/harness-maze/n8n/) · [claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
+**Live interactive maps:** [Gallery](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [microsoft/vscode](https://paper-lantern.github.io/harness-maze/vscode/) · [n8n-io/n8n](https://paper-lantern.github.io/harness-maze/n8n/) · [claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
 
 ![Three agents walking the maze of the example harness: two turn into dead ends, all three stop before the exit](docs/demo.gif)
 
@@ -79,7 +79,7 @@ Use `harness-maze init` to create `.harness-maze.json` with project `include` gl
 | **Repetition** | A rule copied into five files gets edited in one. That is where the next contradiction comes from. |
 | **Tools & hooks with a problem** | A rule or `.claude/settings.json` hook that runs `scripts/x.sh --fast` is a call. If the script is gone, the flag is not in its source, or the data file it reads is missing or stale, the agent hits a wall. |
 | **Two tools for one job** | Two docs that each point at a different script for the same task. The agent uses whichever doc it read first, and the two scripts drift apart. |
-| **Line numbers that moved** | "The guard is around line 1165 of `level.gd`." Each line a rule names is checked against the file: is it still there, and how many commits changed the file after the rule was written. |
+| **Line numbers that moved** | "The guard is around line 120 of `app.py`." Each line a rule names is checked against the file: is it still there, and how many commits changed the file after the rule was written. |
 | **Where the work is, where the rules point** | Commits per code folder in the last 30 days against how often the rules name that folder or a file in it. A busy folder the harness hardly names usually means a map that describes the previous system. |
 
 ## How it works
@@ -91,7 +91,7 @@ scan.py   ──►  audit.json  ──►  label.py  ─┐
 you/agent ──────────────────►  flows.json  ─┘
 ```
 
-1. **`scan.py`** (`harness-maze scan`) does everything that needs no understanding of the words, so it works in any language. It discovers instruction files across Claude Code, Codex, Cursor, Gemini CLI, Copilot, and Windsurf by *layer* (`auto`, `path`, `skill`, `read`, `memory`), follows `@imports` and markdown links (`--follow-depth`, default 3), checks `.claude/settings.json` hook commands, traces referenced scripts/flags/data files, checks line refs and git folder attention, and makes a first-pass directive/reason guess in English and Korean ([`lexicon.json`](skills/harness-maze/scripts/lexicon.json)). Uncovered languages are reported as *unjudged*, never counted as zero.
+1. **`scan.py`** (`harness-maze scan`) does everything that needs no understanding of the words, so it works in any language. It discovers instruction files across Claude Code, Codex, Cursor, Gemini CLI, Copilot, and Windsurf by *layer* (`auto`, `path`, `skill`, `read`, `memory`), follows `@imports` and markdown links (`--follow-depth`, default 3), checks `.claude/settings.json` hook commands, traces referenced scripts/flags/data files, checks line refs and git folder attention, and makes a first-pass directive/reason guess in English and Korean ([`lexicon.json`](skills/harness-maze/scripts/lexicon.json)). English technical tables and code identifiers stay in `en`, while uncovered prose languages (`es`, `fr`, `de`, `pt`, `it`, `ja`, `zh`, `latin-other`) are broken down by language, file, and sample unit as *unjudged*, never counted as zero.
 2. **`label.py`** (`harness-maze label`) replaces that guess with a reader's judgement (`rule`, `fact`, `pointer`, `data`, `other`, plus whether a rule says why) with 95% bootstrap intervals above 150 units, `--reuse` across rescans, and `agree` for Cohen's kappa.
 3. **`flows.json`** is the algorithm view: for each entry point you trace steps (`read`, `branch`, `act`, `conflict`, `dead`, `ambig`, `first`) to the first real action, quote contradictions verbatim, list loops, and optionally send fresh model walkers through ([`flows-format.md`](skills/harness-maze/references/flows-format.md)).
 4. **`render.py`** (`harness-maze render`) validates `flows.json` against `audit.json` (rejecting unknown files or unverified contradiction quotes unless marked `"unverified": "why"`) and writes one self-contained `maze.html` with light/dark mode, walker trail focus, deep links, SVG export, and Markdown copy.
@@ -110,17 +110,14 @@ python3 $S/render.py audit.json flows.json -o maze.html
 
 The skill measures and does not fix. [`reading-the-map.md`](skills/harness-maze/references/reading-the-map.md) lists what each finding usually means.
 
-## Public OSS & real harnesses
+## Public OSS & example harnesses
 
 | Harness | Size & Scope | What the map surfaced | Interactive map |
 |---|---|---|---|
-| **[FantasySurvival](examples/fantasy-survival)** | 2 repos, 101 files, 2.2 MB (KO) | Static checks were clean (`0` dead links), yet all 3 model walkers got lost on a live pointer to a code map of the *previous* game. | [Open map](https://paper-lantern.github.io/harness-maze/fantasy-survival/) |
 | **[microsoft/vscode](examples/vscode)** | 108 files, 1.87 MB (`16.4 KB` auto/turn) | Quote-verified contradiction (`copilot-instructions.md:101` JSDoc vs `coding-guidelines:31` "Default to NO comment"), 27 twin-file duplicate pairs, missing `pnpm run lint`/`test-build-scripts`, and dead `agentHost` paths. | [Open map](https://paper-lantern.github.io/harness-maze/vscode/) |
-| **[n8n-io/n8n](examples/n8n)** | 182 files, 1.96 MB (`24.7 KB` auto/turn) | 10,035 rule units, 90 duplicate pairs, and 6 tool forks including stale cleanup script `bin/seedInstance/seedInstance.mjs` vs live `scripts/instance-seeding/seedInstance.mjs`. | [Open map](https://paper-lantern.github.io/harness-maze/n8n/) |
+| **[n8n-io/n8n](examples/n8n)** | 182 files, 1.96 MB (`24.7 KB` auto/turn) | 10,036 rule units, 89 duplicate pairs, and 6 tool forks including stale cleanup script `bin/seedInstance/seedInstance.mjs` vs live `scripts/instance-seeding/seedInstance.mjs`. | [Open map](https://paper-lantern.github.io/harness-maze/n8n/) |
 | **[anthropics/claude-code-action](examples/claude-code-action)** | 10 files, 27.9 KB (`5.7 KB` auto/turn) | Clean 5-subagent + 3-command setup (`0/25` dead links, `0/8` tool problems); tracing surfaced generic web-app security prompts and leftover `android`/`ios` label instructions. | [Open map](https://paper-lantern.github.io/harness-maze/claude-code-action/) |
 | **[astral-sh/ruff](examples/ruff)** | 18 files at depth 1 (`20.1 KB` auto `@AGENTS.md`) | Thorough 6-skill setup and verified `.claude/settings.json` hook; `triage-ty-issue/SKILL.md:83` points to two missing `docs/reference/` files. | [Open map](https://paper-lantern.github.io/harness-maze/ruff/) |
-
-![Three models walking three entries of a real harness](docs/fantasy-survival.gif)
 
 ## How well does it measure
 
@@ -176,7 +173,7 @@ What harness-maze adds is the algorithm view: which files an agent actually read
 
 ## Limits
 
-- Without `label.py`, directive/reason is a word-list guess, English and Korean only. Long Latin-script units are sorted into English or not one by one. Trust the direction, not the last digit.
+- Without `label.py`, directive/reason word-list guessing covers English and Korean only. Identifier-heavy technical tables stay in `en`, and long Latin-script units outside English are sorted into `es`, `fr`, `de`, `pt`, `it`, or `latin-other` and listed under `unjudged` with file/sample details so a reader can judge them with `label.py`. Trust the direction, not the last digit.
 - Estimated tokens (`est_tokens`) use a lightweight character heuristic (CJK-aware), not a model-specific BPE tokenizer.
 - The evaluation above has one labeller and English public files only. The Korean list was tuned on a private harness and is not in the public gold set. The behaviour experiment is small and uses stated decisions; loops and reading cost were not tested. Agreement between two tracers was measured on two harnesses only.
 - KB read is a lower bound: files counted once, tool output and conversation ignored.
@@ -192,7 +189,7 @@ action.yml               composite GitHub Action for PR summaries, SARIF & CI ga
 harness_maze/            CLI wrapper delegating directly to the canonical scripts
 .claude-plugin/          Claude Code plugin + marketplace manifests
 skills/harness-maze/     SKILL.md, references/, and canonical scripts/ (stdlib only)
-examples/                tiny-shop, fantasy-survival, claude-code-action, ruff
+examples/                tiny-shop, vscode, n8n, claude-code-action, ruff
 docs/                    GitHub Pages gallery, demo GIF/PNG, and og-card.png
 eval/                    public gold labels, evaluation scripts, and raw runs
 tests/                   python3 -m unittest discover tests
