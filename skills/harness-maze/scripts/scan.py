@@ -33,13 +33,16 @@ an error bar on the result; see SKILL.md step 2.
 
 Standard library only.
 """
-import argparse, hashlib, json, os, re, shlex, subprocess, sys, time, unicodedata
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import drift  # noqa: E402
+import argparse, fnmatch, hashlib, json, os, re, shlex, subprocess, sys, time, unicodedata
 from collections import defaultdict
 
-VERSION = '0.6.1'
+if __package__:
+    from . import drift
+else:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import drift  # noqa: E402
+
+VERSION = '0.7.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
@@ -56,8 +59,11 @@ DEFAULT_SOURCES = [
     ('.claude/rules/**/*.md', 'path'), ('.cursor/rules/**/*.mdc', 'path'), ('.cursor/rules/**/*.md', 'path'),
     ('.github/instructions/**/*.instructions.md', 'path'),
     ('.claude/skills/**/SKILL.md', 'skill'), ('.agents/skills/**/SKILL.md', 'skill'),
+    ('.cursor/skills/**/SKILL.md', 'skill'), ('.gemini/skills/**/SKILL.md', 'skill'),
+    ('.codex/skills/**/SKILL.md', 'skill'),
     ('skills/**/SKILL.md', 'skill'), ('plugins/*/skills/**/SKILL.md', 'skill'),
     ('.claude/agents/**/*.md', 'skill'), ('.claude/commands/**/*.md', 'skill'),
+    ('.github/agents/**/*.md', 'skill'),
 ]
 
 LINK_EXT = r"(?:md|mdc|mdx|rst|txt|py|mjs|cjs|js|jsx|ts|tsx|json|sh|yml|yaml|toml|html|css|rs|go|rb|java|kt|swift|c|h|cpp|cs|sql)"
@@ -153,6 +159,7 @@ def rule_layer(rel, text, layer):
 
 
 DOC_EXT = re.compile(r'\.(md|mdc|mdx|txt|rst)$', re.I)
+SKIP_FOLLOW = re.compile(r'(?i)(?:^|/)(?:changelog|changes|history|license|code_of_conduct)(?:\.[^/]+)?$|(?:^|/)changelogs/')
 
 
 def resolve_in_root(ref, file_path, root, rels):
@@ -236,7 +243,7 @@ def discover(root, includes, follow_depth=3, follow_symlinks=True):
                 rel = resolve_in_root(ref, f['path'], root, rels)
                 if rel is None or os.path.realpath(os.path.join(root, *rel.split('/'))) in seen:
                     continue
-                if depth[id(f)] >= follow_depth:
+                if depth[id(f)] >= follow_depth or SKIP_FOLLOW.search(rel):
                     unfollowed.append((f['rel'], ln, rel))
                     continue
                 g = add(rel, 'read', linked_by=f['rel'])
@@ -466,9 +473,23 @@ def near_duplicates(D, threshold):
 # ---------- tools ----------
 
 SCRIPT_EXT = r'(?:sh|bash|py|mjs|cjs|js|ts|rb|pl|ps1)'
+SHELL_LANGS = {'', 'sh', 'bash', 'zsh', 'shell', 'console', 'pwsh', 'powershell', 'cmd', 'fish'}
 RUN_RX = re.compile(r'(?:^|[\s;&|(])(?:node|python3?|bash|sh|zsh|deno(?:\s+run)?|bun|tsx|ts-node|ruby|perl|pwsh)\s+'
                     r'(?:-\S+\s+)*([\w.@~/\-]+\.' + SCRIPT_EXT + r')(?![\w.])(.*)')
-BARE_RX = re.compile(r'(?:^|[\s;&|(])(\.{0,2}/?[\w.@\-]+(?:/[\w.@\-]+)+\.' + SCRIPT_EXT + r')(?![\w.])(.*)')
+BARE_RX = re.compile(r'^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*(\.{0,2}/?[\w.@\-]+(?:/[\w.@\-]+)+\.' + SCRIPT_EXT + r')(?![\w.])(.*)')
+PLACEHOLDER_PATH_RX = re.compile(
+    r'(?:^/(?:var/)?tmp/|'
+    r'(?:^|/)path/to/|'
+    r'(?:^|/)my[_-]?(?:project|app|repo)/|'
+    r'(?:^|/)your[_-]?(?:project|app|repo)/|'
+    r'(?:^|/)(?:foo|bar|baz|qux)\.[A-Za-z0-9]+$|'
+    r'\b(?:MINOR|MAJOR|PATCH)\b|'
+    r'[-_]ISSUE(?:\.[A-Za-z0-9]+)?$)'
+)
+
+
+def is_placeholder_path(ref):
+    return bool(PLACEHOLDER_PATH_RX.search(str(ref).replace('\\', '/')))
 PKG_RX = re.compile(r'(?:^|[\s;&|(])(npm|pnpm|yarn|bun)\s+(run\s+)?([\w:.\-]+)(.*)')
 MAKE_RX = re.compile(r'(?:^|[\s;&|(])make\s+(?:-\S+\s+)*([A-Za-z_][\w.\-]*)(.*)')
 PKG_BUILTIN = {'install', 'i', 'ci', 'add', 'remove', 'rm', 'uninstall', 'update', 'up', 'init', 'publish', 'exec',
@@ -554,14 +575,22 @@ def commands(text):
 
 
 def fenced_lines(text):
-    """(line_no, line) inside fenced code blocks: command catalogues often live there."""
+    """(line_no, line) inside shell-like fenced code blocks: command catalogues often live there."""
     fence = None
+    keep = False
     for i, raw in enumerate(text.split('\n'), 1):
         m = FENCE.match(raw)
         if m and (fence is None or fence == m.group(1)):
-            fence = None if fence else m.group(1)
+            if fence is None:
+                info = raw[m.end():].strip()
+                lang = re.split(r'[\s,{]+', info, maxsplit=1)[0].lower() if info else ''
+                fence = m.group(1)
+                keep = lang in SHELL_LANGS
+            else:
+                fence = None
+                keep = False
             continue
-        if fence:
+        if fence and keep:
             yield i, raw.strip().lstrip('$ ')
 
 
@@ -669,6 +698,8 @@ class Tools:
         bases = ([os.path.dirname(file_path)] if file_path else []) + self.roots
         if kind == 'script':
             p = self.find(name, bases)
+            if p is None and is_placeholder_path(name):
+                return None
             key, root = self.label(p) if p else (os.path.normpath(name).replace(os.sep, '/').lstrip('./'), None)
             row = self.rows.get(key) or dict(key=key, kind='script', name=name, path=key if p else None, exists=bool(p))
         elif kind == 'pkg':
@@ -799,8 +830,99 @@ def sha(text):
     return hashlib.sha1(text.encode('utf-8')).hexdigest()
 
 
+def est_tokens(text):
+    """Rough CJK-aware token estimate (not a model tokenizer count)."""
+    if not text or not text.strip():
+        return 0
+    cjk = sum(1 for ch in text
+              if 0xAC00 <= ord(ch) <= 0xD7A3 or 0x1100 <= ord(ch) <= 0x11FF or 0x3130 <= ord(ch) <= 0x318F
+              or 0x3040 <= ord(ch) <= 0x30FF or 0x4E00 <= ord(ch) <= 0x9FFF or 0x3400 <= ord(ch) <= 0x4DBF)
+    other = len(text) - cjk
+    return max(1, round(cjk / 1.5 + other / 4.0))
+
+
+def matches_any(value, patterns):
+    if not patterns:
+        return False
+    val = str(value).replace('\\', '/')
+    stripped = val.lstrip('./')
+    for pat in patterns:
+        p = str(pat).strip()
+        if not p:
+            continue
+        if p.startswith('re:'):
+            if re.search(p[3:], val):
+                return True
+        elif fnmatch.fnmatchcase(val, p) or fnmatch.fnmatchcase(stripped, p):
+            return True
+        elif p.endswith('/') and (val.startswith(p) or ('/' + p) in val):
+            return True
+        elif stripped == p.lstrip('./') or stripped.endswith('/' + p.lstrip('./')):
+            return True
+    return False
+
+
+def load_config(path):
+    try:
+        cfg = load(path)
+    except (OSError, ValueError) as exc:
+        sys.exit(f'could not read config {path}: {exc}')
+    if not isinstance(cfg, dict):
+        sys.exit(f'config {path} must be a JSON object')
+    return cfg
+
+
+def resolve_config(roots, config_path=None, no_config=False):
+    if config_path:
+        if not os.path.isfile(config_path):
+            sys.exit(f'config file not found: {config_path}')
+        p = os.path.abspath(config_path)
+        return load_config(p), p
+    if no_config or len(roots) != 1:
+        return {}, None
+    cand = os.path.join(os.path.abspath(roots[0]), '.harness-maze.json')
+    if os.path.isfile(cand):
+        return load_config(cand), cand
+    return {}, None
+
+
+def _iter_hook_commands(obj):
+    if isinstance(obj, dict):
+        cmd = obj.get('command')
+        if isinstance(cmd, str) and cmd.strip():
+            yield cmd.strip()
+        for v in obj.values():
+            yield from _iter_hook_commands(v)
+    elif isinstance(obj, list):
+        for x in obj:
+            yield from _iter_hook_commands(x)
+
+
+def scan_claude_hooks(root, prefix, tools):
+    """Check hook commands in .claude/settings.json without adding JSON to prose records."""
+    path = os.path.join(root, '.claude', 'settings.json')
+    if not os.path.isfile(path):
+        return 0
+    try:
+        data = load(path)
+    except (OSError, ValueError):
+        return 0
+    hooks = data.get('hooks') if isinstance(data, dict) else None
+    if not isinstance(hooks, (dict, list)):
+        return 0
+    count = 0
+    label = prefix + '.claude/settings.json'
+    for raw_cmd in _iter_hook_commands(hooks):
+        count += 1
+        cmd = re.sub(r'["\']?\$\{?CLAUDE_PROJECT_DIR\}?["\']?/', '', raw_cmd)
+        for kind, name, args in tool_mentions(cmd, fenced=True):
+            tools.add(kind, name, args, label, path, 1)
+    return count
+
+
 def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_path=None, follow_depth=3,
-         follow_symlinks=True, externals=(), dates='git', stale_days=30, now=None, active_days=30):
+         follow_symlinks=True, externals=(), dates='git', stale_days=30, now=None, active_days=30,
+         ignore_links=(), ignore_tools=(), concepts_dict=None, config_label=None):
     roots = [os.path.abspath(r) for r in roots]
     multi = len(roots) > 1
     lex = load_lexicon(lexicon_path)
@@ -826,12 +948,17 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
     if not files:
         sys.exit('No instruction files found. Point at a repo root or add --include GLOB:LAYER.')
 
-    concepts = load(concepts_path) if concepts_path else {}
+    concepts = dict(concepts_dict) if concepts_dict else (load(concepts_path) if concepts_path else {})
     tools = Tools(roots, multi, dates, stale_days, now)
+    hooks_checked = 0
+    for r in roots:
+        prefix = os.path.basename(r) + '/' if multi else ''
+        hooks_checked += scan_claude_hooks(r, prefix, tools)
     recs, fsum = [], {}
     for f in files:
         label, text = f['label'], f['text']
-        x = fsum[label] = dict(layer=f['layer'], bytes=len(text.encode('utf-8')), chars=len(text), lines=0,
+        x = fsum[label] = dict(layer=f['layer'], bytes=len(text.encode('utf-8')), chars=len(text),
+                               est_tokens=est_tokens(text), lines=0,
                                directive=0, no_reason=0, unjudged=0, links=0, dead_links=0)
         for k in ('imported_by', 'linked_by', 'origin'):
             if f.get(k):
@@ -853,12 +980,15 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
                 ref = m.group(1) or m.group(2)
                 if re.match(r'https?:|mailto:', ref) or re.search(r'[*<>{}$]|\.\.\.', ref):
                     continue
-                refs.append(dict(ref=ref, ok=link_ok(ref, f['path'], roots, index)))
+                ok = link_ok(ref, f['path'], roots, index)
+                if not ok and is_placeholder_path(ref):
+                    continue
+                refs.append(dict(ref=ref, ok=ok))
             used = []
             for cmd in commands(u['text']):
                 for kind, name, args in tool_mentions(cmd):
                     k = tools.add(kind, name, args, label, f['path'], u['line'])
-                    if k not in used:
+                    if k and k not in used:
                         used.append(k)
             uid = hashlib.sha1(f"{label}:{u['line']}:{u['text']}".encode('utf-8')).hexdigest()[:10]
             rec = dict(id=uid, file=label, layer=f['layer'], line=u['line'], end=u['end'], section=u['section'],
@@ -883,12 +1013,29 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
                 hit[r['file']].append(r['line'])
         chits[name] = dict(hit)
     trows = tools.result()
+    ignored_tools = 0
+    if ignore_tools:
+        for t in trows:
+            if t['problems'] and (matches_any(t['key'], ignore_tools) or matches_any(t['name'], ignore_tools)):
+                t['ignored'] = True
+                t['ignored_problems'] = t['problems']
+                t['problems'] = []
+                ignored_tools += 1
 
-    dead = [dict(file=r['file'], line=r['line'], ref=l['ref']) for r in recs for l in r['links'] if not l['ok']]
-    dead += [dict(file=f, line=ln, ref=ref) for f, ln, ref in dead_imports]
+    raw_dead = [dict(file=r['file'], line=r['line'], ref=l['ref']) for r in recs for l in r['links'] if not l['ok']]
+    raw_dead += [dict(file=f, line=ln, ref=ref) for f, ln, ref in dead_imports]
     for f, _, _ in dead_imports:
         fsum[f]['links'] += 1
         fsum[f]['dead_links'] += 1
+    dead = []
+    ignored_links = 0
+    for d in raw_dead:
+        if ignore_links and (matches_any(d['ref'], ignore_links) or matches_any(f"{d['file']}:{d['ref']}", ignore_links)):
+            ignored_links += 1
+            fsum[d['file']]['dead_links'] = max(0, fsum[d['file']]['dead_links'] - 1)
+        else:
+            dead.append(d)
+
     hashes = {f['label']: sha(f['text']) for f in files}
     meta = dict(tool='harness-maze', tool_version=VERSION,
                 options=dict(includes=sorted(includes), externals=sorted(s.partition('=')[0] for s in externals),
@@ -898,6 +1045,12 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
                              dates=dates, stale_days=stale_days),
                 harness=sha('\n'.join(f'{k}:{v}' for k, v in sorted(hashes.items())))[:16],
                 file_hashes=hashes, symlinks=symlinks, unfollowed=unfollowed)
+    if config_label:
+        meta['config'] = config_label
+    if ignore_links or ignore_tools:
+        meta['ignored'] = dict(links=ignored_links, tools=ignored_tools)
+    if hooks_checked:
+        meta['hooks_checked'] = hooks_checked
     by_label = {f['label']: f for f in files}
     lrefs = drift.line_refs(recs, by_label, roots, rels_by_root, dates)
     att = drift.attention(recs, roots, multi, active_days) if dates == 'git' and active_days else None
@@ -925,13 +1078,13 @@ def summarize(audit):
         x['no_reason'] += bool(r['directive']) and not r['reason']
         if r.get('lang'):
             langs[r['lang']] += 1
-    layers = defaultdict(lambda: dict(files=0, bytes=0, lines=0, directive=0, no_reason=0, unjudged=0))
+    layers = defaultdict(lambda: dict(files=0, bytes=0, est_tokens=0, lines=0, directive=0, no_reason=0, unjudged=0))
     for x in fsum.values():
         L = layers[x['layer']]
         L['files'] += 1
-        for k in ('bytes', 'lines', 'directive', 'no_reason', 'unjudged'):
-            L[k] += x[k]
-    tot = lambda k: sum(x[k] for x in fsum.values())
+        for k in ('bytes', 'est_tokens', 'lines', 'directive', 'no_reason', 'unjudged'):
+            L[k] += x.get(k, 0)
+    tot = lambda k: sum(x.get(k, 0) for x in fsum.values())
     by = defaultdict(int)
     for r in recs:
         by[r.get('by', 'lexicon')] += 1
@@ -939,8 +1092,11 @@ def summarize(audit):
     unjudged = tot('unjudged')
     prev = audit.get('summary', {})
     audit['layers'] = dict(layers)
+    auto_layer = layers.get('auto', {})
     audit['summary'] = dict(
-        files=len(fsum), bytes=tot('bytes'), chars=tot('chars'), lines=len(recs),
+        files=len(fsum), bytes=tot('bytes'), chars=tot('chars'), est_tokens=tot('est_tokens'),
+        auto_bytes=auto_layer.get('bytes', 0), auto_est_tokens=auto_layer.get('est_tokens', 0),
+        lines=len(recs),
         directive=tot('directive'), no_reason=tot('no_reason'),
         no_reason_pct=round(100 * tot('no_reason') / tot('directive')) if tot('directive') else 0,
         links=tot('links'), dead_links=len(audit['dead_links']),
@@ -962,24 +1118,117 @@ def summarize(audit):
     return audit['summary']
 
 
+def format_markdown(audit):
+    s = audit['summary']
+    m = audit.get('meta', {})
+    lines = [
+        f"## harness-maze audit ({m.get('tool_version', VERSION)})",
+        '',
+        '| Metric | Value |',
+        '|---|---|',
+        f"| Files / Rule units | {s['files']} files, {s['bytes'] / 1024:.1f} KB, {s['lines']} units |",
+        f"| Always-on (`auto`) | {s.get('auto_bytes', 0) / 1024:.1f} KB (~{s.get('auto_est_tokens', 0):,} est. tokens/turn) |",
+        f"| Directives without a reason | {s['no_reason']} / {s['directive']} ({s['no_reason_pct']}%, {s.get('method', 'lexicon')}) |",
+        f"| Dead links | {s['dead_links']} / {s['links']} |",
+        f"| Tools with problems / forks | {s['tool_problems']} / {s['tools']} ({s['tool_forks']} forks) |",
+        f"| Line refs moved | {s['stale_line_refs']} / {s['line_refs']} |",
+        f"| Attention gaps | {s['attention_flags']} |",
+        f"| Near-duplicate pairs | {s['duplicate_pairs']} |",
+    ]
+    if audit.get('dead_links'):
+        lines += ['', '### Dead links']
+        lines += [f"- `{d['file']}:{d['line']}` -> `{d['ref']}`" for d in audit['dead_links'][:15]]
+        if len(audit['dead_links']) > 15:
+            lines.append(f"- ... and {len(audit['dead_links']) - 15} more")
+    bad_tools = [t for t in audit.get('tools', []) if t.get('problems')]
+    if bad_tools:
+        lines += ['', '### Tools with problems']
+        for t in bad_tools[:15]:
+            refs = ', '.join(f"`{r['file']}:{r['line']}`" for r in t.get('refs', [])[:3])
+            lines.append(f"- `{t['key']}`: {'; '.join(t['problems'])} ({refs})")
+    stale = [x for x in audit.get('line_refs', []) if x.get('problem')]
+    if stale:
+        lines += ['', '### Line numbers that moved']
+        lines += [f"- `{x['file']}:{x['line']}` -> `{x['ref']}` line {x['target_line']}: {x['problem']}" for x in stale[:15]]
+    flagged = [f for f in (audit.get('attention') or {}).get('folders', []) if f.get('flag')]
+    if flagged:
+        lines += ['', '### Attention gaps']
+        lines += [f"- `{f['folder']}`: {f['flag']} ({round(100 * f['commit_share'])}% commits vs {round(100 * f['mention_share'])}% mentions)" for f in flagged[:10]]
+    return '\n'.join(lines)
+
+
+def format_sarif(audit):
+    rules = {
+        'dead_link': {'id': 'HM001', 'name': 'DeadLink', 'shortDescription': {'text': 'Link points to a missing file'}},
+        'tool_problem': {'id': 'HM002', 'name': 'ToolProblem', 'shortDescription': {'text': 'Referenced script, flag or data file has a problem'}},
+        'stale_line_ref': {'id': 'HM003', 'name': 'StaleLineRef', 'shortDescription': {'text': 'Line number reference may have drifted'}},
+        'attention_gap': {'id': 'HM004', 'name': 'AttentionGap', 'shortDescription': {'text': 'Code folder commits and harness mentions diverge'}},
+    }
+    results = []
+
+    def loc(file_label, line):
+        return [{'physicalLocation': {'artifactLocation': {'uri': str(file_label)},
+                                      'region': {'startLine': max(1, int(line or 1))}}}]
+
+    for d in audit.get('dead_links', []):
+        results.append({'ruleId': 'HM001', 'level': 'warning',
+                        'message': {'text': f"Dead link: {d['ref']}"},
+                        'locations': loc(d['file'], d['line'])})
+    for t in audit.get('tools', []):
+        if not t.get('problems'):
+            continue
+        ref = (t.get('refs') or [{'file': t['key'], 'line': 1}])[0]
+        results.append({'ruleId': 'HM002', 'level': 'warning',
+                        'message': {'text': f"Tool {t['key']}: {'; '.join(t['problems'])}"},
+                        'locations': loc(ref['file'], ref['line'])})
+    for x in audit.get('line_refs', []):
+        if not x.get('problem'):
+            continue
+        results.append({'ruleId': 'HM003', 'level': 'note',
+                        'message': {'text': f"{x['ref']} line {x['target_line']}: {x['problem']}"},
+                        'locations': loc(x['file'], x['line'])})
+    for f in (audit.get('attention') or {}).get('folders', []):
+        if not f.get('flag'):
+            continue
+        results.append({'ruleId': 'HM004', 'level': 'note',
+                        'message': {'text': f"{f['folder']}: {f['flag']} ({f['commits']} commits, {f['mentions']} mentions)"},
+                        'locations': loc(f['folder'], 1)})
+
+    return json.dumps({
+        '$schema': 'https://json.schemastore.org/sarif-2.1.0.json',
+        'version': '2.1.0',
+        'runs': [{
+            'tool': {'driver': {'name': 'harness-maze',
+                                'version': audit.get('meta', {}).get('tool_version', VERSION),
+                                'informationUri': 'https://github.com/Paper-Lantern/harness-maze',
+                                'rules': list(rules.values())}},
+            'results': results,
+        }],
+    }, ensure_ascii=False, indent=2)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('roots', nargs='+')
-    ap.add_argument('-o', '--out', default='audit.json')
+    ap.add_argument('-o', '--out', default=None, help='output audit JSON path (default: audit.json for summary format)')
+    ap.add_argument('--config', help='path to .harness-maze.json')
+    ap.add_argument('--no-config', action='store_true', help='ignore .harness-maze.json in the repo root')
+    ap.add_argument('--format', choices=('summary', 'json', 'markdown', 'sarif'), default='summary',
+                    help='stdout output format (default: one-line summary)')
     ap.add_argument('--include', action='append', default=[], help='extra files as GLOB:LAYER')
     ap.add_argument('--concepts', help='JSON {"rule name": "regex"} to count repetition')
     ap.add_argument('--dup-threshold', type=float, default=0.45)
     ap.add_argument('--lexicon', help='word lists to use instead of the bundled lexicon.json')
     ap.add_argument('--external', action='append', default=[], metavar='NAME[:LAYER]=FILE',
                     help='instructions that live outside the repo (platform or project text saved to a file)')
-    ap.add_argument('--follow-depth', type=int, default=3, help='how many links deep to follow docs (0: do not follow)')
+    ap.add_argument('--follow-depth', type=int, default=None, help='how many links deep to follow docs (0: do not follow)')
     ap.add_argument('--no-follow-symlinks', action='store_true', help='list symlinked folders but do not read them')
     ap.add_argument('--dates', choices=('git', 'mtime', 'off'), default='git',
                     help='how to date tools and their data files (off: reproducible output)')
-    ap.add_argument('--stale-days', type=int, default=30, help='a data file a tool reads is stale after this many days')
-    ap.add_argument('--active-days', type=int, default=30,
+    ap.add_argument('--stale-days', type=int, default=None, help='a data file a tool reads is stale after this many days')
+    ap.add_argument('--active-days', type=int, default=None,
                     help='window for "where the work is": commits per code folder over this many days (0: skip)')
-    ap.add_argument('--fail-on', default='', metavar='KEY[,KEY...]',
+    ap.add_argument('--fail-on', default=None, metavar='KEY[,KEY...]',
                     help='exit 1 if any of these summary counts is above zero, for CI: dead_links, tool_problems, '
                          'tool_forks, stale_line_refs, attention_flags, duplicate_pairs')
     ap.add_argument('--version', action='version', version=f'harness-maze {VERSION}')
@@ -987,28 +1236,72 @@ def main():
     for r in a.roots:
         if not os.path.isdir(r):
             sys.exit(f'not a directory: {r}')
-    out = scan(a.roots, a.include, a.concepts, a.dup_threshold, a.lexicon, a.follow_depth,
-               not a.no_follow_symlinks, a.external, a.dates, a.stale_days, active_days=a.active_days)
-    with open(a.out, 'w', encoding='utf-8') as fh:
-        json.dump(out, fh, ensure_ascii=False, indent=1)
+
+    cfg, cfg_path = resolve_config(a.roots, a.config, a.no_config)
+    cfg_dir = os.path.dirname(cfg_path) if cfg_path else None
+    cfg_label = None
+    if cfg_path:
+        for r in a.roots:
+            rel = os.path.relpath(cfg_path, os.path.abspath(r)).replace(os.sep, '/')
+            if not rel.startswith('../'):
+                cfg_label = rel
+                break
+        cfg_label = cfg_label or cfg_path
+
+    includes = list(cfg.get('include', [])) + list(a.include)
+    externals = list(cfg.get('external', [])) + list(a.external)
+    if cfg_dir and cfg.get('external'):
+        fixed_ext = []
+        for spec in externals:
+            lhs, eq, rhs = spec.partition('=')
+            if eq and not os.path.isabs(rhs) and not os.path.isfile(rhs) and os.path.isfile(os.path.join(cfg_dir, rhs)):
+                fixed_ext.append(f"{lhs}={os.path.join(cfg_dir, rhs)}")
+            else:
+                fixed_ext.append(spec)
+        externals = fixed_ext
+    concepts_dict = cfg.get('concepts') if isinstance(cfg.get('concepts'), dict) else None
+    concepts_path = a.concepts or (os.path.join(cfg_dir, cfg['concepts']) if isinstance(cfg.get('concepts'), str) and cfg_dir else None)
+    follow_depth = a.follow_depth if a.follow_depth is not None else cfg.get('follow_depth', 3)
+    stale_days = a.stale_days if a.stale_days is not None else cfg.get('stale_days', 30)
+    active_days = a.active_days if a.active_days is not None else cfg.get('active_days', 30)
+    ignore_links = cfg.get('ignore_links', [])
+    ignore_tools = cfg.get('ignore_tools', [])
+    cfg_fail = cfg.get('fail_on', [])
+    fail_str = a.fail_on if a.fail_on is not None else (','.join(cfg_fail) if isinstance(cfg_fail, list) else str(cfg_fail or ''))
+
+    out = scan(a.roots, includes, concepts_path, a.dup_threshold, a.lexicon, follow_depth,
+               not a.no_follow_symlinks, externals, a.dates, stale_days, active_days=active_days,
+               ignore_links=ignore_links, ignore_tools=ignore_tools, concepts_dict=concepts_dict,
+               config_label=cfg_label)
+    out_path = a.out if a.out is not None else ('audit.json' if a.format == 'summary' else None)
+    if out_path:
+        with open(out_path, 'w', encoding='utf-8') as fh:
+            json.dump(out, fh, ensure_ascii=False, indent=1)
     s = out['summary']
-    print(f"harness-maze {VERSION}: {s['files']} files, {s['bytes']/1024:.1f} KB, {s['lines']} rule units, {s['directive']} directives, "
-          f"{s['no_reason']} without a reason ({s['no_reason_pct']}%, word-list guess), "
-          f"{s['dead_links']}/{s['links']} dead links, {s['duplicate_pairs']} near-duplicate pairs, "
-          f"{s['tool_problems']}/{s['tools']} tools with a problem, {s['tool_forks']} tool forks, "
-          f"{s['stale_line_refs']}/{s['line_refs']} line refs moved, {s['attention_flags']} attention gaps -> {a.out}")
+    if a.format == 'json':
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+    elif a.format == 'markdown':
+        print(format_markdown(out))
+    elif a.format == 'sarif':
+        print(format_sarif(out))
+    else:
+        print(f"harness-maze {VERSION}: {s['files']} files, {s['bytes']/1024:.1f} KB, {s['lines']} rule units, {s['directive']} directives, "
+              f"{s['no_reason']} without a reason ({s['no_reason_pct']}%, word-list guess), "
+              f"{s['dead_links']}/{s['links']} dead links, {s['duplicate_pairs']} near-duplicate pairs, "
+              f"{s['tool_problems']}/{s['tools']} tools with a problem, {s['tool_forks']} tool forks, "
+              f"{s['stale_line_refs']}/{s['line_refs']} line refs moved, {s['attention_flags']} attention gaps -> {out_path}")
     m = out['meta']
     for l in m['symlinks']:
         print(f"symlinked folder {l['dir']} -> {l['to']}: {'read' if l['followed'] else 'NOT read (--no-follow-symlinks)'}",
               file=sys.stderr)
     if m['unfollowed']:
-        print(f"note: {len(m['unfollowed'])} linked docs not read (deeper than --follow-depth {a.follow_depth})",
+        print(f"note: {len(m['unfollowed'])} linked docs not read (deeper than --follow-depth {follow_depth})",
               file=sys.stderr)
     if s['unjudged']:
         print(f"note: {s['unjudged']} units ({s['unjudged_pct']}%) are in a language with no word list "
               f"({', '.join(k for k in s['languages'] if k not in load_lexicon(a.lexicon))}). "
               f"They are not counted above. Run label.py so a reader judges them.", file=sys.stderr)
-    keys = [k.strip() for k in a.fail_on.split(',') if k.strip()]
+    keys = [k.strip() for k in fail_str.split(',') if k.strip()]
     bad = [k for k in keys if k not in s or not isinstance(s[k], int)]
     if bad:
         sys.exit(f"--fail-on: unknown count {', '.join(bad)}")

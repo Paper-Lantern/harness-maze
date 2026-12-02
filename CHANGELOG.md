@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0
+
+- **One-command CLI and zero-dependency packaging.** Added `pyproject.toml` and unified `harness-maze` CLI (`harness-maze . --open`, `harness-maze init`, plus `scan`, `label`, `render`, `compare`). `skills/harness-maze/scripts/` remains the single canonical source.
+- **Static reading map when `flows.json` is absent.** Running `harness-maze .` or `render.py audit.json` without `flows.json` now draws an interactive layered SVG map of files, `@import`s, markdown links, dead links, and broken tools instead of an empty placeholder.
+- **Always-on context tax & broader agent coverage.** `scan.py` and the HTML report now surface `auto` layer bytes and CJK-aware estimated tokens (`est_tokens`, `auto_est_tokens`), scan `.cursor/skills`, `.gemini/skills`, `.codex/skills`, and `.github/agents`, and verify hook commands in `.claude/settings.json`.
+- **Project config & CI native outputs.** Added `.harness-maze.json` (`ignore_links`, `ignore_tools`, `include`, `fail_on`), `--format summary|json|markdown|sarif`, and a composite GitHub Action (`action.yml`).
+- **Interactive report upgrades.** Added manual light/dark toggle, `Copy Markdown` and `Download SVG` buttons, walker trail focus pills, `1×`/`2×` playback speed, `#entry=...&step=...` deep links, and searchable/expandable tables for large harnesses.
+- **Public OSS showcases & fewer false alarms.** Added traced maps for `anthropics/claude-code-action` and `astral-sh/ruff`, GitHub Pages gallery (`docs/index.html` + `.github/workflows/pages.yml`), cross-platform CI (`.github/workflows/ci.yml`), and `compare.py` Windows `tarfile` + drift-metric support. From testing on those OSS repos, `scan.py` now limits fenced tool extraction to shell-like code blocks, restricts bare script detection to command position, skips placeholder/`/tmp/` paths, and avoids auto-following historical `CHANGELOG.md` / `changelogs/` trees.
+
 ## 0.6.1
 
 - **The maze opens only where the trace does.** The route is now a sealed corridor: it has a side opening only at a trap (`dead`, `conflict`, `ambig`), at a `branch` node (a short plain passage for the way not taken) and where a walker lost time. Before, the filler maze left openings along steps that have no choice in them, such as reading the instruction files. The rest of the maze is drawn faint, as backdrop that cannot be entered, and loops are closed rings.

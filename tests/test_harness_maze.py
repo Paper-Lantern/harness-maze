@@ -1,10 +1,15 @@
 """python3 -m unittest discover tests"""
-import json, os, subprocess, sys, tempfile, unittest
+import atexit, json, os, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(ROOT, 'skills', 'harness-maze', 'scripts')
+sys.path.insert(0, ROOT)
 sys.path.insert(0, SCRIPTS)
 import scan, label, render, compare  # noqa: E402
+
+_TEMP_DIRS = []
+atexit.register(lambda: [shutil.rmtree(d, ignore_errors=True) for d in _TEMP_DIRS])
+
 
 def load(path):
     with open(path, encoding='utf-8') as fh:
@@ -21,14 +26,14 @@ def text(path):
         return fh.read()
 
 
-
 def tree(files):
     d = tempfile.mkdtemp()
-    for rel, text in files.items():
+    _TEMP_DIRS.append(d)
+    for rel, body in files.items():
         p = os.path.join(d, *rel.split('/'))
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, 'w', encoding='utf-8') as fh:
-            fh.write(text)
+            fh.write(body)
     return d
 
 
@@ -386,10 +391,6 @@ class Version(unittest.TestCase):
         self.assertEqual(scan.scan([tree({'CLAUDE.md': '- Never x.\n'})], dates='off')['meta']['tool_version'], scan.VERSION)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 def git_repo(files):
     """A repo with one commit per item of files (a list of dicts), dated a day apart."""
     d = tree({})
@@ -466,3 +467,144 @@ class FailOn(unittest.TestCase):
         self.assertEqual(run('scan.py', d, '-o', out, '--dates', 'off', '--fail-on', 'dead_links').returncode, 1)
         self.assertEqual(run('scan.py', d, '-o', out, '--dates', 'off', '--fail-on', 'tool_problems').returncode, 0)
         self.assertNotEqual(run('scan.py', d, '-o', out, '--dates', 'off', '--fail-on', 'nope').returncode, 0)
+
+
+class ConfigAndOutputs(unittest.TestCase):
+    def test_config_ignore_links_and_tools(self):
+        d = tree({
+            'CLAUDE.md': '- Read [out](outputs/report.md) and [gone](docs/missing.md).\n- Run `scripts/ignored.sh --bogus` and `scripts/broken.sh --bad`.\n',
+            'scripts/ignored.sh': '#!/bin/sh\necho ok\n',
+            'scripts/broken.sh': '#!/bin/sh\necho ok\n',
+            '.harness-maze.json': json.dumps({
+                'ignore_links': ['outputs/*.md'],
+                'ignore_tools': ['scripts/ignored.sh'],
+            }),
+        })
+        out = os.path.join(d, 'audit.json')
+        r = run('scan.py', d, '-o', out, '--dates', 'off')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        a = load(out)
+        self.assertEqual([x['ref'] for x in a['dead_links']], ['docs/missing.md'])
+        self.assertEqual(a['meta']['ignored'], {'links': 1, 'tools': 1})
+        self.assertEqual(a['summary']['dead_links'], 1)
+        self.assertEqual(a['summary']['tool_problems'], 1)
+
+    def test_est_tokens_and_hooks_checked(self):
+        d = tree({
+            'CLAUDE.md': '- Always run tests before commit.\n',
+            '.claude/settings.json': json.dumps({
+                'hooks': {
+                    'SessionStart': [{'hooks': [{'type': 'command', 'command': 'bash "$CLAUDE_PROJECT_DIR"/scripts/ok.sh'}]}],
+                    'PreToolUse': [{'hooks': [{'type': 'command', 'command': 'python scripts/missing_hook.py'}]}],
+                }
+            }),
+            'scripts/ok.sh': '#!/bin/sh\necho ok\n',
+        })
+        a = scan.scan([d], dates='off')
+        self.assertGreater(a['summary']['auto_est_tokens'], 0)
+        self.assertEqual(a['summary']['auto_bytes'], a['layers']['auto']['bytes'])
+        self.assertEqual(a['meta']['hooks_checked'], 2)
+        self.assertNotIn('.claude/settings.json', a['files'])
+        tools = {t['key']: t['problems'] for t in a['tools']}
+        self.assertEqual(tools['scripts/ok.sh'], [])
+        self.assertEqual(tools['scripts/missing_hook.py'], ['missing'])
+
+    def test_markdown_and_sarif_formats(self):
+        d = tree({'CLAUDE.md': '- See [missing](docs/nope.md).\n'})
+        md = run('scan.py', d, '--dates', 'off', '--format', 'markdown')
+        self.assertEqual(md.returncode, 0, md.stderr)
+        self.assertIn('Always-on (`auto`)', md.stdout)
+        self.assertIn('docs/nope.md', md.stdout)
+        sr = run('scan.py', d, '--dates', 'off', '--format', 'sarif')
+        self.assertEqual(sr.returncode, 0, sr.stderr)
+        sarif = json.loads(sr.stdout)
+        self.assertEqual(sarif['version'], '2.1.0')
+        self.assertEqual(sarif['runs'][0]['results'][0]['ruleId'], 'HM001')
+
+    def test_compare_tracks_drift_counts(self):
+        code = ''.join(f'line {i}\n' for i in range(10))
+        d = git_repo([
+            {'CLAUDE.md': '- Guard at `src/app.py:5`.\n', 'src/app.py': code},
+            {'CLAUDE.md': '- Guard at `src/app.py:50`.\n', 'src/app.py': code},
+        ])
+        r = run('compare.py', '--git', d, 'HEAD~1', 'HEAD', '--json', '--', '.', '--dates', 'off')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        c = json.loads(r.stdout)
+        self.assertEqual(c['summary']['stale_line_refs'], [0, 1])
+
+    def test_static_map_render_without_flows(self):
+        d = tree({'CLAUDE.md': '- Read @docs/guide.md.\n', 'docs/guide.md': '- Always test.\n'})
+        a = scan.scan([d], dates='off')
+        html_out = render.render_html(a, title='Static test')
+        self.assertIn('Static reading map', html_out)
+        self.assertIn('initStaticMap', html_out)
+
+    def test_cli_shorthand_and_init(self):
+        from harness_maze import cli
+        d = tree({'CLAUDE.md': '- Always verify.\n'})
+        out_html = os.path.join(d, 'out.html')
+        cli.main([d, '-o', out_html, '--dates', 'off'])
+        self.assertTrue(os.path.isfile(out_html))
+        self.assertIn('Static reading map', text(out_html))
+        cli.main(['init', d])
+        cfg = load(os.path.join(d, '.harness-maze.json'))
+        self.assertIn('ignore_links', cfg)
+
+
+class RealWorldFalsePositives(unittest.TestCase):
+    def test_non_shell_fences_and_command_args_are_not_tools(self):
+        d = tree({
+            'CLAUDE.md': (
+                '- Check `cargo run --bin ty -- check src/example.py` and `pytest tests/a.py`.\n'
+                '- Run `ENV=1 scripts/check.sh` and `scripts/run.sh --fast`.\n'
+                '```python\n'
+                'scripts/not_a_shell_tool.py --flag\n'
+                '```\n'
+                '```bash\n'
+                'scripts/real_shell_tool.sh\n'
+                '```\n'
+            ),
+            'scripts/check.sh': '#!/bin/sh\necho ok\n',
+        })
+        a = scan.scan([d], dates='off')
+        keys = {t['key'] for t in a['tools']}
+        self.assertIn('scripts/check.sh', keys)
+        self.assertIn('scripts/run.sh', keys)
+        self.assertIn('scripts/real_shell_tool.sh', keys)
+        self.assertNotIn('src/example.py', keys)
+        self.assertNotIn('tests/a.py', keys)
+        self.assertNotIn('scripts/not_a_shell_tool.py', keys)
+
+    def test_placeholder_paths_ignored_while_real_missing_paths_caught(self):
+        d = tree({
+            'CLAUDE.md': (
+                '- Writes to `/tmp/claude-execution-output.json`.\n'
+                '- Copy `./my_project/pyproject.toml`, `/path/to/pyproject.toml`, `foo.py`, `changelogs/0.MINOR.x.md`.\n'
+                '- Run `python /tmp/ty-issue-ISSUE.py` or `cargo run --bin ruff -- check path/to/file.py`.\n'
+                '- Follow [style](docs/STYLE.md) and [faq](docs/reference/typing-faq.md) and `scripts/old-deploy.sh`.\n'
+            ),
+        })
+        a = scan.scan([d], dates='off')
+        dead_refs = sorted(x['ref'] for x in a['dead_links'])
+        self.assertEqual(dead_refs, ['docs/STYLE.md', 'docs/reference/typing-faq.md', 'scripts/old-deploy.sh'])
+        tool_keys = {t['key'] for t in a['tools']}
+        self.assertEqual(tool_keys, {'scripts/old-deploy.sh'})
+
+    def test_changelogs_not_auto_followed_unless_included(self):
+        d = tree({
+            'CLAUDE.md': 'Read [contributing](CONTRIBUTING.md).\n',
+            'CONTRIBUTING.md': 'See [changes](CHANGELOG.md) and [guide](docs/guide.md).\n',
+            'CHANGELOG.md': '- Old note `scripts/ancient.sh`.\n',
+            'docs/guide.md': '- Always test.\n',
+        })
+        a = scan.scan([d], dates='off')
+        self.assertIn('CONTRIBUTING.md', a['files'])
+        self.assertIn('docs/guide.md', a['files'])
+        self.assertNotIn('CHANGELOG.md', a['files'])
+        self.assertTrue(any(u['ref'] == 'CHANGELOG.md' for u in a['meta']['unfollowed']))
+        b = scan.scan([d], includes=['CHANGELOG.md:read'], dates='off')
+        self.assertIn('CHANGELOG.md', b['files'])
+
+
+if __name__ == '__main__':
+    unittest.main()

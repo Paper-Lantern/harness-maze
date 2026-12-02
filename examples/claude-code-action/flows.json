@@ -1,0 +1,111 @@
+{
+  "title": "anthropics/claude-code-action: harness maze",
+  "entries": [
+    {
+      "id": "review-pr",
+      "name": "Review a pull request (/review-pr)",
+      "who": "An agent invoked via .claude/commands/review-pr.md",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "CLAUDE.md loads (root + base-action)",
+          "detail": "Always-on instructions: Bun commands, strict TypeScript, token lifecycle, and GitHub Actions security hardening.",
+          "files": ["CLAUDE.md", "base-action/CLAUDE.md"]
+        },
+        {
+          "kind": "read",
+          "label": "Load /review-pr command",
+          "detail": "Instructs the agent to spawn five specialized reviewer subagents.",
+          "files": [".claude/commands/review-pr.md"]
+        },
+        {
+          "kind": "read",
+          "label": "Load five reviewer subagent prompts",
+          "detail": "Reads code-quality, performance, test-coverage, documentation-accuracy, and security-code reviewers.",
+          "files": [
+            ".claude/agents/code-quality-reviewer.md",
+            ".claude/agents/performance-reviewer.md",
+            ".claude/agents/test-coverage-reviewer.md",
+            ".claude/agents/documentation-accuracy-reviewer.md",
+            ".claude/agents/security-code-reviewer.md"
+          ]
+        },
+        {
+          "kind": "ambig",
+          "label": "Filter subagent feedback against repo context",
+          "detail": "Subagent prompts include generic web-app checks (e.g. SQL injection, XSS, file uploads in security-code-reviewer.md). The parent agent must decide what is noteworthy for a Bun GitHub Action."
+        },
+        {
+          "kind": "first",
+          "label": "Post inline and top-level PR review comments"
+        }
+      ]
+    },
+    {
+      "id": "commit-pr",
+      "name": "Commit changes and open a PR (/commit-and-pr)",
+      "who": "An agent finishing a code or workflow change",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "CLAUDE.md loads",
+          "files": ["CLAUDE.md", "base-action/CLAUDE.md"]
+        },
+        {
+          "kind": "read",
+          "label": "Load /commit-and-pr command",
+          "detail": "Single sentence: run tests, typechecks, and format checks, then commit, push, and create a PR.",
+          "files": [".claude/commands/commit-and-pr.md"]
+        },
+        {
+          "kind": "branch",
+          "label": "Did the change touch .github/workflows/?",
+          "detail": "If yes, CLAUDE.md requires ubuntu-24.04-firewall, .github/egress-firewall.yaml allow-list rules, and --permission-mode auto."
+        },
+        {
+          "kind": "act",
+          "label": "Run bun test, bun run typecheck, bun run format:check",
+          "detail": "Commands are defined in CLAUDE.md rather than inside commit-and-pr.md."
+        },
+        {
+          "kind": "first",
+          "label": "Commit, push, and open pull request"
+        }
+      ]
+    },
+    {
+      "id": "label-issue",
+      "name": "Triage and label a GitHub issue (/label-issue)",
+      "who": "An agent running the issue triage command",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "CLAUDE.md loads",
+          "files": ["CLAUDE.md"]
+        },
+        {
+          "kind": "read",
+          "label": "Load /label-issue command",
+          "detail": "Strict read-only triage: never post comments; fetch labels and apply via wrapper scripts.",
+          "files": [".claude/commands/label-issue.md"]
+        },
+        {
+          "kind": "act",
+          "label": "Fetch available labels with ./scripts/gh.sh label list",
+          "detail": "scripts/gh.sh exists in the repository."
+        },
+        {
+          "kind": "ambig",
+          "label": "Template leftover: android / ios platform labels",
+          "detail": "Step 4 asks to consider android/ios labels if applicable, which appears carried over from another repo template."
+        },
+        {
+          "kind": "first",
+          "label": "Apply labels via ./scripts/edit-issue-labels.sh"
+        }
+      ]
+    }
+  ],
+  "contradictions": [],
+  "loops": []
+}

@@ -1,0 +1,89 @@
+name: 'harness-maze'
+description: 'Audit CLAUDE.md, AGENTS.md, rules and skills as a program, and fail or annotate on dead links, broken tools and drifted refs.'
+author: 'PaperLantern'
+branding:
+  icon: 'compass'
+  color: 'green'
+
+inputs:
+  path:
+    description: 'Repository root path to scan'
+    required: false
+    default: '.'
+  include:
+    description: 'Extra files as comma or newline separated GLOB:LAYER specs'
+    required: false
+    default: ''
+  config:
+    description: 'Optional path to .harness-maze.json'
+    required: false
+    default: ''
+  fail-on:
+    description: 'Comma-separated counts that fail the step if > 0 (e.g. dead_links,tool_problems,stale_line_refs)'
+    required: false
+    default: 'dead_links,tool_problems,stale_line_refs'
+  sarif-file:
+    description: 'Optional file path to write SARIF 2.1.0 output'
+    required: false
+    default: ''
+  render-html:
+    description: 'Optional file path to write self-contained maze.html'
+    required: false
+    default: ''
+  summary:
+    description: 'Write Markdown report to GITHUB_STEP_SUMMARY (true/false)'
+    required: false
+    default: 'true'
+
+outputs:
+  audit-file:
+    description: 'Path to the generated audit.json'
+    value: ${{ steps.run.outputs.audit_file }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Run harness-maze
+      id: run
+      shell: bash
+      env:
+        HM_PATH: ${{ inputs.path }}
+        HM_INCLUDE: ${{ inputs.include }}
+        HM_CONFIG: ${{ inputs.config }}
+        HM_FAIL_ON: ${{ inputs.fail-on }}
+        HM_SARIF: ${{ inputs.sarif-file }}
+        HM_HTML: ${{ inputs.render-html }}
+        HM_SUMMARY: ${{ inputs.summary }}
+      run: |
+        set -euo pipefail
+        SCRIPTS="${{ github.action_path }}/skills/harness-maze/scripts"
+        AUDIT_FILE="${RUNNER_TEMP}/harness-maze-audit.json"
+        ARGS=("$HM_PATH" -o "$AUDIT_FILE")
+        if [ -n "$HM_CONFIG" ]; then
+          ARGS+=(--config "$HM_CONFIG")
+        fi
+        while IFS= read -r spec; do
+          spec="$(echo "$spec" | xargs)"
+          [ -n "$spec" ] && ARGS+=(--include "$spec")
+        done < <(printf '%s\n' "$HM_INCLUDE" | tr ',' '\n')
+
+        set +e
+        python3 "$SCRIPTS/scan.py" "${ARGS[@]}" --fail-on "$HM_FAIL_ON"
+        EXIT_CODE=$?
+        set -e
+
+        if [ "$HM_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          python3 "$SCRIPTS/scan.py" "${ARGS[@]}" --format markdown >> "$GITHUB_STEP_SUMMARY" || true
+        fi
+        if [ -n "$HM_SARIF" ]; then
+          python3 "$SCRIPTS/scan.py" "${ARGS[@]}" --format sarif > "$HM_SARIF" || true
+        fi
+        if [ -n "$HM_HTML" ]; then
+          python3 "$SCRIPTS/render.py" "$AUDIT_FILE" -o "$HM_HTML" --title "${GITHUB_REPOSITORY:-Harness maze}"
+        fi
+        echo "audit_file=$AUDIT_FILE" >> "$GITHUB_OUTPUT"
+        exit "$EXIT_CODE"

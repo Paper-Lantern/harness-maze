@@ -1,0 +1,112 @@
+{
+  "title": "astral-sh/ruff: harness maze",
+  "entries": [
+    {
+      "id": "triage-ty",
+      "name": "Triage a ty issue (triage-ty-issue skill)",
+      "who": "An agent triaging an astral-sh/ty issue inside the Ruff monorepo",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "CLAUDE.md (@AGENTS.md) loads",
+          "detail": "20.1 KB (~5,136 est. tokens) loaded on every turn: PR conventions, review rules, nextest/cargo commands, and ty guidelines.",
+          "files": ["CLAUDE.md", "AGENTS.md"]
+        },
+        {
+          "kind": "read",
+          "label": "Load triage-ty-issue skill",
+          "detail": "Includes strict security & Docker isolation rules before touching untrusted issue code.",
+          "files": [".agents/skills/triage-ty-issue/SKILL.md"]
+        },
+        {
+          "kind": "act",
+          "label": "Fetch issue context via gh issue view",
+          "detail": "Inspects discussion, labels, and existing PRs before concluding."
+        },
+        {
+          "kind": "dead",
+          "label": "docs/reference/typing-faq.md and docs/reference/rules.md are missing",
+          "detail": "triage-ty-issue/SKILL.md line 83 tells the agent to check ty's docs/reference/typing-faq.md and docs/reference/rules.md, neither of which exists in this checkout."
+        },
+        {
+          "kind": "branch",
+          "label": "Does repro need external packages?",
+          "detail": "Must either use a minimal self-contained snippet under /tmp (not inside Ruff's root pyproject.toml) or run inside a vetted Docker container."
+        },
+        {
+          "kind": "first",
+          "label": "Deliver structured triage recommendation & label set"
+        }
+      ]
+    },
+    {
+      "id": "add-ty-diag",
+      "name": "Add or change a ty diagnostic",
+      "who": "An agent implementing or modifying a ty lint diagnostic",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "CLAUDE.md (@AGENTS.md) loads",
+          "files": ["CLAUDE.md", "AGENTS.md"]
+        },
+        {
+          "kind": "read",
+          "label": "Load adding-ty-diagnostics skill",
+          "detail": "Routed from AGENTS.md under 'Working on ty > Related skills'.",
+          "files": [".agents/skills/adding-ty-diagnostics/SKILL.md"]
+        },
+        {
+          "kind": "read",
+          "label": "Inspect referenced mdtest suppression & error fixtures",
+          "files": [
+            "crates/ty_python_semantic/resources/mdtest/suppressions/ty_ignore.md",
+            "crates/ty_python_semantic/resources/mdtest/import/errors.md"
+          ]
+        },
+        {
+          "kind": "act",
+          "label": "Implement diagnostic & regenerate docs via cargo dev generate-all",
+          "detail": "AGENTS.md and adding-ty-diagnostics both note cargo dev generate-all for schema and generated docs."
+        },
+        {
+          "kind": "first",
+          "label": "Run mdtests and uv run --only-dev --locked prek before PR"
+        }
+      ]
+    },
+    {
+      "id": "open-pr",
+      "name": "Prepare and open a Ruff/ty PR",
+      "who": "An agent ready to open a pull request",
+      "nodes": [
+        {
+          "kind": "read",
+          "label": "CLAUDE.md (@AGENTS.md) loads",
+          "files": ["CLAUDE.md", "AGENTS.md"]
+        },
+        {
+          "kind": "read",
+          "label": "Read CONTRIBUTING.md duplicate-work guidance",
+          "detail": "AGENTS.md points to CONTRIBUTING.md#avoiding-duplicate-work before starting and before opening a PR.",
+          "files": ["CONTRIBUTING.md"]
+        },
+        {
+          "kind": "branch",
+          "label": "Does PR primarily affect ty?",
+          "detail": "AGENTS.md requires [ty] title prefix and ty label when primarily affecting ty; omit both if comparable."
+        },
+        {
+          "kind": "ambig",
+          "label": "External Rooster config on astral-sh/ty",
+          "detail": "AGENTS.md asks to inspect GitHub labels and ty's external pyproject.toml on GitHub; if inaccessible in sandbox, report the gap when opening the PR."
+        },
+        {
+          "kind": "first",
+          "label": "Open PR with verified labels and changelog classification"
+        }
+      ]
+    }
+  ],
+  "contradictions": [],
+  "loops": []
+}

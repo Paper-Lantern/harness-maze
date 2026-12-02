@@ -24,8 +24,11 @@ Standard library only.
 """
 import argparse, hashlib, json, os, random, sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from scan import summarize  # noqa: E402
+if __package__:
+    from .scan import summarize
+else:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from scan import summarize  # noqa: E402
 
 KINDS = ('rule', 'fact', 'pointer', 'data', 'other')
 

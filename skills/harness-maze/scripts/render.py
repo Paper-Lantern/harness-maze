@@ -136,6 +136,28 @@ def reading_cost(entry, files):
     return steps, round(total, 1)
 
 
+def render_html(audit, flows=None, title='Harness maze', skip_quote_check=False):
+    audit_copy = dict(audit)
+    flows_copy = json.loads(json.dumps(flows)) if flows else {}
+    records = audit_copy.get('records')
+    if flows_copy.get('contradictions') and records is None and not skip_quote_check:
+        sys.exit('audit.json has no records to check quotes against. Use the file scan.py wrote.')
+    check_flows(flows_copy, audit_copy['files'], None if skip_quote_check else records)
+    sides = [s for c in flows_copy.get('contradictions', []) for s in (c['a'], c['b'])]
+    flows_copy['quotes_checked'] = bool(sides) and all(s['checked'] for s in sides)
+    flows_copy['quotes_unchecked'] = sum(not s['checked'] for s in sides)
+    for e in flows_copy.get('entries', []):
+        e['steps'], e['first_kb'] = reading_cost(e, audit_copy['files'])
+    audit_copy.pop('records', None)  # keep the page small; the full lines stay in audit.json
+    if 'meta' in audit_copy:
+        audit_copy['meta'] = {k: v for k, v in audit_copy['meta'].items() if k != 'file_hashes'}
+    data = dict(audit=audit_copy, flows=flows_copy, title=flows_copy.get('title') or title)
+    blob = json.dumps(data, ensure_ascii=False).replace('<', '\\u003c')  # nothing in the data can end the script tag
+    with open(os.path.join(HERE, 'template.html'), encoding='utf-8') as fh:
+        tpl = fh.read()
+    return tpl.replace('__TITLE__', html.escape(data['title'])).replace('__DATA__', blob)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('audit')
@@ -147,22 +169,7 @@ def main():
     a = ap.parse_args()
     audit = load(a.audit)
     flows = load(a.flows) if a.flows else {}
-    records = audit.get('records')
-    if a.flows and flows.get('contradictions') and records is None and not a.skip_quote_check:
-        sys.exit('audit.json has no records to check quotes against. Use the file scan.py wrote.')
-    check_flows(flows, audit['files'], None if a.skip_quote_check else records)
-    sides = [s for c in flows.get('contradictions', []) for s in (c['a'], c['b'])]
-    flows['quotes_checked'] = bool(sides) and all(s['checked'] for s in sides)
-    flows['quotes_unchecked'] = sum(not s['checked'] for s in sides)
-    for e in flows.get('entries', []):
-        e['steps'], e['first_kb'] = reading_cost(e, audit['files'])
-    audit.pop('records', None)  # keep the page small; the full lines stay in audit.json
-    if 'meta' in audit:
-        audit['meta'] = {k: v for k, v in audit['meta'].items() if k != 'file_hashes'}
-    data = dict(audit=audit, flows=flows, title=flows.get('title') or a.title)
-    blob = json.dumps(data, ensure_ascii=False).replace('<', '\\u003c')  # nothing in the data can end the script tag
-    tpl = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
-    page = tpl.replace('__TITLE__', html.escape(data['title'])).replace('__DATA__', blob)
+    page = render_html(audit, flows, a.title, a.skip_quote_check)
     with open(a.out, 'w', encoding='utf-8') as fh:
         fh.write(page)
     print(f'wrote {a.out}')

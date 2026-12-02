@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "harness-maze"
+version = "0.7.0"
+description = "Audit your CLAUDE.md, AGENTS.md and skills as a program, and draw one map of the maze."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [
+  { name = "PaperLantern", email = "paperstudio2077@gmail.com" },
+]
+keywords = [
+  "claude-code",
+  "agents-md",
+  "claude-md",
+  "ai-agents",
+  "static-analysis",
+  "visualization",
+  "developer-tools",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Documentation",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://paper-lantern.github.io/harness-maze/"
+Repository = "https://github.com/Paper-Lantern/harness-maze"
+Issues = "https://github.com/Paper-Lantern/harness-maze/issues"
+Changelog = "https://github.com/Paper-Lantern/harness-maze/blob/main/CHANGELOG.md"
+
+[project.scripts]
+harness-maze = "harness_maze.cli:main"
+
+[tool.setuptools]
+packages = ["harness_maze", "harness_maze._scripts"]
+
+[tool.setuptools.package-dir]
+harness_maze = "harness_maze"
+"harness_maze._scripts" = "skills/harness-maze/scripts"
+
+[tool.setuptools.package-data]
+"harness_maze._scripts" = ["*.json", "*.html"]

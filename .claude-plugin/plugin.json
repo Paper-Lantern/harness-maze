@@ -1,6 +1,6 @@
 {
   "name": "harness-maze",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Map an agent's instruction files (CLAUDE.md, AGENTS.md, rules, skills) as an algorithm and as data: directives with no reason, contradictions, dead links, loops with no exit, and how much it reads before the first real action.",
   "author": {
     "name": "PaperLantern",

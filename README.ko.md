@@ -2,67 +2,123 @@
 
 **CLAUDE.md는 프로그램이다. 프로그램처럼 읽자.**
 
-에이전트는 지침 파일(`CLAUDE.md`, `AGENTS.md`, `.claude/rules`, 스킬, Cursor 규칙)로 움직인다. 이 파일들은 사고가 날 때마다 한 줄씩 늘어나고, 몇 달 지나면 일이 시작될 때 에이전트가 실제로 무엇을 하는지 아무도 말하지 못한다. harness-maze는 이 파일들을 두 가지로 읽어 한 장의 지도로 그린다.
+[![Live Demo](https://img.shields.io/badge/demo-live_gallery-2f6f5e)](https://paper-lantern.github.io/harness-maze/)
+[![CI](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml/badge.svg)](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml)
+![Python 3.9+ Zero Dependencies](https://img.shields.io/badge/python-3.9%2B%20·%20zero%20deps-1d1d1b)
+[![License: MIT](https://img.shields.io/badge/license-MIT-6b6a64)](LICENSE)
 
-- **데이터로**: 지시하는 규칙이 몇 개고 그중 *왜*를 말하는 규칙은 몇 개인지, 어떤 링크가 없는 파일을 가리키는지, 어떤 규칙이 여러 파일에 복사돼 있는지, 규칙이 부르는 도구가 아직 있는지.
-- **알고리즘으로**: 일이 시작되는 길마다 에이전트가 무엇을 읽는지, 어디서 두 규칙이 반대 방향을 가리키는지, 실제 작업 전에 얼마나 읽는지, 어떤 고리가 끝나지 않는지.
+에이전트는 지침 파일(`CLAUDE.md`, `AGENTS.md`, `.claude/rules`, 스킬, 훅, Cursor 규칙)로 움직인다. 이 파일들은 사고가 날 때마다 한 줄씩 늘어나고, 몇 달 지나면 일이 시작될 때 에이전트가 실제로 무엇을 읽고 어디서 두 규칙이 충돌하는지 아무도 말하지 못한다. `harness-maze`는 이 파일들을 **데이터**와 **알고리즘** 두 가지로 읽어 한 장의 자급자족 HTML 지도로 그린다.
+
+**라이브 인터랙티브 지도:** [갤러리](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [101개 파일 게임 스튜디오](https://paper-lantern.github.io/harness-maze/fantasy-survival/) · [anthropics/claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
 
 ![예시 하네스의 미로를 걷는 세 에이전트: 둘은 막다른 길로 들어가고, 셋 모두 출구 앞에서 멈춘다](docs/demo.gif)
 
 *예시 하네스가 실제로 도는 모습. 작은, 중간, 큰 모델에게 같은 티켓을 주고 걷게 했다. 선은 지나간 길, 점선으로 꺾인 곳은 시간을 잃은 곳, 네모는 멈춘 곳이다.*
 
-![작은 예시 하네스의 harness-maze 지도](docs/demo.png)
+## 10초 만에 돌려 보기
 
-*[`examples/tiny-shop`](examples/tiny-shop)의 예시 하네스: 파일 10개, 4 KB. 지시의 85%가 이유를 말하지 않고, 서로 어긋나는 규칙이 세 쌍(그중 하나는 레포 밖에 있는 플랫폼 지침과 부딪친다), 파일 링크 12개 중 4개가 끊겼고, 규칙이 부르는 도구 6개 중 5개가 없거나 고장 났고, 같은 일을 하는 스크립트가 둘이며, 매시 깨우는 감시자가 에이전트를 출구 없는 고리로 돌린다.*
+외부 의존성이 전혀 없다(Python 3.9+ 표준 라이브러리 전용). 아무 레포 루트에서:
 
-## 설치
+```bash
+uvx --from git+https://github.com/Paper-Lantern/harness-maze harness-maze . --open
+```
 
-Claude Code에서:
+또는 설치 후 실행:
 
+```bash
+pip install git+https://github.com/Paper-Lantern/harness-maze
+harness-maze . --open
+```
+
+`flows.json`이 없어도 `harness-maze .`만 실행하면 모든 레이어, `@import`, 마크다운 링크, 매 턴 컨텍스트 비용(KB·추정 토큰), 끊긴 링크, 훅 명령, 고장 난 도구를 한눈에 보는 **정적 읽기 지도(Static Reading Map)**를 바로 그려 준다. **실행 미로·모순·고리·모델별 워커**까지 그리려면 아래 에이전트 스킬을 쓴다.
+
+### AI 코딩 에이전트와 쓰기
+
+**Claude Code 플러그인:**
 ```
 /plugin marketplace add Paper-Lantern/harness-maze
 /plugin install harness-maze@harness-maze
 ```
+그다음 **「이 레포의 하네스를 지도로 그려 줘」**라고 하면 된다.
 
-그다음 **「이 레포의 하네스를 지도로 그려 줘」**라고 하면 스킬이 훑고, 따라가고, `maze.html`을 건넨다.
+**Cursor / Codex / Gemini CLI:** `skills/harness-maze/` 폴더를 에이전트 스킬 디렉터리(`.cursor/skills/`, `.agents/skills/`, `.gemini/skills/`)에 넣으면 그대로 쓸 수 있다.
 
-플러그인 없이도 쓸 수 있다. 스크립트는 의존성 없는 Python 3이다.
+### GitHub Actions / CI에서 쓰기
 
-```bash
-git clone https://github.com/Paper-Lantern/harness-maze
-python3 harness-maze/skills/harness-maze/scripts/scan.py path/to/repo -o audit.json \
-  --include 'docs/**/*.md:read'   # 하네스가 읽으라고 가리키는 문서
-python3 harness-maze/skills/harness-maze/scripts/render.py audit.json -o maze.html
+```yaml
+- uses: Paper-Lantern/harness-maze@main
+  with:
+    fail-on: dead_links,tool_problems,stale_line_refs
+    sarif-file: harness-maze.sarif
 ```
 
-여기까지는 「지시인가, 이유를 말하는가」를 단어 목록으로 짐작한 데이터 보기다. 짐작 대신 읽는 쪽이 판정하게 하려면(어느 언어든, 오차 범위와 함께) 아래 `label.py`를 쓴다.
+CLI 직접 실행:
+
+```bash
+harness-maze scan . --format markdown
+harness-maze scan . --format sarif > harness-maze.sarif
+harness-maze scan . --fail-on dead_links,tool_problems,stale_line_refs
+```
+
+`harness-maze init`을 실행하면 의도된 런타임 경로를 예외 처리할 수 있는 `.harness-maze.json`(`include`, `ignore_links`, `ignore_tools`, `fail_on`) 초안을 만들어 준다.
+
+![작은 예시 하네스의 harness-maze 지도](docs/demo.png)
+
+*[`examples/tiny-shop`](examples/tiny-shop)의 예시 하네스: 파일 10개, 4 KB. 지시의 85%가 이유를 말하지 않고, 서로 어긋나는 규칙이 세 쌍(그중 하나는 레포 밖에 있는 플랫폼 지침과 부딪친다), 파일 링크 12개 중 4개가 끊겼고, 규칙이 부르는 도구 6개 중 5개가 없거나 고장 났고, 같은 일을 하는 스크립트가 둘이며, 매시 깨우는 감시자가 에이전트를 출구 없는 고리로 돌린다. [인터랙티브 지도 열기](https://paper-lantern.github.io/harness-maze/tiny-shop/)*
 
 ## 무엇을 재나
 
 | 숫자 | 왜 중요한가 |
 |---|---|
+| **매 턴 컨텍스트 세금 (`auto`)** | 작업이 시작되기도 전에 매 턴 자동으로 붙는 용량(KB와 CJK 보정 추정 토큰). |
 | **이유 없는 지시** | 이유가 없는 규칙은 지키거나 어기는 것밖에 못 한다. 언제 적용되는지 몰라 지나치게 적용하거나, 더 급해 보이는 규칙이 나오면 버린다. |
 | **모순** | 같은 상황에 두 파일이 두 가지 행동을 시킨다. 대개 지우지 않은 옛 규칙이다. 에이전트는 둘 중 더 조심스러운 쪽을 따르는 편이라, 주인이 나중에 정한 결정이 조용히 지고 겉으로는 아무 문제도 보이지 않는다. |
 | **첫 작업 전 단계 · 읽는 양** | 모든 일에 붙는 읽기 세금. 긴 길 끝의 규칙은 가장 덜 읽힌다. |
 | **끊긴 링크** | 찾느라 비용을 쓰거나, 그 뒤의 규칙을 조용히 잃는다. |
 | **출구 없는 고리** | 깨움 → 할 일 없음 → 메모 → 멈춤 → 깨움. 끝없이 실행을 태운다. |
 | **반복** | 다섯 파일에 복사한 규칙은 한 곳만 고쳐진다. 다음 모순이 거기서 나온다. |
-| **문제 있는 도구** | 「`scripts/x.sh --fast`를 돌려라」는 규칙은 호출이다. 스크립트가 없거나, 그 옵션이 소스에 없거나, 읽는 데이터 파일이 없거나 한 달 넘게 그대로면 에이전트는 규칙을 따라가다 벽에 부딪친다. |
+| **문제 있는 도구 · 훅** | 규칙이나 `.claude/settings.json` 훅이 「`scripts/x.sh --fast`를 돌려라」고 할 때, 스크립트가 없거나 그 옵션이 소스에 없거나 읽는 데이터 파일이 없거나 낡았으면 에이전트는 벽에 부딪친다. |
 | **한 가지 일에 도구 둘** | 문서 두 곳이 같은 일에 서로 다른 스크립트를 가리킨다. 에이전트는 먼저 읽은 문서를 따르고, 두 스크립트는 점점 달라진다. |
-| **옮겨 간 줄 번호** | 「그림자는 `level.gd` 1165줄 근처」. 규칙이 가리키는 줄마다 그 줄이 아직 있는지, 규칙을 쓴 뒤 그 파일이 몇 번 바뀌었는지 본다. 에이전트는 맞는 파일의 엉뚱한 자리를 연다. |
-| **일하는 곳과 규칙이 가리키는 곳** | 최근 30일 코드 폴더별 커밋과, 규칙이 그 폴더나 그 안의 파일을 부르는 횟수를 맞대 본다. 팀이 한창 일하는 폴더를 하네스가 거의 부르지 않으면 대개 지도가 옛 시스템을 그리고 있다. 링크는 다 열리는데 에이전트는 엉뚱한 곳을 뒤진다. |
-
-CI에서는 `--fail-on dead_links,tool_problems,stale_line_refs`를 붙이면 그 수 가운데 하나라도 0보다 크면 `scan.py`가 1로 끝난다.
+| **옮겨 간 줄 번호** | 「그림자는 `level.gd` 1165줄 근처」. 규칙이 가리키는 줄마다 그 줄이 아직 있는지, 규칙을 쓴 뒤 그 파일이 몇 번 바뀌었는지 본다. |
+| **일하는 곳과 규칙이 가리키는 곳** | 최근 30일 코드 폴더별 커밋과, 규칙이 그 폴더나 그 안의 파일을 부르는 횟수를 맞대 본다. 팀이 한창 일하는 폴더를 하네스가 거의 부르지 않으면 대개 지도가 옛 시스템을 그리고 있다. |
 
 ## 어떻게 동작하나
 
-1. **`scan.py`**: 낱말의 뜻을 몰라도 되는 일을 모두 맡는다. 그래서 어느 언어에서나 똑같이 동작한다. 지침 파일을 에이전트가 언제 보는지(층)로 나눠 찾는다. 매 턴(`auto`, `@import`와 경로 조건 없는 규칙 포함), 맞는 파일을 열 때(`path`), 스킬을 부를 때(`skill`), 가리킬 때만(`read`), 기억(`memory`). 그 파일들의 Markdown 링크를 따라 에이전트가 가게 되는 문서까지 읽고(`--follow-depth`, 기본 3), 공용 기억 폴더 같은 심볼릭 링크 폴더도 읽되 지도에 따로 적어 조용히 빠지는 것이 없게 한다. 파일을 *규칙 단위*(목록 항목 · 문단 · 표의 행 하나, 줄바꿈으로 끊긴 줄은 이어 붙임)로 나누고, 링크를 확인하고, 파일 사이의 거의 같은 규칙을 찾는다. 규칙이 인용한 명령을 실제로 도는 스크립트나 패키지 스크립트까지 따라가 옵션과 데이터 파일을 확인한다. 플랫폼 지침처럼 레포 밖에 있는 지침은 파일로 저장해 `--external 이름=파일`로 더한다. 지시/이유는 [`lexicon.json`](skills/harness-maze/scripts/lexicon.json)의 단어 목록(영어 · 한국어)으로 먼저 짐작만 한다. 다른 언어로 쓴 단위는 「지시 0개」로 세지 않고 *판정 안 됨*으로 따로 알린다. 결과마다 도구 버전 · 옵션 · 하네스 글의 지문을 남긴다.
-2. **`label.py`**: 그 짐작을 읽는 쪽(사람이나 에이전트)의 판정으로 바꾼다. 짐작은 가린 채 규칙 단위를 짧은 기준표와 함께 건넨다. 단위마다 `rule` · `fact` · `pointer` · `data` · `other` 중 하나를 고르고, 규칙이면 이유를 말하는지 본다. 150개까지는 전부 판정해 숫자가 정확하다. 그보다 많으면 층을 나눠 무작위로 뽑고, 머리 숫자는 95% 구간이 붙은 추정값이 된다. 내 하네스에서 단어 목록이 읽는 쪽과 얼마나 같았는지도 함께 나온다. 같은 글이면 표본은 늘 같고, 다시 훑은 뒤에는 `--reuse 옛_labels.json`으로 앞서 한 판정을 이어 쓴다. `label.py agree a.json b.json`은 두 사람의 판정이 얼마나 맞는지(코헨 카파) 재서, 어느 쪽을 믿기 전에 기준이 같은지 확인하게 한다.
-3. **`flows.json`**: 스크립트가 못 하는 부분. 시작점마다 첫 실제 작업까지 단계를 따라가며 표시하고, 모순과 고리는 원문을 그대로 인용한다. 페이지 맨 위의 미로가 이 추적으로 그려진다. 원하면 상황만 알려 준 새 에이전트를 모델별로 하나씩 들여보내고, 각자 어디서 시간을 잃고 어디서 멈췄는지를 미로 위에 겹쳐 그린다. 스킬이 에이전트를 이 과정으로 이끈다. 형식: [`flows-format.md`](skills/harness-maze/references/flows-format.md).
-4. **`render.py`**: 흐름을 측정 결과와 맞춰 보고 혼자 열리는 HTML 한 장을 쓴다. 훑지 않은 파일을 가리키면 오류다. 모순의 인용문이 적어 둔 `파일:줄`에 실제로 없어도 오류다. 따라가다 지어낸 모순이 지도에 오르지 못하게 하려는 것이다. 훑을 수 없는 출처에서 온 쪽에는 `"unverified": "까닭"`을 붙인다. 그 쪽만 확인하지 않고, 지도에도 그렇게 적힌다.
-5. **`compare.py`**: 두 결과 사이에 무엇이 왜 바뀌었는지 가른다. 하네스 지문만 바뀌었으면 모두 하네스 탓, 도구 버전이나 옵션만 바뀌었으면 도구 탓이다. 둘 다 바뀌었으면 `compare.py --git 레포 옛_커밋 새_커밋`이 두 커밋을 지금 도구로 다시 훑어 하네스 몫만 보여 준다.
+```
+scan.py   ──►  audit.json  ──►  label.py  ─┐
+                  (guess)       (a reader   ├──►  render.py  ──►  maze.html
+                                 judges)    │
+you/agent ──────────────────►  flows.json  ─┘
+```
 
-스킬은 재기만 하고 고치지 않는다. 주인이 믿는 지도가 먼저고, 무엇을 뺄지는 따로 정한다.
+1. **`scan.py`** (`harness-maze scan`): 낱말의 뜻을 몰라도 되는 구조적 검사를 맡는다. Claude Code, Codex, Cursor, Gemini CLI, Copilot, Windsurf의 지침 파일을 층(`auto`, `path`, `skill`, `read`, `memory`)으로 나눠 찾고, `@import`와 링크를 따라가며(`--follow-depth`, 기본 3), `.claude/settings.json` 훅 명령·도구·줄 번호·git 커밋 집중도를 점검한다. 지시/이유는 [`lexicon.json`](skills/harness-maze/scripts/lexicon.json)(영어·한국어)으로 1차 짐작만 하며, 목록에 없는 언어는 *판정 안 됨*으로 따로 알린다.
+2. **`label.py`** (`harness-maze label`): 1차 짐작을 읽는 쪽(사람이나 에이전트)의 판정(`rule`, `fact`, `pointer`, `data`, `other`, 그리고 이유 유무)으로 바꾼다. 150개까지는 전수 판정, 그 이상은 층화 표본과 95% 신뢰구간을 계산하며 `--reuse`와 코헨 카파(`agree`)를 지원한다.
+3. **`flows.json`**: 알고리즘 보기다. 시작점마다 첫 실제 작업까지 단계(`read`, `branch`, `act`, `conflict`, `dead`, `ambig`, `first`)를 추적하고 모순을 원문 인용하며, 선택적으로 모델별 워커를 보낸다([`flows-format.md`](skills/harness-maze/references/flows-format.md)).
+4. **`render.py`** (`harness-maze render`): 흐름의 파일과 모순 인용을 `audit.json`과 대조해 검증한 뒤, 라이트/다크 전환, 워커 경로 포커스, URL 딥링크, SVG 저장, Markdown 요약을 담은 단일 `maze.html`을 쓴다.
+5. **`compare.py`** (`harness-maze compare`): 두 결과 사이의 변화가 하네스 탓인지 도구 탓인지 가르고, `--git REPO OLD_REF NEW_REF`로 두 커밋을 현재 도구로 다시 훑어 비교한다.
+
+`examples/tiny-shop` 예제를 바이트 단위까지 동일하게 다시 만들려면:
+
+```bash
+cd examples/tiny-shop
+S=../../skills/harness-maze/scripts
+python3 $S/scan.py harness --include 'docs/*.md:read' --concepts concepts.json \
+  --external platform=platform.md --dates off -o audit.json
+python3 $S/label.py apply audit.json labels.json
+python3 $S/render.py audit.json flows.json -o maze.html
+```
+
+스킬은 재기만 하고 고치지 않는다. 각 발견이 보통 무엇을 뜻하는지는 [`reading-the-map.md`](skills/harness-maze/references/reading-the-map.md)에 정리돼 있다.
+
+## 공개 OSS · 실제 하네스 사례
+
+| 하네스 | 규모 | 지도가 드러낸 것 | 인터랙티브 지도 |
+|---|---|---|---|
+| **[FantasySurvival](examples/fantasy-survival)** | 레포 2개, 파일 101개, 2.2 MB (한국어) | 정적 검사(`0` dead links)는 깨끗했지만, 모델 3종 모두 *지난 게임*을 가리키는 살아있는 코드 지도에서 길을 잃었다. | [지도 열기](https://paper-lantern.github.io/harness-maze/fantasy-survival/) |
+| **[anthropics/claude-code-action](examples/claude-code-action)** | 파일 10개, 27.9 KB (`auto` 5.7 KB/턴) | 서브에이전트 5개·커맨드 3개로 짜임새가 좋으나(`0/25` dead links, `0/8` tool problems), 추적 결과 웹앱용 보안 체크리스트와 템플릿 잔여물(`android`/`ios` 라벨)이 보였다. | [지도 열기](https://paper-lantern.github.io/harness-maze/claude-code-action/) |
+| **[astral-sh/ruff](examples/ruff)** | 깊이 1 기준 18개 (`@AGENTS.md` 20.1 KB/턴) | 6개 스킬과 `.claude/settings.json` 훅은 정상이나, `triage-ty-issue/SKILL.md:83`의 `docs/reference/` 링크 둘이 실제로 빠져 있다. | [지도 열기](https://paper-lantern.github.io/harness-maze/ruff/) |
+
+![실제 하네스의 세 갈래를 세 모델이 걷는 모습](docs/fantasy-survival.gif)
 
 ## 얼마나 정확하게 재나
 
@@ -87,12 +143,6 @@ CI에서는 `--fail-on dead_links,tool_problems,stale_line_refs`를 붙이면 �
 - **끊긴 링크.** 문체 문서가 없을 때는 10번 중 0번 규칙을 찾았고 찾느라 5.3턴을 썼다. 링크를 고치자 10번 모두 2.9턴에 찾았다.
 
 꾸민 상황에서 말로 밝힌 판단이고 칸마다 10번뿐이라, 증명이 아니라 첫 확인으로 읽어야 한다. 방법 · 모든 답변 · 한계 · 다시 돌리는 법: [`eval/RESULTS.md`](eval/RESULTS.md).
-
-## 실제 하네스를 걸어 보기
-
-![실제 하네스의 세 갈래를 세 모델이 걷는 모습](docs/fantasy-survival.gif)
-
-[`examples/fantasy-survival`](examples/fantasy-survival)은 매일 쓰는 게임 스튜디오 하네스(레포 둘, 파일 101개, 한국어)에 도구를 돌리고, 실제 상황 셋에 모델 셋을 걸려 본 기록이다. 데이터 쪽은 이미 깨끗했다(열리지 않는 링크 0, 고장 난 도구 1). 그런데도 에이전트는 헤맸다. 파일은 있지만 지난 게임을 그린 코드 지도, 일을 나눠 주는 쪽에만 쓰인 규칙, 플랫폼이 더는 지키지 않는 전제 위에 선 스킬에서다. 어느 것도 끊긴 링크가 아니라서 숫자는 움직이지 않았다. 찾아낸 것은 걷는 에이전트였다. [자세히](examples/fantasy-survival/README.md)
 
 ## 현장 기록
 
@@ -120,16 +170,35 @@ CI에서는 `--fail-on dead_links,tool_problems,stale_line_refs`를 붙이면 �
 | [driftlint](https://github.com/alifurkangokce/driftlint) | 코드가 더는 뒷받침하지 않는 주장: 없는 경로 · 명령, 크기 한도, 쌍둥이 파일의 어긋남. SARIF, PR 차이만 보기, 기준선 |
 | [claude-md-doctor](https://github.com/agent-clinic/claude-md-doctor) | 크기 · 토큰 점검, 끊긴 참조, 레포와 맞대 보는 셀 수 있는 주장, 지난 세션으로 규칙 되짚기 |
 
-harness-maze가 더하는 것은 알고리즘 보기다. 일이 시작되는 길마다 에이전트가 실제로 무엇을 읽는지, 어디서 두 규칙이 반대로 당기는지, 첫 실제 작업 전에 얼마나 읽는지, 그리고 워커로 크기가 다른 에이전트가 실제로 어디서 헤매는지. [실제 하네스 예제](examples/fantasy-survival)가 그 까닭이다. 데이터 쪽은 깨끗했는데 워커는 지난 게임을 그린 코드 지도를 찾아냈다. 이 도구들에서 CI용 `--fail-on`과 「규칙은 코드에 대한 주장이고 낡을 수 있다」는 생각을 빌려 와 줄 번호 검사와 일하는 곳 비교를 만들었다.
+harness-maze가 더하는 것은 알고리즘 보기다. 일이 시작되는 길마다 에이전트가 실제로 무엇을 읽는지, 어디서 두 규칙이 반대로 당기는지, 첫 실제 작업 전에 얼마나 읽는지, 그리고 워커로 크기가 다른 에이전트가 실제로 어디서 헤매는지. 이 도구들에서 `--fail-on`, SARIF 출력, 「규칙은 코드에 대한 주장이고 낡을 수 있다」는 생각을 빌려 와 줄 번호 검사와 일하는 곳 비교를 만들었다.
 
 ## 한계
 
-- `label.py` 없이 보는 지시/이유는 단어 목록의 짐작이고 영어와 한국어만 된다. 끝자리보다 방향을 믿자. `label.py`를 쓰면 숫자는 읽는 쪽만큼 정확하지만, 한 사람의 판정은 여전히 한 사람의 판정이다. 긴 라틴 문자 단위는 하나씩 영어인지 가르므로, 스페인어 파일 속 영어 규칙 하나도 센다.
-- 위 평가는 판정한 사람이 하나고 영어 공개 파일뿐이다. 한국어 목록은 비공개 하네스로 다듬었고 공개 평가 묶음에는 없다. 행동 실험은 작고 말로 밝힌 판단을 본 것이며, 고리와 읽는 양은 시험하지 않았다. 두 에이전트가 같은 흐름을 그리는지는 하네스 둘에서만 쟀다.
+- `label.py` 없이 보는 지시/이유는 단어 목록의 짐작이고 영어와 한국어만 된다. 끝자리보다 방향을 믿자.
+- 추정 토큰(`est_tokens`)은 모델 토크나이저가 아니라 CJK 비중을 고려한 휴리스틱 계산이다.
+- 위 평가는 판정한 사람이 하나고 영어 공개 파일뿐이다. 한국어 목록은 비공개 하네스로 다듬었고 공개 평가 묶음에는 없다.
 - 읽는 양은 하한이다. 파일은 한 번만 세고 도구 출력과 대화는 넣지 않는다.
-- 도구 추적은 백틱과 코드 블록 안의 명령을 읽는다. 본문에 그냥 쓴 경로는 도구처럼 보일 때만(스크립트 확장자, 옵션, `scripts/` · `tools/` 폴더) 도구로 센다. 옵션은 스크립트와 그 스크립트가 불러오는 같은 레포 모듈에서 찾는다. 데이터 파일은 스크립트가 주석 · 도움말 밖에서 따옴표 친 경로로 읽을 때만 찾고, 실행 중에 만든 경로는 못 본다. 「한 가지 일에 도구 둘」은 개념 목록(`--concepts`)이 있거나 이름이 같은 스크립트가 둘일 때만 잡히고, 긴 단위에서는 개념 가까이 적힌 도구만 센다.
-- 줄 번호는 파일 이름 뒤에 `:120` · `line 120` · `120줄` · `120행`이 올 때 찾는다. 「그 뒤로 바뀜」은 두 파일 모두 git에 있어야 재고, 파일이 바뀌었다는 뜻이지 그 줄이 옮겨 갔다는 뜻은 아니다. 일하는 곳 비교는 git 이력과 코드 파일만 본다. 자동으로 만들거나 들여온 폴더는 바빠 보일 수 있다.
-- 알고리즘 보기는 사람(또는 에이전트)의 읽기를 원문 인용으로 확인할 수 있게 만든 것이다. 두 사람이 같은 시작점을 다르게 따라간다면, 그 모호함 자체가 발견이다.
+- 도구 추적은 규칙 본문, `.claude/settings.json` 훅 명령, 스크립트 소스만 읽으며 실행하지 않는다.
+- 줄 번호는 `:120`, `line 120`, `120줄`, `120행` 형식을 찾는다. 일하는 곳 비교는 git 이력과 코드 파일만 본다.
+- 알고리즘 보기는 사람(또는 에이전트)의 읽기를 원문 인용으로 확인할 수 있게 만든 것이다.
+
+## 구성
+
+```
+pyproject.toml           무의존성 패키지 메타데이터 + `harness-maze` CLI
+action.yml               PR 요약 · SARIF · CI 게이트용 GitHub Action
+harness_maze/            표준 스크립트로 연결되는 통합 CLI
+.claude-plugin/          Claude Code 플러그인 · 마켓플레이스 매니페스트
+skills/harness-maze/     SKILL.md, references/, 표준 라이브러리 전용 scripts/
+examples/                tiny-shop, fantasy-survival, claude-code-action, ruff
+docs/                    GitHub Pages 갤러리, 데모 GIF/PNG, og-card.png
+eval/                    공개 골드 라벨, 평가 스크립트, 실험 원자료
+tests/                   python3 -m unittest discover tests
+```
+
+## 크레딧
+
+플러그인과 마켓플레이스 구성은 [Claude Code 플러그인 문서](https://code.claude.com/docs/en/plugin-marketplaces)를 따르고, 스킬 형식은 Anthropic의 Agent Skills(`SKILL.md`)를 따른다.
 
 ## 라이선스
 

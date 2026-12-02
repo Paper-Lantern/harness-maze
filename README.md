@@ -2,66 +2,85 @@
 
 **Your CLAUDE.md is a program. Read it like one.**
 
-Agents run on instruction files: `CLAUDE.md`, `AGENTS.md`, `.claude/rules`, skills, Cursor rules. They grow one incident at a time, and after a few months nobody can say what the agent actually does when a task starts. harness-maze reads those files two ways and draws one page:
+[![Live Demo](https://img.shields.io/badge/demo-live_gallery-2f6f5e)](https://paper-lantern.github.io/harness-maze/)
+[![CI](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml/badge.svg)](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml)
+![Python 3.9+ Zero Dependencies](https://img.shields.io/badge/python-3.9%2B%20·%20zero%20deps-1d1d1b)
+[![License: MIT](https://img.shields.io/badge/license-MIT-6b6a64)](LICENSE)
 
-- **as data**: how many rules give an order, how many say *why*, which links lead nowhere, which rules are copied across files, which tools the rules call and whether those tools still exist;
-- **as an algorithm**: from each way work can start, what the agent reads, where two rules send it opposite ways, how much it reads before doing anything real, and which loops never end.
+Agents run on instruction files (`CLAUDE.md`, `AGENTS.md`, `.claude/rules`, skills, hooks, Cursor rules) that grow one incident at a time until nobody knows what the agent actually reads or where two rules send it opposite ways. `harness-maze` audits those files **as data** and **as an algorithm**, and compiles everything into one self-contained HTML map.
+
+**Live interactive maps:** [Gallery](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [101-file game studio](https://paper-lantern.github.io/harness-maze/fantasy-survival/) · [anthropics/claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
 
 ![Three agents walking the maze of the example harness: two turn into dead ends, all three stop before the exit](docs/demo.gif)
 
 *The example harness, running. Three walkers (a small, a mid and a large model) were each given the same ticket. The lines are where they went, the dotted turns are where they lost time, the squares are where they stopped.*
 
-![harness-maze map of a small example harness](docs/demo.png)
+## Try it in 10 seconds
 
-*The example harness in [`examples/tiny-shop`](examples/tiny-shop): 10 files, 4 KB. 85% of its orders give no reason, three pairs of rules contradict each other (one of them against the platform's own prompt, which lives outside the repo), 4 of 12 links are dead, 5 of the 6 tools the rules call are missing or broken, two different scripts do the same job, and an hourly watchdog drives an agent around a loop with no exit. Open [`maze.html`](examples/tiny-shop/maze.html) to click through it.*
+Zero runtime dependencies (Python 3.9+ standard library only). From any repository root:
 
-## Install
+```bash
+uvx --from git+https://github.com/Paper-Lantern/harness-maze harness-maze . --open
+```
 
-In Claude Code:
+Or install locally / run without installing:
 
+```bash
+pip install git+https://github.com/Paper-Lantern/harness-maze
+harness-maze . --open
+```
+
+Even without `flows.json`, `harness-maze .` renders an interactive **static reading map** of every layer, `@import`, markdown link, always-on token tax, dead link, hook command, and broken tool. To add the **execution maze, contradictions, loops, and multi-model walkers**, use the agent skill below.
+
+### Use with an AI coding agent
+
+**Claude Code plugin:**
 ```
 /plugin marketplace add Paper-Lantern/harness-maze
 /plugin install harness-maze@harness-maze
 ```
+Then ask: **"Map the harness in this repo."**
 
-Then ask: **"Map the harness in this repo."** The skill scans, traces, and hands you `maze.html`.
+**Cursor / Codex / Gemini CLI:** Copy or link `skills/harness-maze/` into your agent's skills folder (`.cursor/skills/`, `.agents/skills/`, or `.gemini/skills/`).
 
-No plugin? The scripts are plain Python 3 with no dependencies:
+### Use in GitHub Actions / CI
 
-```bash
-git clone https://github.com/Paper-Lantern/harness-maze
-python3 harness-maze/skills/harness-maze/scripts/scan.py path/to/repo -o audit.json \
-  --include 'docs/**/*.md:read'   # any doc the harness tells the agent to read
-python3 harness-maze/skills/harness-maze/scripts/render.py audit.json -o maze.html
+```yaml
+- uses: Paper-Lantern/harness-maze@main
+  with:
+    fail-on: dead_links,tool_problems,stale_line_refs
+    sarif-file: harness-maze.sarif
 ```
 
-In CI, `--fail-on dead_links,tool_problems,stale_line_refs` makes `scan.py` exit 1 when any of those counts is above zero.
-
-That gives you the data view with a word-list guess for "is this an order, does it say why". To have a reader judge that instead (any language, with an error bar), and to add the algorithm view, see below. To rebuild the example exactly:
+Or via CLI:
 
 ```bash
-cd harness-maze/examples/tiny-shop
-S=../../skills/harness-maze/scripts
-python3 $S/scan.py harness --include 'docs/*.md:read' --concepts concepts.json \
-  --external platform=platform.md --dates off -o audit.json
-python3 $S/label.py apply audit.json labels.json
-python3 $S/render.py audit.json flows.json -o maze.html
+harness-maze scan . --format markdown
+harness-maze scan . --format sarif > harness-maze.sarif
+harness-maze scan . --fail-on dead_links,tool_problems,stale_line_refs
 ```
+
+Use `harness-maze init` to create `.harness-maze.json` with project `include` globs and `ignore_links` / `ignore_tools` rules for intentional runtime paths.
+
+![harness-maze map of a small example harness](docs/demo.png)
+
+*The example harness in [`examples/tiny-shop`](examples/tiny-shop): 10 files, 4 KB. 85% of its orders give no reason, three pairs of rules contradict each other (one of them against the platform's own prompt, which lives outside the repo), 4 of 12 links are dead, 5 of the 6 tools the rules call are missing or broken, two different scripts do the same job, and an hourly watchdog drives an agent around a loop with no exit. [Open interactive map](https://paper-lantern.github.io/harness-maze/tiny-shop/).*
 
 ## What it measures
 
 | Number | Why it matters |
 |---|---|
+| **Always-on context tax** | Bytes and estimated tokens (`auto` layer) attached to every single turn before the task even begins. |
 | **Directives with no reason** | A rule with no *why* can only be obeyed or broken. The agent can't tell when it applies, so it over-applies it or drops it when something sounds more urgent. |
 | **Contradictions** | Same situation, two files, two actions. Usually an old rule nobody deleted. The agent tends to obey the more cautious of the two, so the owner's newer decision quietly loses and nothing looks broken. |
 | **Steps and KB before the first action** | The reading tax on every task. Rules at the end of a long path get the least attention. |
 | **Dead links** | Each one is a search the agent pays for, or a rule it silently loses. |
 | **Loops with no exit** | Wake → nothing to do → note → stop → wake. Burns runs forever. |
 | **Repetition** | A rule copied into five files gets edited in one. That is where the next contradiction comes from. |
-| **Tools with a problem** | A rule that says "run `scripts/x.sh --fast`" is a call. If the script is gone, the flag is not in its source, or the data file it reads is missing or has not changed in a month, the agent follows the rule into a wall. |
+| **Tools & hooks with a problem** | A rule or `.claude/settings.json` hook that runs `scripts/x.sh --fast` is a call. If the script is gone, the flag is not in its source, or the data file it reads is missing or stale, the agent hits a wall. |
 | **Two tools for one job** | Two docs that each point at a different script for the same task. The agent uses whichever doc it read first, and the two scripts drift apart. |
-| **Line numbers that moved** | "The guard is around line 1165 of `level.gd`." Each line a rule names is checked against the file: is it still there, and how many commits changed the file after the rule was written. The agent opens the right file at the wrong place. |
-| **Where the work is, where the rules point** | Commits per code folder in the last 30 days against how often the rules name that folder or a file in it. A folder the team is busy in that the harness hardly names usually means a map that describes the previous system: every link opens, and the agent still looks in the wrong place. |
+| **Line numbers that moved** | "The guard is around line 1165 of `level.gd`." Each line a rule names is checked against the file: is it still there, and how many commits changed the file after the rule was written. |
+| **Where the work is, where the rules point** | Commits per code folder in the last 30 days against how often the rules name that folder or a file in it. A busy folder the harness hardly names usually means a map that describes the previous system. |
 
 ## How it works
 
@@ -72,13 +91,34 @@ scan.py   ──►  audit.json  ──►  label.py  ─┐
 you/agent ──────────────────►  flows.json  ─┘
 ```
 
-1. **`scan.py`** does everything that needs no understanding of the words, so it works in any language. It finds instruction files by *layer*, meaning when the agent sees them: `auto` (every turn, including `@imports` and rules with no path filter), `path` (when a matching file opens), `skill` (when invoked), `read` (only when something points there), `memory`. It follows Markdown links from those files to the docs they send the agent to (`--follow-depth`, default 3), and reads symlinked folders such as a shared memory folder, listing each one on the page so nothing is dropped silently. It splits each file into *rule units* (one list item, paragraph or table row, with hard-wrapped lines joined), checks every file link, and finds near-duplicate rules across files. It traces the commands rules quote to the script or package script they run, and checks flags and data files. Instructions that live outside the repo, like a platform prompt, can be saved to a file and added with `--external NAME=FILE`. It also makes a first guess at directive / reason from the word lists in [`lexicon.json`](skills/harness-maze/scripts/lexicon.json) (English and Korean). Units in any other language are reported as *unjudged*, never silently counted as "no directives". Every audit records the tool version, the options and a fingerprint of the harness text.
-2. **`label.py`** replaces that guess with a reader's judgement. It hands rule units to you or your agent with the guess hidden, along with a short codebook: each unit is a `rule`, `fact`, `pointer`, `data` or `other`, and a rule either says why or does not. Up to 150 units, all are judged and the numbers are exact. Beyond that it draws a stratified random sample, and the headline becomes an estimate with a 95% interval, plus how often the word list agreed with the reader on your harness. The sample is the same every time for the same text, `--reuse old_labels.json` carries earlier answers over after a rescan, and `label.py agree a.json b.json` measures how far two readers agree (Cohen's kappa) before you trust either.
-3. **`flows.json`** is the part a script can't do, and it is what the maze at the top of the page is drawn from. For each entry point you trace the steps to the first real action, tagging each as `read`, `branch`, `act`, `conflict`, `dead`, `ambig` or `first`, and you quote contradictions and loops verbatim. Optionally you send walkers through: fresh agents, one per model you have, that get only the situation. Their runs are drawn over the maze, so you see where each one actually lost time or stopped. The skill walks your agent through this. Format: [`flows-format.md`](skills/harness-maze/references/flows-format.md).
-4. **`render.py`** checks the flows against the audit and writes one self-contained HTML page, light and dark. A node naming a file the scan never saw is an error. So is a contradiction whose quote is not found at the `file:line` it cites, which keeps a traced contradiction from being an invented one. A side whose source cannot be scanned carries `"unverified": "why"`; only that side goes unchecked, and the page says so.
-5. **`compare.py`** tells you what moved between two audits and why. If only the harness fingerprint changed, every difference is the harness; if only the tool version or options changed, it is the tool; if both, `compare.py --git REPO OLD_REF NEW_REF` rescans both commits with the current tool so the diff is the harness alone.
+1. **`scan.py`** (`harness-maze scan`) does everything that needs no understanding of the words, so it works in any language. It discovers instruction files across Claude Code, Codex, Cursor, Gemini CLI, Copilot, and Windsurf by *layer* (`auto`, `path`, `skill`, `read`, `memory`), follows `@imports` and markdown links (`--follow-depth`, default 3), checks `.claude/settings.json` hook commands, traces referenced scripts/flags/data files, checks line refs and git folder attention, and makes a first-pass directive/reason guess in English and Korean ([`lexicon.json`](skills/harness-maze/scripts/lexicon.json)). Uncovered languages are reported as *unjudged*, never counted as zero.
+2. **`label.py`** (`harness-maze label`) replaces that guess with a reader's judgement (`rule`, `fact`, `pointer`, `data`, `other`, plus whether a rule says why) with 95% bootstrap intervals above 150 units, `--reuse` across rescans, and `agree` for Cohen's kappa.
+3. **`flows.json`** is the algorithm view: for each entry point you trace steps (`read`, `branch`, `act`, `conflict`, `dead`, `ambig`, `first`) to the first real action, quote contradictions verbatim, list loops, and optionally send fresh model walkers through ([`flows-format.md`](skills/harness-maze/references/flows-format.md)).
+4. **`render.py`** (`harness-maze render`) validates `flows.json` against `audit.json` (rejecting unknown files or unverified contradiction quotes unless marked `"unverified": "why"`) and writes one self-contained `maze.html` with light/dark mode, walker trail focus, deep links, SVG export, and Markdown copy.
+5. **`compare.py`** (`harness-maze compare`) isolates whether changes between two audits came from the harness, the tool, or both (`--git REPO OLD_REF NEW_REF` rescans both refs with the current tool).
 
-The skill measures and does not fix. A map the owner trusts comes first; what to cut is a separate decision. [`reading-the-map.md`](skills/harness-maze/references/reading-the-map.md) lists what each finding usually means.
+To rebuild `examples/tiny-shop` byte-for-byte:
+
+```bash
+cd examples/tiny-shop
+S=../../skills/harness-maze/scripts
+python3 $S/scan.py harness --include 'docs/*.md:read' --concepts concepts.json \
+  --external platform=platform.md --dates off -o audit.json
+python3 $S/label.py apply audit.json labels.json
+python3 $S/render.py audit.json flows.json -o maze.html
+```
+
+The skill measures and does not fix. [`reading-the-map.md`](skills/harness-maze/references/reading-the-map.md) lists what each finding usually means.
+
+## Public OSS & real harnesses
+
+| Harness | Size & Scope | What the map surfaced | Interactive map |
+|---|---|---|---|
+| **[FantasySurvival](examples/fantasy-survival)** | 2 repos, 101 files, 2.2 MB (KO) | Static checks were clean (`0` dead links), yet all 3 model walkers got lost on a live pointer to a code map of the *previous* game. | [Open map](https://paper-lantern.github.io/harness-maze/fantasy-survival/) |
+| **[anthropics/claude-code-action](examples/claude-code-action)** | 10 files, 27.9 KB (`5.7 KB` auto/turn) | Clean 5-subagent + 3-command setup (`0/25` dead links, `0/8` tool problems); tracing surfaced generic web-app security prompts and leftover `android`/`ios` label instructions. | [Open map](https://paper-lantern.github.io/harness-maze/claude-code-action/) |
+| **[astral-sh/ruff](examples/ruff)** | 18 files at depth 1 (`20.1 KB` auto `@AGENTS.md`) | Thorough 6-skill setup and verified `.claude/settings.json` hook; `triage-ty-issue/SKILL.md:83` points to two missing `docs/reference/` files. | [Open map](https://paper-lantern.github.io/harness-maze/ruff/) |
+
+![Three models walking three entries of a real harness](docs/fantasy-survival.gif)
 
 ## How well does it measure
 
@@ -103,12 +143,6 @@ A small experiment, 220 fresh agent sessions on constructed situations:
 - **Dead links.** With the style guide missing, 0 of 10 agents found a naming rule and they spent 5.3 turns looking. With the link repaired, 10 of 10 in 2.9 turns.
 
 These are stated decisions in made-up situations with ten runs per cell, so read them as a first check, not proof. Method, every answer, caveats and how to re-run: [`eval/RESULTS.md`](eval/RESULTS.md).
-
-## A real harness, walked
-
-![Three models walking three entries of a real harness](docs/fantasy-survival.gif)
-
-[`examples/fantasy-survival`](examples/fantasy-survival) is the tool run on a game studio's harness in daily use (two repos, 101 files, in Korean), with three models sent through three real situations. Its data view was already clean, 0 dead links and 1 broken tool, and the agents still got lost: at a code map that exists but describes the previous game, at a rule written only for the side that hands out work, and at a skill built on a premise the platform no longer holds. None of these is a dead link, so none moved a number. The walkers are what found them. [What it showed](examples/fantasy-survival/README.md).
 
 ## Field note
 
@@ -136,29 +170,30 @@ Linters for instruction files have grown up alongside this one. They are the bet
 | [driftlint](https://github.com/alifurkangokce/driftlint) | claims the code no longer supports: dead paths and commands, size budgets, twin files drifting; SARIF, PR-only diffs, a baseline |
 | [claude-md-doctor](https://github.com/agent-clinic/claude-md-doctor) | size and token vitals, dead references, countable claims checked against the repo, a backtest of rules against past sessions |
 
-What harness-maze adds is the algorithm view: which files an agent actually reads from each way work starts, where two rules pull it opposite ways, how much it reads before the first real action, and, with walkers, where agents of different sizes really get lost. The [real-harness example](examples/fantasy-survival) is the case for it: the data view was clean, and the walkers still found a code map that describes the previous game. From these tools it borrowed `--fail-on` for CI and the idea that a rule is a claim about the code that can go stale, which became the line-number and attention checks.
+What harness-maze adds is the algorithm view: which files an agent actually reads from each way work starts, where two rules pull it opposite ways, how much it reads before the first real action, and, with walkers, where agents of different sizes really get lost. From these tools it borrowed `--fail-on`, SARIF output, and the idea that a rule is a claim about the code that can go stale.
 
 ## Limits
 
-- Without `label.py`, directive/reason is a word-list guess, English and Korean only. Long Latin-script units are sorted into English or not one by one, so a Spanish file with one English rule counts that rule. Trust the direction, not the last digit. With it, the number is as good as the reader, and one reader's judgement is still one reader's.
+- Without `label.py`, directive/reason is a word-list guess, English and Korean only. Long Latin-script units are sorted into English or not one by one. Trust the direction, not the last digit.
+- Estimated tokens (`est_tokens`) use a lightweight character heuristic (CJK-aware), not a model-specific BPE tokenizer.
 - The evaluation above has one labeller and English public files only. The Korean list was tuned on a private harness and is not in the public gold set. The behaviour experiment is small and uses stated decisions; loops and reading cost were not tested. Agreement between two tracers was measured on two harnesses only.
 - KB read is a lower bound: files counted once, tool output and conversation ignored.
-- Tool tracing reads commands in backticks and code blocks. A bare path in prose counts as a tool only if it looks like one (a script extension, a flag, or a `scripts/` or `tools/` folder). Flags are looked for in the script and the local modules it imports. Data files are found when the script names them as quoted paths it reads, outside comments and help text; one built at run time is not seen. "Two tools for one job" needs a concept list (`--concepts`) or two scripts with the same name, and in a long unit counts only a tool named near the concept.
+- Tool tracing reads the rule text, `.claude/settings.json` hook commands, and the script source only. It does not run anything, finds only data paths written as quoted strings in the script, and cannot tell a flag that is built at runtime from one that is gone.
 - Line numbers are found when a file name is followed by `:120`, `line 120` or `120줄`/`120행`. "Changed since" needs git on both files and only says the file moved, not that the line did. Attention reads git history and code files only; a generated or vendored folder can look busy.
 - The algorithm view is a human (or agent) reading, made checkable by quoting sources. If two readers trace the same entry differently, that ambiguity is itself a finding.
 
 ## Layout
 
 ```
-.claude-plugin/          plugin + marketplace manifests
-skills/harness-maze/
-  SKILL.md               the procedure your agent follows
-  scripts/               scan.py, label.py, render.py, compare.py, lexicon.json, template.html (stdlib only)
-  references/            flows.json format, how to read the map
-examples/tiny-shop/      a small fictional harness with planted problems
-eval/                    public gold labels, the scripts that re-measure accuracy, and the experiments
+pyproject.toml           zero-dependency package metadata + `harness-maze` CLI
+action.yml               composite GitHub Action for PR summaries, SARIF & CI gates
+harness_maze/            CLI wrapper delegating directly to the canonical scripts
+.claude-plugin/          Claude Code plugin + marketplace manifests
+skills/harness-maze/     SKILL.md, references/, and canonical scripts/ (stdlib only)
+examples/                tiny-shop, fantasy-survival, claude-code-action, ruff
+docs/                    GitHub Pages gallery, demo GIF/PNG, and og-card.png
+eval/                    public gold labels, evaluation scripts, and raw runs
 tests/                   python3 -m unittest discover tests
-CHANGELOG.md             what changed in each version
 ```
 
 ## Credits

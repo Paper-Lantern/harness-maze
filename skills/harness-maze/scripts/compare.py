@@ -15,14 +15,18 @@ version of the tool and the same arguments, and compares. Every difference it sh
 the harness, because the tool and its options are the same on both sides. Scan args are given as
 they would be to scan.py, relative to the repo root; the default is "." (the whole repo).
 """
-import argparse, json, os, subprocess, sys, tempfile
+import argparse, io, json, os, subprocess, sys, tarfile, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import scan  # noqa: E402
+if __package__:
+    from . import scan
+else:
+    sys.path.insert(0, HERE)
+    import scan  # noqa: E402
 
 COUNTS = ('files', 'bytes', 'lines', 'directive', 'no_reason', 'no_reason_pct', 'links', 'dead_links',
-          'duplicate_pairs', 'unjudged', 'tools', 'tool_problems', 'tool_forks')
+          'duplicate_pairs', 'unjudged', 'tools', 'tool_problems', 'tool_forks',
+          'line_refs', 'stale_line_refs', 'attention_flags')
 
 
 def load(path):
@@ -155,7 +159,11 @@ def scan_ref(repo, ref, args, where, n):
     arch = subprocess.run(['git', '-C', repo, 'archive', '--format=tar', ref], capture_output=True)
     if arch.returncode:
         sys.exit(f'git archive {ref} failed: {arch.stderr.decode(errors="replace").strip()}')
-    subprocess.run(['tar', '-x', '-C', d], input=arch.stdout, check=True)
+    with tarfile.open(fileobj=io.BytesIO(arch.stdout), mode='r:*') as tf:
+        if hasattr(tarfile, 'data_filter'):
+            tf.extractall(d, filter='data')
+        else:
+            tf.extractall(d)
     return run_scan(d, args, out, ref)
 
 

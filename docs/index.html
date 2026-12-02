@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>harness-maze — Interactive Gallery</title>
+<meta name="description" content="Audit your CLAUDE.md, AGENTS.md and skills as a program, and draw one map of the maze.">
+<meta property="og:title" content="harness-maze — Your CLAUDE.md is a program. Read it like one.">
+<meta property="og:description" content="Static audit, execution maze, and multi-model walkers in a single self-contained HTML report.">
+<meta property="og:image" content="og-card.png">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--mute:#6b6a64;--line:#d9d6cc;--accent:#2f6f5e;--paper:#fffdf6;--bad:#b4442f;--warn:#a8740c;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#161614;--card:#1f1f1c;--ink:#ecebe6;--mute:#a19f97;--line:#3a3934;--paper:#121210;--accent:#6cc0a6;--bad:#f08a72;--warn:#e8b54a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans)}
+.wrap{max-width:980px;margin:0 auto;padding:40px 18px 72px;display:flex;flex-direction:column;gap:32px}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:32px;line-height:1.15;margin:6px 0 8px}
+h2{font-size:20px;margin:0 0 8px}
+.lede{color:var(--mute);max-width:68ch;margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.cta{display:inline-block;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;border:1px solid var(--line);color:var(--ink);background:var(--card)}
+.cta.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.cta:hover{border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;transition:border-color .15s ease,transform .15s ease}
+.card:hover{border-color:var(--ink);transform:translateY(-1px)}
+.tag{align-self:flex-start;font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:4px;border:1px solid var(--line);color:var(--mute)}
+.card h3{margin:2px 0 0;font-size:18px}
+.card p{margin:0;color:var(--mute);font-size:14px}
+.stats{font:12px var(--mono);color:var(--ink);margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.cmd{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font:13px/1.6 var(--mono);overflow-x:auto}
+.preview{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.preview img{display:block;width:100%;height:auto}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">harness-maze · interactive gallery</span>
+    <h1>Your CLAUDE.md is a program.<br>Read it like one.</h1>
+    <p class="lede"><code>harness-maze</code> audits agent instruction files (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, rules, skills, hooks) as data and as an algorithm, and compiles everything into one self-contained interactive HTML map.</p>
+    <div class="actions">
+      <a class="cta primary" href="tiny-shop/">Open tiny-shop maze</a>
+      <a class="cta" href="fantasy-survival/">Open 101-file studio harness</a>
+      <a class="cta" href="https://github.com/Paper-Lantern/harness-maze">GitHub repository</a>
+    </div>
+  </header>
+
+  <section class="preview">
+    <img src="demo.gif" alt="Three models walking the tiny-shop example harness maze">
+  </section>
+
+  <section>
+    <h2>Interactive maps</h2>
+    <div class="grid">
+      <a class="card" href="tiny-shop/">
+        <span class="tag">Fictional · 3 walkers</span>
+        <h3>tiny-shop</h3>
+        <p>10 files, 4 KB with planted traps: 85% orders without reasons, 3 contradictions (one vs external platform prompt), 4 dead links, 5 broken tools, and an infinite watchdog loop.</p>
+        <div class="stats">3 entry mazes · 3 models walked · 1 loop</div>
+      </a>
+      <a class="card" href="fantasy-survival/">
+        <span class="tag">Real studio · 101 files (KO)</span>
+        <h3>FantasySurvival</h3>
+        <p>A game studio harness in daily use across 2 repos and 2.2 MB. Static link checks were clean, yet all three models got lost on a code map describing the previous game.</p>
+        <div class="stats">7,798 rule units · 3 entries · 9 model walks</div>
+      </a>
+      <a class="card" href="claude-code-action/">
+        <span class="tag">Public OSS · TypeScript</span>
+        <h3>anthropics/claude-code-action</h3>
+        <p>10 files with 5 reviewer subagents, 3 commands, and GitHub Actions workflow hardening rules. Verified scripts and template leftovers surfaced during tracing.</p>
+        <div class="stats">27.9 KB · 5.7 KB auto/turn · 0/8 tool problems</div>
+      </a>
+      <a class="card" href="ruff/">
+        <span class="tag">Public OSS · Rust monorepo</span>
+        <h3>astral-sh/ruff</h3>
+        <p>Flagship Rust monorepo with a 20.1 KB <code>@AGENTS.md</code>, 6 ty skills, <code>.claude/settings.json</code> hook check, and 2 missing <code>docs/reference/</code> links in triage-ty-issue.</p>
+        <div class="stats">183.1 KB (depth 1) · 663 units · 20.1 KB auto/turn</div>
+      </a>
+    </div>
+  </section>
+
+  <section>
+    <h2>Run it on your repo in 10 seconds</h2>
+    <div class="cmd">uvx --from git+https://github.com/Paper-Lantern/harness-maze harness-maze . --open</div>
+  </section>
+
+  <footer>
+    Built by <a href="https://github.com/Paper-Lantern">PaperLantern</a> · Zero runtime dependencies (Python 3.9+ stdlib only) · <a href="https://github.com/Paper-Lantern/harness-maze/blob/main/LICENSE">MIT License</a>
+  </footer>
+</div>
+</body>
+</html>
