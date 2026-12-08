@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+Three checks borrowed from the Interpretable Context Methodology (ICM, arXiv 2603.16021), which treats a folder of markdown files as the agent's whole interface.
+
+- **Walk test on traced paths (`render.py`, `template.html`).** For each entry in `flows.json`, counts the files the agent opens itself before the first real action (attached `auto` and `path` files do not count) and the heaviest single step in new tokens. The bar is ICM's: entry plus two reads, no step over ~8k tokens. Shown in each path's caption and in the Markdown summary (`N / M paths pass`); the per-entry numbers sit in `walk_test` on the page data.
+- **`back_reference` (low).** A parent and child file that link to each other (different load layers, or a `SKILL.md` and a file in its own folder). Same-level docs that cross-link are left alone, which kept the check quiet on real harnesses.
+- **`entry_router` (low).** A root `CLAUDE.md` / `AGENTS.md` that routes to three or more harness files yet still carries more than ~60 content lines.
+
 ## 0.8.0
 
 - **Silent maze bottleneck diagnostics (`bottlenecks.py`).** Distilled 9 zero-error routing, loading, and truncation bottleneck checks inspired by neighbouring harness-doctor tools (`driftlint`, `claude-md-doctor`, `agnix`):

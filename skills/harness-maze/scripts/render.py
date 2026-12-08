@@ -136,6 +136,37 @@ def reading_cost(entry, files):
     return steps, round(total, 1)
 
 
+WALK_READS = 2          # ICM walk test: the entry file plus at most two reads to know where to work
+WALK_STEP_TOKENS = 8000  # ... and no single step pulls in more than about 8k tokens
+
+
+def walk_test(entry, files):
+    """ICM-style cold-start check on a traced path, up to the first real action.
+
+    reads: distinct files the agent opened itself (not attached for it: auto and path layers load on their own).
+    heavy: the step that pulled in the most new tokens, counting each file once plus any explicit kb.
+    """
+    seen, opened, heavy = set(), [], None
+    for i, n in enumerate(entry['nodes']):
+        if n['kind'] == 'first':
+            break
+        tok = 0
+        for f in n.get('files', []):
+            if f in seen or f not in files:
+                continue
+            seen.add(f)
+            meta = files[f]
+            tok += meta.get('est_tokens') or round(meta.get('bytes', 0) / 4)
+            if meta.get('layer') not in ('auto', 'path'):
+                opened.append(f)
+        tok += round(n.get('kb', 0) * 1024 / 4)
+        if tok and (heavy is None or tok > heavy['tokens']):
+            heavy = dict(step=i + 1, label=n.get('label', ''), tokens=tok)
+    return dict(reads=len(opened), opened=opened, max_reads=WALK_READS,
+                heavy=heavy, max_step_tokens=WALK_STEP_TOKENS,
+                ok=len(opened) <= WALK_READS and (heavy is None or heavy['tokens'] <= WALK_STEP_TOKENS))
+
+
 def render_html(audit, flows=None, title='Harness maze', skip_quote_check=False):
     audit_copy = dict(audit)
     flows_copy = json.loads(json.dumps(flows)) if flows else {}
@@ -148,6 +179,7 @@ def render_html(audit, flows=None, title='Harness maze', skip_quote_check=False)
     flows_copy['quotes_unchecked'] = sum(not s['checked'] for s in sides)
     for e in flows_copy.get('entries', []):
         e['steps'], e['first_kb'] = reading_cost(e, audit_copy['files'])
+        e['walk_test'] = walk_test(e, audit_copy['files'])
     audit_copy.pop('records', None)  # keep the page small; the full lines stay in audit.json
     if 'meta' in audit_copy:
         audit_copy['meta'] = {k: v for k, v in audit_copy['meta'].items() if k != 'file_hashes'}

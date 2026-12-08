@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Silent maze bottlenecks inspired by harness-doctor tools: shadowed entries,
 mis-scoped rules, dead path globs, context truncation folds, skill trigger
-budgets, excessive @import depth/cycles, broken markdown anchors, and emphasis walls.
+budgets, excessive @import depth/cycles, broken markdown anchors, emphasis walls,
+and two ICM-inspired checks: two-way references and entry files that carry body
+instead of routing.
 
 Standard library only.
 """
@@ -778,6 +780,95 @@ def analyze(files, rels_by_root, records, roots, multi=False):
                 title=f'Emphasis saturation ({len(shouts)}/{len(rs)} units, {pct}%)',
                 detail=f"{pct}% of rule units in `{f['rel']}` use ALL-CAPS/strong emphasis words (`CRITICAL`, `NEVER`, `MUST`, etc.), flattening priority signals.",
                 fix='Reserve `CRITICAL`/`MUST` for genuine invariants and convert repeatable bans into hooks or linters.',
+            ))
+
+    # ---- 9. back_reference (two harness files point at each other; ICM pattern 3) ----
+    by_label = {f['label']: f for f in files if f.get('origin') != 'external'}
+
+    def resolve_scanned(src, ref):
+        ref = ref.split('#', 1)[0]
+        if not ref:
+            return None
+        if os.path.isabs(ref) and len(ref) > 1 and not ref.startswith('//'):
+            ref = ref.lstrip('/')
+        cands = [os.path.normpath(os.path.join(os.path.dirname(src['path']), ref))]
+        cands += [os.path.normpath(os.path.join(r, ref)) for r in roots]
+        for c in cands:
+            if c in by_norm_path and by_norm_path[c] is not src:
+                return by_norm_path[c]
+        return None
+
+    first_link = {}  # (src_label, dst_label) -> first line
+    for r in records:
+        src = by_label.get(r['file'])
+        if not src:
+            continue
+        for l in r.get('links', []):
+            if not l.get('ok'):
+                continue
+            dst = resolve_scanned(src, l['ref'])
+            if dst is None:
+                continue
+            key = (src['label'], dst['label'])
+            if key not in first_link or r['line'] < first_link[key]:
+                first_link[key] = r['line']
+    LAYER_RANK = {'auto': 0, 'path': 1, 'skill': 2, 'read': 3, 'memory': 3}
+
+    def parent_child(fa, fb):
+        """True when the pair sits on two levels of one hierarchy: different load layers,
+        or a SKILL.md and a file inside that skill's folder. Same-level siblings that
+        cross-link are a "see also" web, not a back-pointer, and are left alone."""
+        if LAYER_RANK.get(fa['layer'], 3) != LAYER_RANK.get(fb['layer'], 3):
+            return True
+        for p, c in ((fa, fb), (fb, fa)):
+            if os.path.basename(p['path']) == 'SKILL.md' and \
+                    os.path.normpath(c['path']).startswith(os.path.dirname(os.path.normpath(p['path'])) + os.sep):
+                return True
+        return False
+
+    seen_pairs = set()
+    for (a, b), ln in sorted(first_link.items()):
+        if (b, a) not in first_link or (b, a) in seen_pairs:
+            continue
+        if not parent_child(by_label[a], by_label[b]):
+            continue
+        seen_pairs.add((a, b))
+        back = first_link[(b, a)]
+        findings.append(dict(
+            kind='back_reference',
+            severity='low',
+            file=a,
+            line=ln,
+            title=f'Two-way reference with {b}',
+            detail=(f"`{a}` links to `{b}` (line {ln}) and `{b}` links back (line {back}). "
+                    "References that run both ways make every move or rename an edit in two places, and an agent "
+                    "can bounce between the pair instead of going deeper (ICM pattern 3: one-way references)."),
+            fix=(f"Keep the link that goes from the general file to the specific one and drop the back-pointer, "
+                 f"or move what both need into a third file they each point to."),
+        ))
+
+    # ---- 10. entry_router (root entry carries body instead of routing; ICM pattern 6) ----
+    ENTRY_NAMES = {'CLAUDE.md', 'AGENTS.md', '.claude/CLAUDE.md'}
+    for f in files:
+        if f.get('origin') == 'external' or f['layer'] != 'auto':
+            continue
+        rel = (f['rel'] or '').replace('\\', '/')
+        if rel not in ENTRY_NAMES:
+            continue
+        content = sum(1 for _, raw in _plain_lines(f['text']) if raw.strip())
+        targets = {dst for (src, dst) in first_link if src == f['label']}
+        if content > 60 and len(targets) >= 3:
+            findings.append(dict(
+                kind='entry_router',
+                severity='low',
+                file=f['label'],
+                line=61,
+                title=f'Entry file routes and also carries body ({content} content lines)',
+                detail=(f"`{rel}` already routes to {len(targets)} other harness files but still holds {content} "
+                        "content lines, past the ~60-line routing budget. Everything here loads for every task, "
+                        "including the parts only one task needs (ICM pattern 6: the entry routes, the stage files hold the work)."),
+                fix=("Move sections that only some tasks need into the files this entry already routes to and leave a one-line "
+                     "pointer. Splitting adds reads, so check the walk test on the map afterwards."),
             ))
 
     findings.sort(key=lambda b: (SEV_ORDER.get(b['severity'], 9), b['file'], b['line'], b['kind']))
