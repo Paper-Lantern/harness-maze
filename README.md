@@ -74,6 +74,7 @@ Use `harness-maze init` to create `.harness-maze.json` with project `include` gl
 | **Directives with no reason** | A rule with no *why* can only be obeyed or broken. The agent can't tell when it applies, so it over-applies it or drops it when something sounds more urgent. |
 | **Contradictions** | Same situation, two files, two actions. Usually an old rule nobody deleted. The agent tends to obey the more cautious of the two, so the owner's newer decision quietly loses and nothing looks broken. |
 | **Steps and KB before the first action** | The reading tax on every task. Rules at the end of a long path get the least attention. |
+| **Walk test** | On each traced path: does an agent with no context know where to work from the entry file plus two files it opens itself, with no step pulling in more than about 8k tokens? Borrowed from the Interpretable Context Methodology (ICM). |
 | **Dead links** | Each one is a search the agent pays for, or a rule it silently loses. |
 | **Loops with no exit** | Wake → nothing to do → note → stop → wake. Burns runs forever. |
 | **Repetition** | A rule copied into five files gets edited in one. That is where the next contradiction comes from. |
@@ -81,7 +82,7 @@ Use `harness-maze init` to create `.harness-maze.json` with project `include` gl
 | **Two tools for one job** | Two docs that each point at a different script for the same task. The agent uses whichever doc it read first, and the two scripts drift apart. |
 | **Line numbers that moved** | "The guard is around line 120 of `app.py`." Each line a rule names is checked against the file: is it still there, and how many commits changed the file after the rule was written. |
 | **Where the work is, where the rules point** | Commits per code folder in the last 30 days against how often the rules name that folder or a file in it. A busy folder the harness hardly names usually means a map that describes the previous system. |
-| **Silent maze bottlenecks** | Rules that fail without throwing an error: `AGENTS.md` shadowed by `CLAUDE.md`/`CLAUDE.local.md`, wrong frontmatter keys (`globs:` in `.claude/rules/`), zero-match scope globs, 200-line / 25 KB / 32 KB load folds, skill listing truncation (`1,536` / `15,000` chars), `@import` chains past 4 hops or cycles, broken `#heading` anchors, and ALL-CAPS emphasis walls. |
+| **Silent maze bottlenecks** | Rules that fail without throwing an error: `AGENTS.md` shadowed by `CLAUDE.md`/`CLAUDE.local.md`, wrong frontmatter keys (`globs:` in `.claude/rules/`), zero-match scope globs, 200-line / 25 KB / 32 KB load folds, skill listing truncation (`1,536` / `15,000` chars), `@import` chains past 4 hops or cycles, broken `#heading` anchors, ALL-CAPS emphasis walls, and two ICM routing checks: a parent and child file that link back to each other, and a root entry file that routes to other files yet still carries more than ~60 lines of body. |
 
 ## How it works
 

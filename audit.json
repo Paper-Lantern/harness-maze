@@ -1,0 +1,142 @@
+{
+ "meta": {
+  "tool": "harness-maze",
+  "tool_version": "0.9.0",
+  "options": {
+   "includes": [],
+   "externals": [],
+   "follow_depth": 3,
+   "follow_symlinks": true,
+   "dup_threshold": 0.45,
+   "concepts": null,
+   "lexicon": "b8e42741823f",
+   "dates": "off",
+   "stale_days": 30,
+   "active_days": 30
+  },
+  "harness": "b0f7a4c9c73f7b40",
+  "file_hashes": {
+   "CLAUDE.md": "7e9c7b54a736c74e25dde9b3b90e1b2a2ab94650",
+   "AGENTS.md": "12156957d12a1de8bc875be2faaea8f23b7bd413"
+  },
+  "symlinks": [],
+  "unfollowed": []
+ },
+ "summary": {
+  "files": 2,
+  "bytes": 62,
+  "chars": 62,
+  "est_tokens": 15,
+  "auto_bytes": 62,
+  "auto_est_tokens": 15,
+  "lines": 2,
+  "directive": 2,
+  "no_reason": 2,
+  "no_reason_pct": 100,
+  "links": 0,
+  "dead_links": 0,
+  "duplicate_pairs": 0,
+  "duplicate_clusters": 0,
+  "languages": {
+   "en": 2
+  },
+  "unjudged": 0,
+  "unjudged_pct": 0,
+  "unjudged_languages": {},
+  "tools": 0,
+  "tool_problems": 0,
+  "tool_forks": 0,
+  "line_refs": 0,
+  "stale_line_refs": 0,
+  "attention_flags": 0,
+  "bottlenecks": 1,
+  "bottlenecks_high": 1,
+  "method": "lexicon"
+ },
+ "layers": {
+  "auto": {
+   "files": 2,
+   "bytes": 62,
+   "est_tokens": 15,
+   "lines": 2,
+   "directive": 2,
+   "no_reason": 2,
+   "unjudged": 0
+  }
+ },
+ "files": {
+  "CLAUDE.md": {
+   "layer": "auto",
+   "bytes": 33,
+   "chars": 33,
+   "est_tokens": 8,
+   "lines": 1,
+   "directive": 1,
+   "no_reason": 1,
+   "unjudged": 0,
+   "links": 0,
+   "dead_links": 0
+  },
+  "AGENTS.md": {
+   "layer": "auto",
+   "bytes": 29,
+   "chars": 29,
+   "est_tokens": 7,
+   "lines": 1,
+   "directive": 1,
+   "no_reason": 1,
+   "unjudged": 0,
+   "links": 0,
+   "dead_links": 0
+  }
+ },
+ "dead_links": [],
+ "duplicates": [],
+ "duplicate_pairs": 0,
+ "duplicate_clusters": 0,
+ "concepts": {},
+ "tools": [],
+ "tool_forks": [],
+ "line_refs": [],
+ "bottlenecks": [
+  {
+   "kind": "shadowed_entry",
+   "severity": "high",
+   "file": "AGENTS.md",
+   "line": 1,
+   "title": "AGENTS.md shadowed by CLAUDE.md",
+   "detail": "Claude Code skips `AGENTS.md` because `CLAUDE.md` exists at or above it and does not `@import` it. Codex/Cursor read AGENTS.md while Claude Code ignores it.",
+   "fix": "Import `@AGENTS.md` from `CLAUDE.md`, or consolidate into one canonical source."
+  }
+ ],
+ "records": [
+  {
+   "id": "b5215ec536",
+   "file": "CLAUDE.md",
+   "layer": "auto",
+   "line": 2,
+   "end": 2,
+   "section": "Top",
+   "text": "Follow project guidelines.",
+   "lang": "en",
+   "directive": true,
+   "reason": false,
+   "by": "lexicon",
+   "links": []
+  },
+  {
+   "id": "2fc7ab9246",
+   "file": "AGENTS.md",
+   "layer": "auto",
+   "line": 1,
+   "end": 1,
+   "section": "",
+   "text": "Always test before commit.",
+   "lang": "en",
+   "directive": true,
+   "reason": false,
+   "by": "lexicon",
+   "links": []
+  }
+ ]
+}

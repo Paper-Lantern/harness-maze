@@ -379,6 +379,16 @@ const how = {
   + " Loops and flows are a reader's trace.";
 const worst = entries.reduce((m, e) => !m || e.first_kb > m.first_kb ? e : m, null);
 const deadLoops = loops.filter(l => !l.exit).length;
+// ICM walk test on each traced path: entry plus at most two files the agent opens itself, no step over ~8k tokens.
+const wtPass = entries.filter(e => e.walk_test && e.walk_test.ok).length;
+const wtLine = e => {
+  const w = e.walk_test;
+  if (!w) return '';
+  const fails = [];
+  if (w.reads > w.max_reads) fails.push(`opens ${w.reads} files itself (bar: ${w.max_reads})`);
+  if (w.heavy && w.heavy.tokens > w.max_step_tokens) fails.push(`step ${w.heavy.step} pulls in ${fmtTok(w.heavy.tokens)} (bar: ${fmtTok(w.max_step_tokens)})`);
+  return `<br>Walk test (entry plus ${w.max_reads} reads, no step over ${fmtTok(w.max_step_tokens)}): ${fails.length ? '<b>fails</b>: ' + esc(fails.join('; ')) : 'passes'}${w.opened.length ? ` · opened: ${w.opened.map(esc).join(', ')}` : ''}`;
+};
 const autoLayer = (A.layers || {}).auto;
 const autoBytes = S.auto_bytes ?? (autoLayer ? autoLayer.bytes : 0);
 const autoTokens = S.auto_est_tokens ?? (autoLayer ? autoLayer.est_tokens : null);
@@ -632,6 +642,7 @@ function buildMarkdownSummary() {
     S.line_refs ? `- **Line refs moved**: ${S.stale_line_refs} / ${S.line_refs}` : null,
     A.attention ? `- **Attention gaps**: ${S.attention_flags}` : null,
     bnCount ? `- **Silent bottlenecks**: ${bnCount} (${bnHigh} high)` : null,
+    entries.length ? `- **Walk test** (entry + 2 reads, ≤8k tokens a step): ${wtPass} / ${entries.length} paths pass` : null,
     worst ? `- **Worst traced path**: ${worst.name} (${worst.steps} steps, ${worst.first_kb} KB before first action)` : null,
     contra.length ? `- **Contradictions**: ${contra.length}` : null,
     loops.length ? `- **Loops without exit**: ${deadLoops} / ${loops.length}` : null,
@@ -1290,7 +1301,7 @@ if (entries.length) {
     ).join('');
     const k = { dead: 0, conflict: 0, ambig: 0 };
     e.nodes.forEach(x => x.kind in k && k[x.kind]++);
-    $('cap').innerHTML = `${esc(e.who || '')}${e.who ? ' · ' : ''}<b>${e.steps}</b> steps and <b>${e.first_kb} KB</b> of reading before the first real action · ${k.dead} dead end${k.dead === 1 ? '' : 's'}, ${k.conflict} conflict${k.conflict === 1 ? '' : 's'}, ${k.ambig} guess${k.ambig === 1 ? '' : 'es'}${loops.length > m.rings.length ? ` · ${loops.length - m.rings.length} more loop${loops.length - m.rings.length === 1 ? '' : 's'} listed below` : ''}${WK[0].real ? `<br>The coloured lines are ${WK.length} walker${WK.length === 1 ? '' : 's'}: ${F.walk_note ? esc(F.walk_note) : 'separate agents that were given only the situation and asked to go through it.'} Each line is one run, so read it as an example of what can happen, not as a rate.${(e.walks || []).length > 4 ? ' Only the first four are drawn.' : ''}` : ''}`;
+    $('cap').innerHTML = `${esc(e.who || '')}${e.who ? ' · ' : ''}<b>${e.steps}</b> steps and <b>${e.first_kb} KB</b> of reading before the first real action · ${k.dead} dead end${k.dead === 1 ? '' : 's'}, ${k.conflict} conflict${k.conflict === 1 ? '' : 's'}, ${k.ambig} guess${k.ambig === 1 ? '' : 'es'}${wtLine(e)}${loops.length > m.rings.length ? ` · ${loops.length - m.rings.length} more loop${loops.length - m.rings.length === 1 ? '' : 's'} listed below` : ''}${WK[0].real ? `<br>The coloured lines are ${WK.length} walker${WK.length === 1 ? '' : 's'}: ${F.walk_note ? esc(F.walk_note) : 'separate agents that were given only the situation and asked to go through it.'} Each line is one run, so read it as an example of what can happen, not as a rate.${(e.walks || []).length > 4 ? ' Only the first four are drawn.' : ''}` : ''}`;
     stop();
     pos = -1;
     loopSel = null;

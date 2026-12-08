@@ -68,6 +68,12 @@ Checks distilled from harness-doctor linters for bugs where no error is thrown, 
 - **Deep or circular `@import` chains (`import_depth`, `import_cycle`)**: Claude Code stops expanding `@imports` past 4 hops, and circular imports indicate tangled dependencies. Flatten into root references or on-demand skills.
 - **Broken section anchors (`broken_anchor`)**: The target markdown file opens cleanly, so link checks look green, but `#old-section` is gone (closest matching heading is suggested when found).
 - **Emphasis saturation (`emphasis_wall`)**: When 30%+ of rules shout `CRITICAL` / `MUST` / `NEVER`, none stand out. Keep hard invariants in hooks or linters and reserve strong markers for genuine stops.
+- **Two-way references (`back_reference`)**: A parent and a child file link to each other: an entry or rule and the doc it sends the agent to, or a `SKILL.md` and a file in its own folder. Every move or rename then needs two edits, and an agent can bounce between the pair instead of going deeper. Same-level docs that cross-link ("see also") are left alone. Keep the link that goes from general to specific (ICM pattern 3).
+- **Entry carries body (`entry_router`)**: A root `CLAUDE.md` / `AGENTS.md` that already routes to three or more harness files but still holds more than ~60 content lines. All of it loads for every task. Move the sections only some tasks need into the files it already routes to (ICM pattern 6). Splitting adds reads, so check the walk test afterwards.
+
+## Walk test
+
+Each traced path's caption ends with a walk test borrowed from the Interpretable Context Methodology: an agent with no context should know where to work from the entry file plus at most **two files it opens itself**, and **no single step should pull in more than about 8k tokens**. Files that attach on their own (`auto`, and `path` rules when their folder is touched) do not count as reads; each file counts once. The Markdown summary reports how many paths pass. It measures the trace you wrote in `flows.json`, so it is only as good as that trace. The bar is a rule of thumb, not a limit of any platform: a path that fails it is a place to look, not a bug.
 
 ## What the scan could not see
 

@@ -815,5 +815,59 @@ class Bottlenecks(unittest.TestCase):
         self.assertIn('shadowed_entry', page)
 
 
+class IcmChecks(unittest.TestCase):
+    def test_back_reference_only_across_levels(self):
+        d = tree({
+            'CLAUDE.md': '- Deploys follow [the runbook](docs/deploy.md).\n',
+            'docs/deploy.md': '# Deploy\n\n- Back to [the entry](../CLAUDE.md) when done.\n- See [rollback](rollback.md).\n',
+            'docs/rollback.md': '# Rollback\n\n- See [deploy](deploy.md) first.\n',
+        })
+        bns = [b for b in scan.scan([d], dates='off')['bottlenecks'] if b['kind'] == 'back_reference']
+        self.assertEqual([(b['file'], b['line'], b['severity']) for b in bns], [('CLAUDE.md', 1, 'low')])
+        self.assertIn('docs/deploy.md', bns[0]['title'])
+
+    def test_back_reference_skill_and_its_reference(self):
+        d = tree({
+            'CLAUDE.md': '- Keep it small.\n',
+            '.claude/skills/ship/SKILL.md': '---\nname: ship\ndescription: Ship a release.\n---\n- Details in `references/steps.md`.\n',
+            '.claude/skills/ship/references/steps.md': '- Return to [the skill](../SKILL.md).\n',
+        })
+        bns = [b for b in scan.scan([d], dates='off')['bottlenecks'] if b['kind'] == 'back_reference']
+        self.assertEqual(len(bns), 1)
+
+    def test_entry_router(self):
+        body = '\n'.join(f'- Convention {i}: keep things tidy.' for i in range(70))
+        links = '- [a](docs/a.md)\n- [b](docs/b.md)\n- [c](docs/c.md)\n'
+        docs = {f'docs/{n}.md': f'# {n}\n\n- Detail.\n' for n in 'abc'}
+        fat = tree(dict({'CLAUDE.md': links + body + '\n'}, **docs))
+        hits = [b for b in scan.scan([fat], dates='off')['bottlenecks'] if b['kind'] == 'entry_router']
+        self.assertEqual([(b['file'], b['severity']) for b in hits], [('CLAUDE.md', 'low')])
+        lean = tree(dict({'CLAUDE.md': links + '- Keep it small.\n'}, **docs))
+        self.assertFalse(any(b['kind'] == 'entry_router' for b in scan.scan([lean], dates='off')['bottlenecks']))
+        no_route = tree({'CLAUDE.md': body + '\n'})
+        self.assertFalse(any(b['kind'] == 'entry_router' for b in scan.scan([no_route], dates='off')['bottlenecks']))
+
+    def test_walk_test(self):
+        files = {
+            'CLAUDE.md': dict(layer='auto', bytes=400, est_tokens=100),
+            'a.md': dict(layer='read', bytes=400, est_tokens=100),
+            'b.md': dict(layer='read', bytes=400, est_tokens=100),
+            'c.md': dict(layer='read', bytes=40000, est_tokens=10000),
+            'rule.md': dict(layer='path', bytes=400, est_tokens=100),
+        }
+        def entry(*fs):
+            return dict(nodes=[dict(kind='read', label=f, files=[f]) for f in fs] + [dict(kind='first', label='go')])
+        ok = render.walk_test(entry('CLAUDE.md', 'a.md', 'rule.md', 'b.md', 'a.md'), files)
+        self.assertTrue(ok['ok'])
+        self.assertEqual(ok['opened'], ['a.md', 'b.md'])
+        many = render.walk_test(entry('CLAUDE.md', 'a.md', 'b.md', 'c.md'), files)
+        self.assertFalse(many['ok'])
+        self.assertEqual(many['reads'], 3)
+        self.assertEqual(many['heavy']['step'], 4)
+        heavy = render.walk_test(entry('CLAUDE.md', 'c.md'), files)
+        self.assertFalse(heavy['ok'])
+        self.assertEqual(heavy['heavy']['tokens'], 10000)
+
+
 if __name__ == '__main__':
     unittest.main()
