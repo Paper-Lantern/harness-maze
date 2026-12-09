@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0
+
+False positives found by running 0.9.0 on a real two-repo harness (10 tool problems, 3 high bottlenecks), fixed so that what stays is worth acting on.
+
+- **Forwarder scripts (`scan.py`).** A script that only hands off to another script (a string literal path ending `.mjs`/`.js`/`.ts`/`.py`/`.sh`, resolved from its folder, the roots, and sibling checkouts of the roots) is followed once before a flag is called missing. A hand-off that cannot be found is noted on the tool row (`notes`, `handoff_unresolved`), not counted as a missing flag.
+- **Data refs across roots (`scan.py`).** Data files a script reads resolve against every `--root`, not only the script's own repo.
+- **History folders (`scan.py`).** Files under `archive/`, `_archive/`, `attic/`, `deprecated/`, `_old/`, or named `*_archive_*` are marked `history`: their dead links and line refs are reported apart (`history`) and they are left out of duplicate pairs. A dated record is allowed to name what no longer exists.
+- **`shadowed_entry` (`bottlenecks.py`).** `AGENTS.md` files inside vendored code (`addons/`, `vendor/`, `third_party/`, `node_modules/`, or a folder with its own `plugin.cfg`/`package.json`/`LICENSE`) are skipped. An `AGENTS.md` that itself points to `CLAUDE.md` drops to low (≤40 lines) or medium. A prose line in `CLAUDE.md` that lists several `.md` files is no longer read as a missing `@AGENTS.md` import.
+- **`back_reference` (`bottlenecks.py`).** A bare `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`/`README.md` inside a table row names a kind of file or another repo's copy, so it no longer counts as a link back.
+- **Copy and download inside a frame (`template.html`).** When the page runs in a sandboxed frame that blocks the clipboard or downloads, the button says so and opens a box with the text selected.
+
 ## 0.9.0
 
 Three checks borrowed from the Interpretable Context Methodology (ICM, arXiv 2603.16021), which treats a folder of markdown files as the agent's whole interface.

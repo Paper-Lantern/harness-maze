@@ -361,6 +361,18 @@ def analyze(files, rels_by_root, records, roots, multi=False):
             continue
         by_norm_path[os.path.normpath(f['path'])] = f
 
+    def _vendored_dir(root, ad):
+        """A folder (or one above it, below the root) that is its own project: addon, package or vendored code."""
+        parts = ad.split('/')
+        if any(p in ('addons', 'vendor', 'vendored', 'third_party', 'third-party', 'external', 'node_modules') for p in parts[:-1]):
+            return True
+        for i in range(len(parts), 0, -1):
+            d = os.path.join(root, *parts[:i])
+            for marker in ('plugin.cfg', 'package.json', 'pyproject.toml', 'Cargo.toml', 'go.mod', 'LICENSE', 'LICENSE.md', 'LICENSE.txt'):
+                if os.path.isfile(os.path.join(d, marker)):
+                    return True
+        return False
+
     # ---- 1. shadowed_entry (CLAUDE.md shadows AGENTS.md; prose mention without @) ----
     # Pre-collect resolved @import targets from CLAUDE* / .claude/ files
     claude_import_targets = defaultdict(set)  # root -> set of resolved AGENTS.md rel paths
@@ -400,13 +412,17 @@ def analyze(files, rels_by_root, records, roots, multi=False):
                 continue
             if not recs_by_file.get(af['label']):
                 continue
+            if ad and _vendored_dir(root, ad):
+                continue  # another project's own entry (a vendored addon or package), not this harness's
             shadowers = [cf['rel'].replace('\\', '/') for cd, cf in claude_dirs if _is_ancestor_dir(cd, ad)]
             if shadowers:
                 sh = shadowers[0]
                 is_local = os.path.basename(sh) == 'CLAUDE.local.md'
+                points_back = re.search(r'\bCLAUDE\.md\b', af['text']) is not None
+                content = len([1 for _ln, raw in _plain_lines(af['text']) if raw.strip()])
                 findings.append(dict(
                     kind='shadowed_entry',
-                    severity='high',
+                    severity='low' if points_back and content <= 40 else 'medium' if points_back else 'high',
                     file=af['label'],
                     line=1,
                     title='AGENTS.md shadowed by ' + os.path.basename(sh),
@@ -414,6 +430,8 @@ def analyze(files, rels_by_root, records, roots, multi=False):
                         f"Claude Code skips `{arel}` because `{sh}` exists at or above it and does not `@import` it"
                         + (" (local machine only — teammates still load AGENTS.md)." if is_local else
                            ". Codex/Cursor read AGENTS.md while Claude Code ignores it.")
+                        + (f" It already sends its reader to CLAUDE.md, so only lines it adds on its own ({content}) are at risk."
+                           if points_back else '')
                     ),
                     fix=f"Import `@{'AGENTS.md' if ad == '' else arel}` from `{sh}`, or consolidate into one canonical source.",
                 ))
@@ -429,7 +447,7 @@ def analyze(files, rels_by_root, records, roots, multi=False):
             if cd not in agents_by_dir:
                 continue
             for ln, raw in _plain_lines(cf['text']):
-                if re.search(r'(?<!@)\bAGENTS\.md\b', raw):
+                if re.search(r'(?<!@)\bAGENTS\.md\b', raw) and len(set(re.findall(r'[\w.\-]+\.md\b', raw))) < 2:
                     findings.append(dict(
                         kind='shadowed_entry',
                         severity='medium',
@@ -803,8 +821,13 @@ def analyze(files, rels_by_root, records, roots, multi=False):
         src = by_label.get(r['file'])
         if not src:
             continue
+        in_table = r.get('text', '').lstrip().startswith('|')
         for l in r.get('links', []):
             if not l.get('ok'):
+                continue
+            # A bare entry-file name in a table cell (`CLAUDE.md`, `AGENTS.md`) usually names a column's kind
+            # of file or another repo's copy, not the file next to this one.
+            if in_table and '/' not in l['ref'] and l['ref'] in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md', 'README.md'):
                 continue
             dst = resolve_scanned(src, l['ref'])
             if dst is None:

@@ -42,7 +42,7 @@ else:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import bottlenecks, drift  # noqa: E402
 
-VERSION = '0.9.0'
+VERSION = '0.10.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
@@ -548,6 +548,8 @@ WRITE_RX = re.compile(r'''open\([^)]*,\s*['"][wax]|write_?(?:text|bytes|File(?:S
 EXAMPLE_RX = re.compile(r'(?i)\bhelp\s*=|\busage\b|\be\.g\.|\bexample|\bfor instance\b|예[:)：]|예시|예를 들')
 PY_IMPORT = re.compile(r'^\s*(?:from\s+(\.*[\w.]*)\s+import|import\s+([\w.]+))', re.M)
 JS_IMPORT = re.compile(r'''(?:from\s+|require\(\s*|import\(\s*|^\s*import\s+)['"](\.{1,2}/[^'"]+)['"]''', re.M)
+HANDOFF_RX = re.compile(r'''['"`]((?:\.{0,2}/)?[\w.@\-]+(?:/[\w.@\-]+)*\.(?:mjs|cjs|js|ts|py|sh))['"`]''')
+HISTORY_RX = re.compile(r'(?i)(?:^|/)(?:_?archived?|_?archives|attic|deprecated|_old)(?:/|$)|(?:^|/)[^/]*[_\-.]archive[_\-.][^/]*$')
 SH_SOURCE = re.compile(r'''(?:^|[\s;&|])(?:source|\.|bash|sh|python3?|node)\s+['"]?([\w.@\-/$\{\}]+\.(?:sh|py|mjs|cjs|js))''', re.M)
 
 
@@ -724,19 +726,64 @@ class Tools:
                     src += '\n' + read_text(m)
                 except OSError:
                     pass
+        lost = []
+        if flags and any(fl not in src for fl in flags):
+            # A forwarder hands its arguments to another script it names as a string: follow that one step,
+            # also into sibling checkouts of the roots, where a shared tools repo usually sits.
+            for ref in self.handoffs(path, src):
+                q = self.find(ref, self.handoff_bases(path))
+                if q is not None and os.path.samefile(q, path):
+                    continue
+                if q is None:
+                    lost.append(ref)
+                    continue
+                try:
+                    body = read_text(q)
+                    src += '\n' + body
+                    for m in local_modules(q, body):
+                        src += '\n' + read_text(m)
+                except OSError:
+                    pass
         for fl in flags:
             if fl not in row['flags_used']:
                 row['flags_used'].append(fl)
-            if fl not in src and fl not in row['flags_missing']:
+            if fl not in src and lost:
+                for ref in lost:
+                    if ref not in row.setdefault('handoff_unresolved', []):
+                        row['handoff_unresolved'].append(ref)
+            elif fl not in src and fl not in row['flags_missing']:
                 row['flags_missing'].append(fl)
         if row['data'] is None:
             row['data'] = []
             for ref in sorted(data_refs(read_text(path), path)):
-                p = self.find(ref, [root or os.path.dirname(path), os.path.dirname(path)])
+                p = self.find(ref, [root or os.path.dirname(path), os.path.dirname(path)] + self.roots)
                 t = self.changed(p, root)
                 age = self.age(t)
                 row['data'].append(dict(path=self.label(p)[0] if p else ref, exists=p is not None, changed=t,
                                         age_days=age, stale=age is not None and age > self.stale))
+
+    @staticmethod
+    def handoffs(path, src):
+        """Script paths a source names as plain strings in code (a forwarder's target), not its own imports."""
+        out = []
+        for ref in HANDOFF_RX.findall(code_only(src, path)):
+            if ref not in out and not ref.startswith(('./_', '_')):
+                out.append(ref)
+        return out[:5]
+
+    def handoff_bases(self, path):
+        """The source's folder, the roots, and every sibling folder of a root (a neighbouring checkout)."""
+        out = [os.path.dirname(path)] + list(self.roots)
+        for r in self.roots:
+            parent = os.path.dirname(os.path.abspath(r))
+            try:
+                for n in sorted(os.listdir(parent)):
+                    q = os.path.join(parent, n)
+                    if os.path.isdir(q) and not n.startswith('.') and q not in out:
+                        out.append(q)
+            except OSError:
+                pass
+        return out
 
     def add(self, kind, name, args, file_label, file_path, line):
         bases = ([os.path.dirname(file_path)] if file_path else []) + self.roots
@@ -808,6 +855,8 @@ class Tools:
         rows = sorted(self.rows.values(), key=lambda t: t['key'])
         for t in rows:
             t['data'] = t['data'] or []
+            if t.get('handoff_unresolved'):
+                t['notes'] = ['flags unchecked, hands off to: ' + ', '.join(t['handoff_unresolved'])]
             t['problems'] = (['missing'] if not t['exists'] else []) + \
                             (['flag not in source: ' + ', '.join(t['flags_missing'])] if t['flags_missing'] else []) + \
                             [('data missing: ' if not d['exists'] else f"data unchanged {d['age_days']} days: ") + d['path']
@@ -1055,7 +1104,12 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
             for kind, name, args in tool_mentions(line, fenced=True):
                 tools.add(kind, name, args, label, f['path'], ln)
 
-    D = [r for r in recs if r['directive'] is not False and len(r['text']) > 25]
+    # Files kept as history (an archive folder, or a name like `x_archive_y.md`) still load when something
+    # links them, but their old paths, line numbers and repeated rules are not live drift.
+    history = {f['label'] for f in files if f.get('rel') and HISTORY_RX.search(f['rel'])}
+    for lb in history:
+        fsum[lb]['history'] = True
+    D = [r for r in recs if r['directive'] is not False and len(r['text']) > 25 and r['file'] not in history]
     dups, clusters = near_duplicates(D, dup_threshold)
 
     chits = {}
@@ -1080,10 +1134,13 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
     for f, _, _ in dead_imports:
         fsum[f]['links'] += 1
         fsum[f]['dead_links'] += 1
-    dead = []
+    dead, history_dead = [], []
     ignored_links = 0
     for d in raw_dead:
-        if ignore_links and (matches_any(d['ref'], ignore_links) or matches_any(f"{d['file']}:{d['ref']}", ignore_links)):
+        if d['file'] in history:
+            history_dead.append(d)
+            fsum[d['file']]['dead_links'] = max(0, fsum[d['file']]['dead_links'] - 1)
+        elif ignore_links and (matches_any(d['ref'], ignore_links) or matches_any(f"{d['file']}:{d['ref']}", ignore_links)):
             ignored_links += 1
             fsum[d['file']]['dead_links'] = max(0, fsum[d['file']]['dead_links'] - 1)
         else:
@@ -1105,7 +1162,7 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
     if hooks_checked:
         meta['hooks_checked'] = hooks_checked
     by_label = {f['label']: f for f in files}
-    lrefs = drift.line_refs(recs, by_label, roots, rels_by_root, dates)
+    lrefs = [x for x in drift.line_refs(recs, by_label, roots, rels_by_root, dates) if x['file'] not in history]
     att = drift.attention(recs, roots, multi, active_days) if dates == 'git' and active_days else None
     bns = bottlenecks.analyze(files, rels_by_root, recs, roots, multi=multi)
     meta['options']['active_days'] = active_days
@@ -1113,6 +1170,8 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
                duplicate_pairs=len(dups), duplicate_clusters=clusters, concepts=chits,
                tools=trows, tool_forks=tool_forks(trows, recs, concepts), line_refs=lrefs,
                bottlenecks=bns, records=recs)
+    if history:
+        out['history'] = dict(files=sorted(history), dead_links=history_dead)
     if att is not None:
         out['attention'] = att
     summarize(out)

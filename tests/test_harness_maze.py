@@ -869,5 +869,66 @@ class IcmChecks(unittest.TestCase):
         self.assertEqual(heavy['heavy']['tokens'], 10000)
 
 
+class FalsePositives010(unittest.TestCase):
+    def test_forwarder_flags_are_checked_in_the_sibling_checkout(self):
+        base = tempfile.mkdtemp()
+        _TEMP_DIRS.append(base)
+        home, tools = os.path.join(base, 'home'), os.path.join(base, 'shared-tools')
+        for p, body in {
+            os.path.join(home, 'CLAUDE.md'): '- Record with `node tools/rec.mjs --game -m x`.\n- Plan with `node tools/plan.mjs --deep`.\n',
+            os.path.join(home, 'tools', 'rec.mjs'): 'import { forward } from "./_fw.mjs";\nforward("studio/rec.mjs");\n',
+            os.path.join(home, 'tools', 'plan.mjs'): 'import { forward } from "./_fw.mjs";\nforward("studio/plan.mjs");\n',
+            os.path.join(home, 'tools', '_fw.mjs'): 'export function forward(rel) {}\n',
+            os.path.join(tools, 'studio', 'rec.mjs'): 'const game = process.argv.includes("--game");\n',
+        }.items():
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'w', encoding='utf-8') as fh:
+                fh.write(body)
+        rows = {t['key']: t for t in scan.scan([home], dates='off')['tools']}
+        self.assertEqual(rows['tools/rec.mjs']['problems'], [])
+        self.assertEqual(rows['tools/plan.mjs']['problems'], [])
+        self.assertIn('studio/plan.mjs', rows['tools/plan.mjs']['notes'][0])
+
+    def test_vendored_agents_md_and_pointer_agents_md(self):
+        d = tree({
+            'CLAUDE.md': '- Run the smoke test before merging.\n',
+            'AGENTS.md': 'Read CLAUDE.md first; it holds every rule.\n',
+            'addons/thing/AGENTS.md': '- Never commit from this folder.\n',
+            'addons/thing/plugin.cfg': '[plugin]\n',
+        })
+        bns = [(b['file'], b['severity']) for b in scan.scan([d], dates='off')['bottlenecks'] if b['kind'] == 'shadowed_entry']
+        self.assertEqual(bns, [('AGENTS.md', 'low')])
+
+    def test_prose_mention_in_a_list_of_files_is_not_flagged(self):
+        d = tree({
+            'CLAUDE.md': 'Before changing CLAUDE.md, AGENTS.md or STUDIO.md, run the conflict check.\n',
+            'AGENTS.md': '- Always run pytest.\n',
+        })
+        bns = [b for b in scan.scan([d], dates='off')['bottlenecks'] if b['kind'] == 'shadowed_entry' and b['file'] == 'CLAUDE.md']
+        self.assertEqual(bns, [])
+
+    def test_archive_folder_is_history(self):
+        rule = '- Always run the full migration check before you merge a schema change.\n'
+        d = tree({
+            'CLAUDE.md': rule + '- Old notes: [archive](docs/_archive/old.md).\n',
+            'docs/_archive/old.md': rule + '- Data lived in `data/gone.json`, see `app.py:900`.\n',
+            'app.py': 'x = 1\n',
+        })
+        a = scan.scan([d], dates='off')
+        self.assertEqual(a['dead_links'], [])
+        self.assertEqual(a['duplicate_pairs'], 0)
+        self.assertEqual(a['line_refs'], [])
+        self.assertEqual(a['history']['files'], ['docs/_archive/old.md'])
+        self.assertEqual([x['ref'] for x in a['history']['dead_links']], ['data/gone.json'])
+
+    def test_table_cell_naming_an_entry_file_is_not_a_back_reference(self):
+        d = tree({
+            'CLAUDE.md': '- Project keys live in [PROJECT.md](PROJECT.md).\n',
+            'PROJECT.md': '# Project\n\n| key | meaning | file |\n|---|---|---|\n| instructions | the game repo rules | `CLAUDE.md` |\n',
+        })
+        a = scan.scan([d], dates='off', includes=('PROJECT.md:read',))
+        self.assertFalse(any(b['kind'] == 'back_reference' for b in a['bottlenecks']))
+
+
 if __name__ == '__main__':
     unittest.main()

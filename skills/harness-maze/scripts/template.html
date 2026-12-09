@@ -650,6 +650,31 @@ function buildMarkdownSummary() {
   ].filter(Boolean);
   return out.join('\n');
 }
+// A viewer that sandboxes the page (an iframe without clipboard or download rights) drops both quietly,
+// so fall back to a box with the text selected, ready for Ctrl/Cmd+C.
+function showTextBox(title, text) {
+  let box = document.getElementById('hm-textbox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'hm-textbox';
+    box.setAttribute('role', 'dialog');
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:999';
+    box.innerHTML = `<div style="background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px;width:min(760px,92vw)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b class="hm-tb-title"></b><button type="button" class="hm-tb-close">Close</button></div>
+      <p class="note" style="margin:0 0 8px">This viewer blocks copying and downloads. The text is selected: press Ctrl/Cmd+C.</p>
+      <textarea readonly style="width:100%;height:50vh;font-family:var(--mono);font-size:12px;background:var(--paper);color:var(--ink);border:1px solid var(--line)"></textarea></div>`;
+    document.body.appendChild(box);
+    box.querySelector('.hm-tb-close').onclick = () => { box.style.display = 'none'; };
+    box.onclick = ev => { if (ev.target === box) box.style.display = 'none'; };
+  }
+  box.querySelector('.hm-tb-title').textContent = title;
+  const ta = box.querySelector('textarea');
+  ta.value = text;
+  box.style.display = 'flex';
+  ta.focus();
+  ta.select();
+}
+const inFrame = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
 copyBtn.onclick = async () => {
   const text = buildMarkdownSummary();
   let ok = false;
@@ -667,8 +692,9 @@ copyBtn.onclick = async () => {
     ta.remove();
   }
   const prev = copyBtn.textContent;
-  copyBtn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+  copyBtn.textContent = ok ? 'Copied ✓' : 'Copy blocked: select below';
   setTimeout(() => { copyBtn.textContent = prev; }, 1600);
+  if (!ok) showTextBox('Markdown summary', text);
 };
 
 // Download active SVG with resolved CSS variables
@@ -684,7 +710,10 @@ document.getElementById('save-svg').onclick = () => {
   styleEl.textContent = `:root{${resolved}}\n` + pageStyle + `\nsvg{background:${cs.getPropertyValue('--paper').trim()}}`;
   clone.insertBefore(styleEl, clone.firstChild);
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
+  const svgText = new XMLSerializer().serializeToString(clone);
+  // Inside a frame the download may be blocked with no error, so offer the source as well.
+  if (inFrame) showTextBox('SVG source (save as .svg)', svgText);
+  const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = (D.title || 'harness-maze').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.svg';
