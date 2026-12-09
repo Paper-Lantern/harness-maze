@@ -892,12 +892,19 @@ class FalsePositives010(unittest.TestCase):
     def test_vendored_agents_md_and_pointer_agents_md(self):
         d = tree({
             'CLAUDE.md': '- Run the smoke test before merging.\n',
-            'AGENTS.md': 'Read CLAUDE.md first; it holds every rule.\n',
+            'AGENTS.md': 'Read CLAUDE.md first.\n' + ''.join(f'- Rule {i}: always run check {i}.\n' for i in range(8)),
             'addons/thing/AGENTS.md': '- Never commit from this folder.\n',
             'addons/thing/plugin.cfg': '[plugin]\n',
         })
         bns = [(b['file'], b['severity']) for b in scan.scan([d], dates='off')['bottlenecks'] if b['kind'] == 'shadowed_entry']
         self.assertEqual(bns, [('AGENTS.md', 'low')])
+
+    def test_thin_pointer_agents_md_is_not_flagged(self):
+        d = tree({
+            'CLAUDE.md': '- Run the smoke test before merging.\n',
+            'AGENTS.md': '# AGENTS.md\n\nEvery rule lives in [CLAUDE.md](CLAUDE.md). Read it first.\n',
+        })
+        self.assertEqual([b for b in scan.scan([d], dates='off')['bottlenecks'] if b['kind'] == 'shadowed_entry'], [])
 
     def test_prose_mention_in_a_list_of_files_is_not_flagged(self):
         d = tree({

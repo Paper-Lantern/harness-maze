@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+
+- **`shadowed_entry` (`bottlenecks.py`).** An `AGENTS.md` that is only a pointer to `CLAUDE.md` (six content lines or fewer) is no longer flagged: there is one source, so nothing can drift. This is the fix the check itself suggests ("consolidate into one canonical source").
+
 ## 0.10.0
 
 False positives found by running 0.9.0 on a real two-repo harness (10 tool problems, 3 high bottlenecks), fixed so that what stays is worth acting on.

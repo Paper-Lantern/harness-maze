@@ -361,6 +361,8 @@ def analyze(files, rels_by_root, records, roots, multi=False):
             continue
         by_norm_path[os.path.normpath(f['path'])] = f
 
+    THIN_POINTER_LINES = 6  # AGENTS.md that only sends the reader to CLAUDE.md
+
     def _vendored_dir(root, ad):
         """A folder (or one above it, below the root) that is its own project: addon, package or vendored code."""
         parts = ad.split('/')
@@ -420,6 +422,8 @@ def analyze(files, rels_by_root, records, roots, multi=False):
                 is_local = os.path.basename(sh) == 'CLAUDE.local.md'
                 points_back = re.search(r'\bCLAUDE\.md\b', af['text']) is not None
                 content = len([1 for _ln, raw in _plain_lines(af['text']) if raw.strip()])
+                if points_back and content <= THIN_POINTER_LINES:
+                    continue  # a thin pointer to CLAUDE.md: one source already, nothing left to drift
                 findings.append(dict(
                     kind='shadowed_entry',
                     severity='low' if points_back and content <= 40 else 'medium' if points_back else 'high',
