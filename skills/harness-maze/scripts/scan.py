@@ -42,7 +42,7 @@ else:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import bottlenecks, drift  # noqa: E402
 
-VERSION = '0.10.1'
+VERSION = '0.10.2'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
@@ -703,7 +703,7 @@ class Tools:
             if self.dates == 'git' and root:
                 try:
                     r = subprocess.run(['git', '-C', root, 'log', '-1', '--format=%ct', '--', path],
-                                       capture_output=True, text=True, timeout=20)
+                                       capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=20)
                     t = int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
                 except (OSError, ValueError, subprocess.SubprocessError):
                     t = None
@@ -1349,6 +1349,10 @@ def format_sarif(audit):
 
 
 def main():
+    # Windows pipes default to the ANSI code page (cp949, cp1252...): printing a non-ASCII report crashed.
+    for _s in (sys.stdout, sys.stderr):
+        if hasattr(_s, 'reconfigure'):
+            _s.reconfigure(encoding='utf-8')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('roots', nargs='+')
     ap.add_argument('-o', '--out', default=None, help='output audit JSON path (default: audit.json for summary format)')

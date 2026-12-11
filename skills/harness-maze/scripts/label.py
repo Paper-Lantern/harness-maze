@@ -279,6 +279,10 @@ def cmd_agree(a):
 
 
 def main():
+    # Windows pipes default to the ANSI code page (cp949, cp1252...): printing a non-ASCII report crashed.
+    for _s in (sys.stdout, sys.stderr):
+        if hasattr(_s, 'reconfigure'):
+            _s.reconfigure(encoding='utf-8')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     s = sub.add_parser('sample', help='write the units a reader should judge')

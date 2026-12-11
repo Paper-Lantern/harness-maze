@@ -31,7 +31,7 @@ LINE_WORD = re.compile(_PATH + r'`?\)?[^\S\n]*[,(]?[^\S\n]*(?:(?:lines?|L)[^\S\n
 
 def _git(root, *args, timeout=30):
     try:
-        r = subprocess.run(['git', '-C', root, *args], capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(['git', '-C', root, *args], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
         return r.stdout if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError):
         return None

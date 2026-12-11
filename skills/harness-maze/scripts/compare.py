@@ -169,13 +169,18 @@ def scan_ref(repo, ref, args, where, n):
 
 def run_scan(d, args, out, ref):
     r = subprocess.run([sys.executable, os.path.join(HERE, 'scan.py'), *(args or ['.']), '-o', out],
-                       cwd=d, capture_output=True, text=True)
+                       cwd=d, capture_output=True, text=True, encoding='utf-8', errors='replace',
+                       env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
     if r.returncode:
         sys.exit(f'scan of {ref} failed:\n{r.stderr}')
     return load(out)
 
 
 def main():
+    # Windows pipes default to the ANSI code page (cp949, cp1252...): printing a non-ASCII report crashed.
+    for _s in (sys.stdout, sys.stderr):
+        if hasattr(_s, 'reconfigure'):
+            _s.reconfigure(encoding='utf-8')
     argv = sys.argv[1:]
     scan_args = []
     if '--' in argv:
