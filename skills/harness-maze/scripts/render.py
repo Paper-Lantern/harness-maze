@@ -191,6 +191,10 @@ def render_html(audit, flows=None, title='Harness maze', skip_quote_check=False)
 
 
 def main():
+    # Windows pipes default to the ANSI code page (cp949, cp1252...): printing a non-ASCII report crashed.
+    for _s in (sys.stdout, sys.stderr):
+        if hasattr(_s, 'reconfigure'):
+            _s.reconfigure(encoding='utf-8')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('audit')
     ap.add_argument('flows', nargs='?')

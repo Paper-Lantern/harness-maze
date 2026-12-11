@@ -38,7 +38,7 @@ def tree(files):
 
 
 def run(script, *args):
-    return subprocess.run([sys.executable, os.path.join(SCRIPTS, script), *args], capture_output=True, text=True)
+    return subprocess.run([sys.executable, os.path.join(SCRIPTS, script), *args], capture_output=True, text=True, encoding='utf-8')
 
 
 class Units(unittest.TestCase):
@@ -935,6 +935,22 @@ class FalsePositives010(unittest.TestCase):
         })
         a = scan.scan([d], dates='off', includes=('PROJECT.md:read',))
         self.assertFalse(any(b['kind'] == 'back_reference' for b in a['bottlenecks']))
+
+
+class GitOutputEncoding(unittest.TestCase):
+    def test_git_output_with_non_ascii_commit_message_is_read(self):
+        # On Windows text=True decodes with the ANSI code page (cp949, cp1252...) and a UTF-8 commit
+        # message used to kill the reader thread, so the git result came back empty.
+        import drift
+        d = tempfile.mkdtemp()
+        atexit.register(shutil.rmtree, d, True)
+        g = lambda *a: subprocess.run(['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', *a], check=True, capture_output=True)
+        g('init', '-q')
+        with open(os.path.join(d, 'a.md'), 'w', encoding='utf-8') as f:
+            f.write('x\n')
+        g('add', 'a.md')
+        g('commit', '-q', '-m', '규칙 고침 — règle')
+        self.assertIn('규칙 고침 — règle', drift._git(d, 'log', '-1', '--format=%s'))
 
 
 if __name__ == '__main__':

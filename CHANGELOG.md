@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.2
+
+- **Non-ASCII output on Windows.** `git` output was read with the ANSI code page (cp949, cp1252...), so a commit message with non-ASCII text killed the reader thread and that git result came back empty: change dates and history quietly went missing (`drift.py`, `scan.py`, `compare.py`). It is now read as UTF-8. The command-line entries (`scan`, `label`, `render`, `compare`, `harness-maze`) also write UTF-8, so `--format markdown` no longer crashes on an em dash when piped.
+
 ## 0.10.1
 
 - **`shadowed_entry` (`bottlenecks.py`).** An `AGENTS.md` that is only a pointer to `CLAUDE.md` (six content lines or fewer) is no longer flagged: there is one source, so nothing can drift. This is the fix the check itself suggests ("consolidate into one canonical source").

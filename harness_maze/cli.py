@@ -149,6 +149,10 @@ def _run_map(argv):
 
 
 def main(argv=None):
+    # Windows pipes default to the ANSI code page (cp949, cp1252...): printing a non-ASCII report crashed.
+    for _s in (sys.stdout, sys.stderr):
+        if hasattr(_s, 'reconfigure'):
+            _s.reconfigure(encoding='utf-8')
     args = list(sys.argv[1:] if argv is None else argv)
     if args and args[0] in SUBCOMMANDS:
         cmd, rest = args[0], args[1:]
