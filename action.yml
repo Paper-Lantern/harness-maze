@@ -1,5 +1,5 @@
 name: 'harness-maze'
-description: 'Audit CLAUDE.md, AGENTS.md, rules and skills as a program, and fail or annotate on dead links, broken tools and drifted refs.'
+description: 'Audit agent instructions (AGENTS.md, CLAUDE.md, rules, skills) as a program, and fail or annotate on dead links, broken tools and drifted refs.'
 author: 'PaperLantern'
 branding:
   icon: 'compass'

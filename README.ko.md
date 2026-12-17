@@ -1,6 +1,6 @@
 # harness-maze
 
-**CLAUDE.md도 하나의 프로그램입니다. 코드처럼 분석해 보세요.**
+**에이전트 지침도 프로그램입니다. 코드처럼 분석해 보세요.**
 
 [![라이브 데모](https://img.shields.io/badge/demo-live_gallery-2f6f5e)](https://paper-lantern.github.io/harness-maze/)
 [![Release](https://img.shields.io/github/v/release/Paper-Lantern/harness-maze)](https://github.com/Paper-Lantern/harness-maze/releases)
@@ -8,7 +8,7 @@
 ![Python 3.9+ Zero Dependencies](https://img.shields.io/badge/python-3.9%2B%20·%20zero%20deps-1d1d1b)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6b6a64)](LICENSE)
 
-AI 코딩 에이전트는 `CLAUDE.md`, `AGENTS.md`, `.claude/rules`, 스킬, 훅, Cursor 규칙 같은 지침 파일을 기준으로 동작합니다. 하지만 문제가 생길 때마다 지침이 한 줄씩 추가되다 보면, 몇 달 뒤에는 작업 시작 시 에이전트가 실제로 무엇을 읽는지, 어느 지점에서 두 규칙이 충돌하는지 파악하기 어려워집니다. `harness-maze`는 이 지침 파일들을 **정적 구조(데이터)**와 **실행 흐름(알고리즘)** 두 관점으로 분석해, 외부 파일 없이 단독으로 열리는 단일 HTML 리포트로 시각화합니다.
+AI 코딩 에이전트는 `AGENTS.md`, `CLAUDE.md`, `.claude/rules`, 스킬, 훅, Cursor 규칙 같은 지침 파일을 기준으로 동작합니다. 하지만 문제가 생길 때마다 지침이 한 줄씩 추가되다 보면, 몇 달 뒤에는 작업 시작 시 에이전트가 실제로 무엇을 읽는지, 어느 지점에서 두 규칙이 충돌하는지 파악하기 어려워집니다. `harness-maze`는 이 지침 파일들을 **정적 구조(데이터)**와 **실행 흐름(알고리즘)** 두 관점으로 분석해, 외부 파일 없이 단독으로 열리는 단일 HTML 리포트로 시각화합니다.
 
 **라이브 인터랙티브 지도:** [갤러리](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [microsoft/vscode](https://paper-lantern.github.io/harness-maze/vscode/) · [n8n-io/n8n](https://paper-lantern.github.io/harness-maze/n8n/) · [claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
 
