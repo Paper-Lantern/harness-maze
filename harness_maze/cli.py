@@ -112,12 +112,14 @@ def _run_map(argv):
     fail_str = a.fail_on if a.fail_on is not None else (','.join(cfg_fail) if isinstance(cfg_fail, list) else str(cfg_fail or ''))
     cfg_reg = cfg.get('fail_on_regression', [])
     reg_str = a.fail_on_regression if a.fail_on_regression is not None else (','.join(cfg_reg) if isinstance(cfg_reg, list) else str(cfg_reg or ''))
+    thresholds = cfg.get('thresholds') if isinstance(cfg.get('thresholds'), dict) else None
 
     audit = scan.scan(
         roots, includes, concepts_path, a.dup_threshold, a.lexicon, follow_depth,
         not a.no_follow_symlinks, externals, a.dates, stale_days, active_days=active_days,
         ignore_links=ignore_links, ignore_tools=ignore_tools, concepts_dict=concepts_dict,
         config_label=cfg_label, includes_by_root=includes_by_root, session_paths=a.sessions,
+        thresholds=thresholds,
     )
     if a.baseline:
         audit['baseline'] = scan.compute_baseline(audit, a.baseline)

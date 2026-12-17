@@ -1146,5 +1146,94 @@ class V0110Upgrades(unittest.TestCase):
         self.assertIn('docs/unused.md', page)
 
 
+class V0120Upgrades(unittest.TestCase):
+    def test_tunable_thresholds_in_config(self):
+        d = tree({
+            'CLAUDE.md': ''.join(f'- Rule {i}: keep [doc{i % 3}](docs/d{i % 3}.md) clean.\n' for i in range(15)),
+            'docs/d0.md': '# 0\n',
+            'docs/d1.md': '# 1\n',
+            'docs/d2.md': '# 2\n',
+            '.harness-maze.json': json.dumps({
+                'thresholds': {'auto_lines': 10, 'entry_router_lines': 10},
+            }),
+        })
+        out = os.path.join(d, 'audit.json')
+        r = run('scan.py', d, '-o', out, '--dates', 'off')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        kinds = [b['kind'] for b in load(out)['bottlenecks']]
+        self.assertIn('budget_overflow', kinds)
+        self.assertIn('entry_router', kinds)
+
+        # Raising thresholds suppresses both
+        with open(os.path.join(d, '.harness-maze.json'), 'w', encoding='utf-8') as fh:
+            json.dump({'thresholds': {'auto_lines': 50, 'entry_router_lines': 50}}, fh)
+        r2 = run('scan.py', d, '-o', out, '--dates', 'off')
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        kinds2 = [b['kind'] for b in load(out)['bottlenecks']]
+        self.assertNotIn('budget_overflow', kinds2)
+        self.assertNotIn('entry_router', kinds2)
+
+    def test_session_behavior_signals_and_linked_failures(self):
+        d = tree({
+            'CLAUDE.md': '- Always read [guide](docs/guide.md) and deploy via `bash scripts/deploy.sh`.\n',
+            'docs/guide.md': '- Check tests first.\n',
+            'scripts/deploy.sh': '#!/bin/sh\necho ok\n',
+        })
+        log_p = os.path.join(d, 'sess.jsonl')
+        events = [
+            {'type': 'assistant', 'message': {'content': [
+                {'type': 'tool_use', 'id': 'u1', 'name': 'Read', 'input': {'file_path': os.path.join(d, 'docs', 'guide.md')}},
+                {'type': 'tool_use', 'id': 'u2', 'name': 'Read', 'input': {'file_path': os.path.join(d, 'docs', 'guide.md')}},
+                {'type': 'tool_use', 'id': 'u3', 'name': 'Bash', 'input': {'command': 'bash scripts/deploy.sh'}},
+                {'type': 'tool_use', 'id': 'u4', 'name': 'Bash', 'input': {'command': 'bash scripts/deploy.sh'}},
+            ]}},
+            {'type': 'user', 'message': {'content': [
+                {'type': 'tool_result', 'tool_use_id': 'u3', 'is_error': True, 'content': 'boom'},
+                {'type': 'tool_result', 'tool_use_id': 'u4', 'is_error': False, 'content': 'exit code 1'},
+            ]}},
+        ]
+        with open(log_p, 'w', encoding='utf-8') as fh:
+            for ev in events:
+                fh.write(json.dumps(ev) + '\n')
+
+        a = scan.scan([d], dates='off', session_paths=[log_p])
+        sess = a['sessions']
+        sig_ids = {s['id']: s for s in sess['signals']}
+        self.assertIn('repeated_reads', sig_ids)
+        self.assertIn('blind_retry', sig_ids)
+        self.assertIn('tool_failure_chain', sig_ids)
+        self.assertEqual(sig_ids['repeated_reads']['files'], ['docs/guide.md'])
+        self.assertEqual(sess['recovery']['total_failures'], 2)
+        self.assertEqual(sess['recovery']['unrecovered'], 2)
+        self.assertEqual(len(sess['linked_failures']), 1)
+        self.assertEqual(sess['linked_failures'][0]['tool'], 'scripts/deploy.sh')
+        self.assertEqual(sess['linked_failures'][0]['failures'], 2)
+        self.assertEqual(sess['linked_failures'][0]['cited_by'], ['CLAUDE.md'])
+
+        md = scan.format_markdown(a)
+        self.assertIn('Session behavior signals', md)
+        self.assertIn('scripts/deploy.sh', md)
+
+        page = render.render_html(a, title='Signals test')
+        self.assertIn('Session behavior signals', page)
+        self.assertIn('save-png', page)
+        self.assertIn('static-q', page)
+        self.assertIn('data-jump-file', page)
+
+    def test_v0120_interactive_markers_and_detour_inventory_in_showcases(self):
+        tiny_html = text(os.path.join(ROOT, 'examples', 'tiny-shop', 'maze.html'))
+        self.assertIn('save-png', tiny_html)
+        self.assertIn('detour-inv', tiny_html)
+        self.assertIn('data-jump-file', tiny_html)
+        for slug in ('vscode', 'n8n', 'claude-code-action', 'ruff'):
+            p = os.path.join(ROOT, 'examples', slug, 'maze.html')
+            body = text(p)
+            self.assertIn('save-png', body, slug)
+            self.assertIn('data-jump-file', body, slug)
+            m = re.search(r'<script id="data" type="application/json">(.*?)</script>', body, re.S)
+            self.assertIsNotNone(m, slug)
+            json.loads(m.group(1))
+
+
 if __name__ == '__main__':
     unittest.main()

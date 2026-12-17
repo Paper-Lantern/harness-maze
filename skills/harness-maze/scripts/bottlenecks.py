@@ -350,8 +350,37 @@ def _closest_anchor(target_slug, headings):
     return best if best_score >= 0.35 else None
 
 
-def analyze(files, rels_by_root, records, roots, multi=False):
+DEFAULT_THRESHOLDS = {
+    'memory_lines': 200,
+    'memory_bytes': 25600,
+    'agents_bytes': 32768,
+    'windsurfrules_chars': 12000,
+    'auto_lines': 200,
+    'skill_desc_chars': 1536,
+    'skill_total_chars': 15000,
+    'import_max_depth': 4,
+    'emphasis_min_units': 8,
+    'emphasis_min_shouts': 5,
+    'emphasis_ratio': 0.30,
+    'entry_router_lines': 60,
+    'entry_router_targets': 3,
+    'thin_pointer_lines': 6,
+}
+
+
+def resolve_thresholds(overrides=None):
+    """Merge user threshold overrides into DEFAULT_THRESHOLDS safely."""
+    out = dict(DEFAULT_THRESHOLDS)
+    if isinstance(overrides, dict):
+        for k, v in overrides.items():
+            if k in out and isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0:
+                out[k] = float(v) if isinstance(out[k], float) else int(v)
+    return out
+
+
+def analyze(files, rels_by_root, records, roots, multi=False, thresholds=None):
     """Detect silent maze-causing harness bottlenecks across discovered files."""
+    th = resolve_thresholds(thresholds)
     findings = []
     recs_by_file = defaultdict(list)
     for r in records:
@@ -371,7 +400,7 @@ def analyze(files, rels_by_root, records, roots, multi=False):
             continue
         by_norm_path[os.path.normpath(f['path'])] = f
 
-    THIN_POINTER_LINES = 6  # AGENTS.md that only sends the reader to CLAUDE.md
+    THIN_POINTER_LINES = th['thin_pointer_lines']  # AGENTS.md that only sends the reader to CLAUDE.md
 
     def _vendored_dir(root, ad):
         """A folder (or one above it, below the root) that is its own project: addon, package or vendored code."""
@@ -545,45 +574,47 @@ def analyze(files, rels_by_root, records, roots, multi=False):
         n_chars = len(text)
 
         if base == 'MEMORY.md':
-            if n_lines > 200 or n_bytes > 25600:
+            mem_l, mem_b = th['memory_lines'], th['memory_bytes']
+            if n_lines > mem_l or n_bytes > mem_b:
                 findings.append(dict(
                     kind='budget_overflow',
                     severity='high',
                     file=f['label'],
-                    line=201 if n_lines > 200 else 1,
-                    title='MEMORY.md exceeds 200-line / 25 KB load fold',
-                    detail=f"`MEMORY.md` has {n_lines} lines ({n_bytes / 1024:.1f} KB). Claude Code stops loading after line 200 or 25 KB; content below is silently dropped.",
-                    fix='Prune stale memories or split details into linked topic files so the index stays under 200 lines and 25 KB.',
+                    line=(mem_l + 1) if n_lines > mem_l else 1,
+                    title=f'MEMORY.md exceeds {mem_l}-line / {round(mem_b / 1024)} KB load fold',
+                    detail=f"`MEMORY.md` has {n_lines} lines ({n_bytes / 1024:.1f} KB). Claude Code stops loading after line {mem_l} or {round(mem_b / 1024)} KB; content below is silently dropped.",
+                    fix=f'Prune stale memories or split details into linked topic files so the index stays under {mem_l} lines and {round(mem_b / 1024)} KB.',
                 ))
         elif f['layer'] == 'auto':
-            if base == 'AGENTS.md' and n_bytes > 32768:
+            ag_b, ws_c, auto_l = th['agents_bytes'], th['windsurfrules_chars'], th['auto_lines']
+            if base == 'AGENTS.md' and n_bytes > ag_b:
                 findings.append(dict(
                     kind='budget_overflow',
                     severity='high',
                     file=f['label'],
                     line=1,
-                    title='AGENTS.md exceeds 32 KB limit',
-                    detail=f"`AGENTS.md` is {n_bytes / 1024:.1f} KB ({n_lines} lines), exceeding Codex's 32 KB truncation ceiling.",
-                    fix='Move reference tables and workflow playbooks to `docs/` or `SKILL.md` so the always-on entrypoint stays under 32 KB.',
+                    title=f'AGENTS.md exceeds {round(ag_b / 1024)} KB limit',
+                    detail=f"`AGENTS.md` is {n_bytes / 1024:.1f} KB ({n_lines} lines), exceeding Codex's {round(ag_b / 1024)} KB truncation ceiling.",
+                    fix=f'Move reference tables and workflow playbooks to `docs/` or `SKILL.md` so the always-on entrypoint stays under {round(ag_b / 1024)} KB.',
                 ))
-            elif base == '.windsurfrules' and n_chars > 12000:
+            elif base == '.windsurfrules' and n_chars > ws_c:
                 findings.append(dict(
                     kind='budget_overflow',
                     severity='high',
                     file=f['label'],
                     line=1,
-                    title='.windsurfrules exceeds 12,000-char limit',
-                    detail=f"`.windsurfrules` is {n_chars:,} chars ({n_lines} lines), past Windsurf's 12,000-character budget.",
+                    title=f'.windsurfrules exceeds {ws_c:,}-char limit',
+                    detail=f"`.windsurfrules` is {n_chars:,} chars ({n_lines} lines), past Windsurf's {ws_c:,}-character budget.",
                     fix='Trim global prose or move path-specific details into scoped rules.',
                 ))
-            elif n_lines > 200:
+            elif n_lines > auto_l:
                 findings.append(dict(
                     kind='budget_overflow',
                     severity='medium',
                     file=f['label'],
-                    line=201,
-                    title=f'Always-on file exceeds 200 lines ({n_lines} lines)',
-                    detail=f"`{rel}` loads on every turn (`auto` layer) with {n_lines} lines ({n_bytes / 1024:.1f} KB), above Anthropic's 200-line adherence guideline.",
+                    line=auto_l + 1,
+                    title=f'Always-on file exceeds {auto_l} lines ({n_lines} lines)',
+                    detail=f"`{rel}` loads on every turn (`auto` layer) with {n_lines} lines ({n_bytes / 1024:.1f} KB), above Anthropic's {auto_l}-line adherence guideline.",
                     fix='Split path-specific conventions into `.claude/rules/` (`paths:`) and move rarely needed checklists to skills or `read` docs.',
                 ))
 
@@ -622,27 +653,29 @@ def analyze(files, rels_by_root, records, roots, multi=False):
                 detail=f"`{rel}` has no `description:` in YAML frontmatter, so the agent has no trigger summary to discover when to load it.",
                 fix='Add YAML frontmatter with `name:` and a concise trigger-oriented `description:`.',
             ))
-        elif len(combined) > 1536:
+        elif len(combined) > th['skill_desc_chars']:
+            sk_c = th['skill_desc_chars']
             findings.append(dict(
                 kind='skill_budget',
                 severity='medium',
                 file=f['label'],
                 line=fm_lines.get('description', 1),
-                title=f'Skill description exceeds 1,536-char truncation ({len(combined):,} chars)',
-                detail=f"`description` + `when_to_use` in `{rel}` is {len(combined):,} characters; listings truncate past 1,536 characters.",
-                fix='Move usage examples and edge cases into the `SKILL.md` body and keep frontmatter under 1,536 characters.',
+                title=f'Skill description exceeds {sk_c:,}-char truncation ({len(combined):,} chars)',
+                detail=f"`description` + `when_to_use` in `{rel}` is {len(combined):,} characters; listings truncate past {sk_c:,} characters.",
+                fix=f'Move usage examples and edge cases into the `SKILL.md` body and keep frontmatter under {sk_c:,} characters.',
             ))
 
+    sk_tot_c = th['skill_total_chars']
     for root, tot_chars in skill_totals.items():
-        if tot_chars > 15000:
+        if tot_chars > sk_tot_c:
             findings.append(dict(
                 kind='skill_budget',
                 severity='high',
                 file=skill_first[root],
                 line=1,
                 title=f'Skill listing budget overflow ({tot_chars:,} chars across {skill_counts[root]} skills)',
-                detail=f"Combined skill `description` metadata totals {tot_chars:,} chars, exceeding the ~15,000-character system-prompt skill budget where trailing skills become invisible.",
-                fix='Shorten skill `description:` fields or disable/merge overlapping skills so the catalog fits below 15,000 characters.',
+                detail=f"Combined skill `description` metadata totals {tot_chars:,} chars, exceeding the ~{sk_tot_c:,}-character system-prompt skill budget where trailing skills become invisible.",
+                fix=f'Shorten skill `description:` fields or disable/merge overlapping skills so the catalog fits below {sk_tot_c:,} characters.',
             ))
 
     # ---- 6. import_depth & import_cycle (@import graph) ----
@@ -685,8 +718,9 @@ def analyze(files, rels_by_root, records, roots, multi=False):
                     q.append(tgt)
 
         prefix = (os.path.basename(root) + '/') if multi else ''
+        max_depth = th['import_max_depth']
         for tgt, d in sorted(min_depth.items(), key=lambda kv: kv[1]):
-            if d >= 5 and tgt in parent_edge:
+            if d > max_depth and tgt in parent_edge:
                 par, ln, tgt_rel = parent_edge[tgt]
                 par_rel = os.path.relpath(par, root).replace(os.sep, '/')
                 findings.append(dict(
@@ -694,8 +728,8 @@ def analyze(files, rels_by_root, records, roots, multi=False):
                     severity='high',
                     file=prefix + par_rel,
                     line=ln,
-                    title=f'@import depth reaches {d} hops (limit 4)',
-                    detail=f"`@{tgt_rel}` sits {d} `@import` hops from a root `CLAUDE.md` entry; Claude Code stops expanding `@imports` past depth 4.",
+                    title=f'@import depth reaches {d} hops (limit {max_depth})',
+                    detail=f"`@{tgt_rel}` sits {d} `@import` hops from a root `CLAUDE.md` entry; Claude Code stops expanding `@imports` past depth {max_depth}.",
                     fix='Flatten the import chain by referencing deep files directly from `CLAUDE.md` or converting them to on-demand skills.',
                 ))
 
@@ -799,11 +833,11 @@ def analyze(files, rels_by_root, records, roots, multi=False):
         if f.get('origin') == 'external' or f['layer'] not in ('auto', 'skill'):
             continue
         rs = recs_by_file.get(f['label'], [])
-        if len(rs) < 8:
+        if len(rs) < th['emphasis_min_units']:
             continue
         shouts = [r for r in rs if SHOUT_EN_RX.search(r['text']) or SHOUT_KO_RX.search(r['text'])]
         pct = round(100 * len(shouts) / len(rs))
-        if len(shouts) >= 5 and len(shouts) / len(rs) >= 0.30:
+        if len(shouts) >= th['emphasis_min_shouts'] and len(shouts) / len(rs) >= th['emphasis_ratio']:
             findings.append(dict(
                 kind='emphasis_wall',
                 severity='low',
@@ -886,6 +920,7 @@ def analyze(files, rels_by_root, records, roots, multi=False):
 
     # ---- 10. entry_router (root entry carries body instead of routing; ICM pattern 6) ----
     ENTRY_NAMES = {'CLAUDE.md', 'AGENTS.md', '.claude/CLAUDE.md'}
+    er_lines, er_targets = th['entry_router_lines'], th['entry_router_targets']
     for f in files:
         if f.get('origin') == 'external' or f['layer'] != 'auto':
             continue
@@ -894,15 +929,15 @@ def analyze(files, rels_by_root, records, roots, multi=False):
             continue
         content = sum(1 for _, raw in _plain_lines(f['text']) if raw.strip())
         targets = {dst for (src, dst) in first_link if src == f['label']}
-        if content > 60 and len(targets) >= 3:
+        if content > er_lines and len(targets) >= er_targets:
             findings.append(dict(
                 kind='entry_router',
                 severity='low',
                 file=f['label'],
-                line=61,
+                line=er_lines + 1,
                 title=f'Entry file routes and also carries body ({content} content lines)',
                 detail=(f"`{rel}` already routes to {len(targets)} other harness files but still holds {content} "
-                        "content lines, past the ~60-line routing budget. Everything here loads for every task, "
+                        f"content lines, past the ~{er_lines}-line routing budget. Everything here loads for every task, "
                         "including the parts only one task needs (ICM pattern 6: the entry routes, the stage files hold the work)."),
                 fix=("Move sections that only some tasks need into the files this entry already routes to and leave a one-line "
                      "pointer. Splitting adds reads, so check the walk test on the map afterwards."),

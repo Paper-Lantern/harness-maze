@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0
+
+- **Tunable bottleneck thresholds (`bottlenecks.py`, `scan.py`, `cli.py`).** Centralized all budget, depth, shout-wall, and entry-router constants into `DEFAULT_THRESHOLDS` with safe overrides via `.harness-maze.json` `"thresholds": {...}` (merged across multi-root configs).
+- **Deterministic session behavior signals & instruction-linked failures (`sessions.py`, `scan.py`, `render.py`).** `--sessions` now parses tool calls and `tool_result` exit status (no LLM calls) to detect `repeated_reads` in the same session, `blind_retry` consecutive failing clusters, and `tool_failure_chain` recovery patterns (`identical_retry`, `changed_args`, `switched_tool`, `unrecovered`), mapping failed shell/script commands back to the instruction files that cited them (`linked_failures`).
+- **Interactive HTML & visual upgrades (`template.html`).** Added 1-click drill-down (`[data-jump-file]`) from bottlenecks, dead links, broken tools, stale line refs, near-duplicates, and session signals directly to the map node or traced step; added static-map search, `Issues only` filter (15% fade), and zoom controls; added a clickable **Walker detour inventory** table on traced multi-walker mazes; and added **Download PNG** exporting crisp light-background `2×` PNG diagrams regardless of active theme.
+- **Refreshed showcases & gallery (`examples/`, `docs/index.html`).** Rebuilt `tiny-shop` and refreshed all four OSS showcase maps (`vscode`, `n8n`, `claude-code-action`, `ruff`), the GitHub Pages gallery, and documentation.
+
 ## 0.11.0
 
 - **Baseline regression gates & single-pass CI (`scan.py`, `cli.py`, `action.yml`).** Added `--baseline AUDIT_JSON` and `--fail-on-regression KEY[,KEY...]` so existing repositories can adopt CI gates without failing on pre-existing debt, plus `--markdown-out` and `--sarif-out` to emit all outputs in one pass. `action.yml` now supports `baseline`, `fail-on-regression`, and sticky PR comments (`comment-pr: true`), and runs `scan.py` once instead of three times.
