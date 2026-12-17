@@ -4,6 +4,7 @@
 
 [![Live Demo](https://img.shields.io/badge/demo-live_gallery-2f6f5e)](https://paper-lantern.github.io/harness-maze/)
 [![Release](https://img.shields.io/github/v/release/Paper-Lantern/harness-maze)](https://github.com/Paper-Lantern/harness-maze/releases)
+[![PyPI](https://img.shields.io/pypi/v/harness-maze)](https://pypi.org/project/harness-maze/)
 [![CI](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml/badge.svg)](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml)
 ![Python 3.9+ Zero Dependencies](https://img.shields.io/badge/python-3.9%2B%20·%20zero%20deps-1d1d1b)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6b6a64)](LICENSE)
@@ -21,17 +22,21 @@ Agents run on instruction files (`AGENTS.md`, `CLAUDE.md`, `.claude/rules`, skil
 Zero runtime dependencies (Python 3.9+ standard library only). From any repository root:
 
 ```bash
-uvx --from git+https://github.com/Paper-Lantern/harness-maze harness-maze . --open
+uvx harness-maze . --open
 ```
 
-Or install locally / run without installing:
+Or install from PyPI:
 
 ```bash
-pip install git+https://github.com/Paper-Lantern/harness-maze
+pip install harness-maze
 harness-maze . --open
 ```
 
 Even without `flows.json`, `harness-maze .` renders an interactive **static reading map** of every layer, `@import`, markdown link, always-on token tax, dead link, hook command, and broken tool. To add the **execution maze, contradictions, loops, and multi-model walkers**, use the agent skill below.
+
+![Static reading map with search, Issues-only filter, zoom, and 2x PNG export](docs/static-map.png)
+
+*Out-of-the-box static reading map (`harness-maze .`): layer columns, import/link graph, file inspector, search & `Issues only` filter, zoom controls, and `Download PNG` light-background 2× export.*
 
 ### Use with an AI coding agent
 
@@ -47,7 +52,7 @@ Then ask: **"Map the harness in this repo."**
 ### Use in GitHub Actions / CI
 
 ```yaml
-- uses: Paper-Lantern/harness-maze@main
+- uses: Paper-Lantern/harness-maze@v0  # or pin @v0.12.0
   with:
     baseline: .harness-maze-baseline.json
     fail-on-regression: dead_links,tool_problems,bottlenecks_high

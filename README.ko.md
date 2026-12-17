@@ -4,6 +4,7 @@
 
 [![라이브 데모](https://img.shields.io/badge/demo-live_gallery-2f6f5e)](https://paper-lantern.github.io/harness-maze/)
 [![Release](https://img.shields.io/github/v/release/Paper-Lantern/harness-maze)](https://github.com/Paper-Lantern/harness-maze/releases)
+[![PyPI](https://img.shields.io/pypi/v/harness-maze)](https://pypi.org/project/harness-maze/)
 [![CI](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml/badge.svg)](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml)
 ![Python 3.9+ Zero Dependencies](https://img.shields.io/badge/python-3.9%2B%20·%20zero%20deps-1d1d1b)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6b6a64)](LICENSE)
@@ -21,17 +22,21 @@ AI 코딩 에이전트는 `AGENTS.md`, `CLAUDE.md`, `.claude/rules`, 스킬, 훅
 외부 의존성이 전혀 없습니다(Python 3.9+ 표준 라이브러리 전용). 저장소 루트에서 아래 명령을 실행하면 됩니다.
 
 ```bash
-uvx --from git+https://github.com/Paper-Lantern/harness-maze harness-maze . --open
+uvx harness-maze . --open
 ```
 
-패키지를 설치한 뒤 실행할 수도 있습니다.
+PyPI에서 패키지를 설치한 뒤 실행할 수도 있습니다.
 
 ```bash
-pip install git+https://github.com/Paper-Lantern/harness-maze
+pip install harness-maze
 harness-maze . --open
 ```
 
 `flows.json`이 없어도 `harness-maze .`만 실행하면 모든 레이어, `@import`, 마크다운 링크, 매 턴 고정 컨텍스트 비용(KB·추정 토큰), 깨진 링크, 훅 명령, 문제 있는 도구를 한눈에 보는 **정적 읽기 지도(Static Reading Map)**를 생성합니다. **실행 흐름 추적·규칙 충돌·무한 루프·모델별 워커 경로**까지 시각화하려면 아래 에이전트 스킬을 함께 사용하세요.
+
+![검색, 이슈 필터, 줌, 2× PNG 내보내기를 지원하는 정적 읽기 지도](docs/static-map.png)
+
+*별도 트레이싱 없이 `harness-maze .`만 실행했을 때 생성되는 정적 읽기 지도: 레이어별 파일 구조, 링크 연결, 파일 상세 인스펙터, 검색 · `Issues only` 필터, 줌, 라이트 배경 `2× PNG` 저장 기능을 바로 사용할 수 있습니다.*
 
 ### AI 코딩 에이전트와 함께 쓰기
 
@@ -47,7 +52,7 @@ harness-maze . --open
 ### GitHub Actions / CI 연동
 
 ```yaml
-- uses: Paper-Lantern/harness-maze@main
+- uses: Paper-Lantern/harness-maze@v0  # 특정 버전 고정 시 @v0.12.0
   with:
     baseline: .harness-maze-baseline.json
     fail-on-regression: dead_links,tool_problems,bottlenecks_high
