@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0
+
+- **Baseline regression gates & single-pass CI (`scan.py`, `cli.py`, `action.yml`).** Added `--baseline AUDIT_JSON` and `--fail-on-regression KEY[,KEY...]` so existing repositories can adopt CI gates without failing on pre-existing debt, plus `--markdown-out` and `--sarif-out` to emit all outputs in one pass. `action.yml` now supports `baseline`, `fail-on-regression`, and sticky PR comments (`comment-pr: true`), and runs `scan.py` once instead of three times.
+- **Conditional exclusions & multi-root config merging (`scan.py`).** `.harness-maze.json` `ignore_links` and `ignore_tools` now accept conditional rule objects (`{"file": "...", "ref": "...", "exact": true, "kind": "...", "why": "..."}`), including all-reference guards for `"missing"` tools. Scanning multiple roots now merges each root's `.harness-maze.json` (`includes_by_root` scoped per root, scoped exclusions) and resolves `<root>/path` and `../<root>/path` cross-root links.
+- **Link precision, closest-path hints & inline ignores (`scan.py`, `bottlenecks.py`, `template.html`).** Dead links record `source` (`markdown`, `backtick`, or `import`) and closest-path `hint` suggestions (`difflib`). SARIF `HM001` marks `backtick` links as `note` instead of `warning`. Bare-backtick entry file names in prose no longer trigger false `back_reference` bottlenecks, and `<!-- harness-maze-ignore -->` suppresses intentional examples on the same line, next line, or fenced block.
+- **Runtime config & agent bottlenecks (`bottlenecks.py`, `scan.py`).** Added `mcp_config` (invalid JSON, missing command/url, missing local script, hardcoded env secrets), `unsafe_permission` (`bypassPermissions` or broad `Bash(*)` / destructive allow rules in `.claude/settings.json`), and `agent_definition` (missing `description:`, empty prompt body, duplicate subagent names across `.claude/agents`, `.cursor/agents`, `.github/agents`). Hook verification now covers `.gemini/settings.json` as well.
+- **Actual session-log overlay (`sessions.py`, `scan.py`, `render.py`, `template.html`).** Added `--sessions PATH` to overlay recorded agent session logs (`.jsonl`/`.json`) onto the map, showing on-demand file coverage, hot-read bars, unread (`cold`) files, and per-file read counts.
+- **Release automation (`.github/workflows/release.yml`).** Added tag-triggered build + PyPI Trusted Publishing workflow.
+
 ## 0.10.2
 
 - **Non-ASCII output on Windows.** `git` output was read with the ANSI code page (cp949, cp1252...), so a commit message with non-ASCII text killed the reader thread and that git result came back empty: change dates and history quietly went missing (`drift.py`, `scan.py`, `compare.py`). It is now read as UTF-8. The command-line entries (`scan`, `label`, `render`, `compare`, `harness-maze`) also write UTF-8, so `--format markdown` no longer crashes on an em dash when piped.

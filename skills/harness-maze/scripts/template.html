@@ -396,6 +396,8 @@ const autoTokens = S.auto_est_tokens ?? (autoLayer ? autoLayer.est_tokens : null
 const BNS = A.bottlenecks || [];
 const bnHigh = S.bottlenecks_high ?? BNS.filter(b => b.severity === 'high').length;
 const bnCount = S.bottlenecks ?? BNS.length;
+const SESS = A.sessions || null;
+const SESS_FILES = (SESS && SESS.files) || {};
 
 const unjudgedSummary = (() => {
   if (!S.unjudged) return '';
@@ -511,6 +513,7 @@ h += `<section>
     ${A.attention ? `<div class="tile ${S.attention_flags ? 'warn' : ''}"><div class="n">${S.attention_flags}</div><div class="k">code folders where the work and the rules' attention part ways</div></div>` : ''}
     ${bnCount ? `<div class="tile ${bnHigh ? 'bad' : 'warn'}"><div class="n">${bnCount}${bnHigh ? `<small> (${bnHigh} high)</small>` : ''}</div><div class="k">silent routing, scope, budget, import or anchor bottlenecks</div></div>` : ''}
     <div class="tile"><div class="n">${S.duplicate_pairs}</div><div class="k">near-duplicate rule pairs across files</div></div>
+    ${SESS ? `<div class="tile ${SESS.coverage_pct < 50 ? 'warn' : ''}"><div class="n">${SESS.coverage_pct}<small>%</small></div><div class="k">on-demand harness files read across ${SESS.session_count} session${SESS.session_count === 1 ? '' : 's'} (${SESS.on_demand_matched}/${SESS.on_demand_total})</div></div>` : ''}
     ${F.loops ? `<div class="tile ${deadLoops ? 'bad' : ''}"><div class="n">${deadLoops}</div><div class="k">loops with no way out</div></div>` : ''}
     <div class="tile"><div class="n">${kb(S.bytes)}<small> KB</small></div><div class="k">${S.files} files, ${S.lines} rule units</div></div>
   </div>
@@ -587,6 +590,14 @@ if (LR.length || AT.length) {
   h += `</div></section>`;
 }
 
+if (SESS) {
+  const hot = SESS.hot_files || [], mxReads = Math.max(...hot.map(x => x.reads), 1);
+  h += `<section id="sessions-sec"><span class="eyebrow">Log overlay</span><h2>Actual session usage (${SESS.session_count} session${SESS.session_count === 1 ? '' : 's'})</h2><p class="lede">Files agents actually opened in recorded session logs (${SESS.total_reads} matched read${SESS.total_reads === 1 ? '' : 's'}; ${SESS.coverage_pct}% on-demand coverage).</p><div class="loops">`;
+  h += `<div class="card"><h3>Most read files (${hot.length})</h3>${hot.length ? '<div class="bars att">' + hot.map(r => `<div class="bar" title="${r.reads} reads across ${r.sessions} sessions (${r.session_pct}%)"><span class="mono">${esc(r.file)} <small class="note">(${esc(r.layer)})</small></span><div><div class="b" style="width:${Math.round(100 * r.reads / mxReads)}%"></div></div><span class="v">${r.reads}× (${r.session_pct}%)</span></div>`).join('') + '</div>' : '<p class="note">No matching harness file reads in the supplied logs.</p>'}</div>`;
+  h += `<div class="card"><h3>Never read on-demand (${(SESS.cold_files || []).length})</h3><p class="note">Discovered instruction files (${SESS.on_demand_total} non-auto) with zero reads in these logs.</p><div id="cold-files-list"></div></div>`;
+  h += `</div></section>`;
+}
+
 if (BNS.length) {
   h += `<section id="bottlenecks-sec"><span class="eyebrow">Static traps</span><h2>Silent maze bottlenecks (${BNS.length})</h2><p class="lede">Configuration, scope, budget, import-graph, and anchor bugs that cause agents to silently skip rules, hit truncated files, or lose the trail without throwing an error.</p><div id="bottlenecks-browser"></div></section>`;
 }
@@ -641,6 +652,7 @@ function buildMarkdownSummary() {
     S.tools ? `- **Tool problems / forks**: ${S.tool_problems} / ${S.tools} (${S.tool_forks} forks)` : null,
     S.line_refs ? `- **Line refs moved**: ${S.stale_line_refs} / ${S.line_refs}` : null,
     A.attention ? `- **Attention gaps**: ${S.attention_flags}` : null,
+    SESS ? `- **Session coverage**: ${SESS.coverage_pct}% on-demand (${SESS.on_demand_matched}/${SESS.on_demand_total} across ${SESS.session_count} sessions)` : null,
     bnCount ? `- **Silent bottlenecks**: ${bnCount} (${bnHigh} high)` : null,
     entries.length ? `- **Walk test** (entry + 2 reads, ≤8k tokens a step): ${wtPass} / ${entries.length} paths pass` : null,
     worst ? `- **Worst traced path**: ${worst.name} (${worst.steps} steps, ${worst.first_kb} KB before first action)` : null,
@@ -749,8 +761,13 @@ renderExpandable('linerefs-list', LRP, x =>
   `<li><span class="mono">${esc(x.file)}:${x.line}</span> → <span class="mono">${esc(x.ref)}</span> line ${x.target_line}<br><span class="note">${esc(x.problem)}</span></li>`,
   20);
 renderExpandable('deadlinks-list', A.dead_links, d =>
-  `<li><span class="mono">${esc(d.file)}:${d.line}</span> → <span class="mono">${esc(d.ref)}</span></li>`,
+  `<li><span class="mono">${esc(d.file)}:${d.line}</span> → <span class="mono">${esc(d.ref)}</span>${d.source === 'backtick' ? ' <span class="note">[backtick]</span>' : ''}${d.hint ? ` <span class="note">(did you mean <span class="mono">${esc(d.hint)}</span>?)</span>` : ''}</li>`,
   25);
+if (SESS) {
+  renderExpandable('cold-files-list', SESS.cold_files || [], c =>
+    `<li><span class="mono">${esc(c.file)}</span> <span class="note">(${esc(c.layer)}, ${kb(c.bytes)} KB / ~${fmtTok(c.est_tokens)})</span></li>`,
+    15, 'All on-demand files were read at least once.');
+}
 renderExpandable('dups-list', A.duplicates || [], d =>
   `<li><span class="mono">${esc(d.a.file)}:${d.a.line}</span> ≈ <span class="mono">${esc(d.b.file)}:${d.b.line}</span> <span class="note">(${d.score})</span><br><span class="note">${esc(d.a.text)}</span></li>`,
   12);
@@ -865,7 +882,7 @@ renderExpandable('dups-list', A.duplicates || [], d =>
       return;
     }
     tblEl.innerHTML = `<table>
-      <thead><tr><th>File</th><th>Layer</th><th class="num">Size</th><th class="num">Est. tokens</th><th class="num">Directives</th><th class="num">No reason</th><th class="num">Dead links</th></tr></thead>
+      <thead><tr><th>File</th><th>Layer</th><th class="num">Size</th><th class="num">Est. tokens</th><th class="num">Directives</th><th class="num">No reason</th><th class="num">Dead links</th>${SESS ? '<th class="num">Reads</th>' : ''}</tr></thead>
       <tbody>${rows.map(f => `<tr>
         <td class="mono">${esc(f.name)}${f.origin === 'external' ? '<span class="ext">outside</span>' : ''}</td>
         <td>${esc(f.layer)}</td>
@@ -874,6 +891,7 @@ renderExpandable('dups-list', A.duplicates || [], d =>
         <td class="num">${f.directive}</td>
         <td class="num">${f.directive ? Math.round(100 * f.ratio) + '%' : '—'}</td>
         <td class="num">${f.dead_links || 0}</td>
+        ${SESS ? `<td class="num">${(SESS_FILES[f.name] && SESS_FILES[f.name].reads) || 0}</td>` : ''}
       </tr>`).join('')}</tbody>
     </table>` + (filtered.length > limit
       ? `<button class="morebtn" id="files-more" type="button">Show all (${filtered.length})</button>`

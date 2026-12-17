@@ -17,6 +17,11 @@ See references/flows-format.md for the schema.
 import argparse, html, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if __package__:
+    from . import sessions
+else:
+    sys.path.insert(0, HERE)
+    import sessions  # noqa: E402
 KINDS = {'read', 'branch', 'act', 'first', 'conflict', 'dead', 'ambig'}
 
 def load(path):
@@ -200,10 +205,14 @@ def main():
     ap.add_argument('flows', nargs='?')
     ap.add_argument('-o', '--out', default='maze.html')
     ap.add_argument('--title', default='Harness maze')
+    ap.add_argument('--sessions', action='append', default=[], metavar='PATH',
+                    help='session log file or directory (.jsonl/.json) to overlay actual reads')
     ap.add_argument('--skip-quote-check', action='store_true',
                     help='deprecated: check no quote at all. Prefer "unverified": "why" on the one side that cannot be checked')
     a = ap.parse_args()
     audit = load(a.audit)
+    if a.sessions:
+        audit['sessions'] = sessions.parse_sessions(a.sessions, audit.get('files', {}))
     flows = load(a.flows) if a.flows else {}
     page = render_html(audit, flows, a.title, a.skip_quote_check)
     with open(a.out, 'w', encoding='utf-8') as fh:

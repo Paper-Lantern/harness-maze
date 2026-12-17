@@ -70,6 +70,9 @@ Checks distilled from harness-doctor linters for bugs where no error is thrown, 
 - **Emphasis saturation (`emphasis_wall`)**: When 30%+ of rules shout `CRITICAL` / `MUST` / `NEVER`, none stand out. Keep hard invariants in hooks or linters and reserve strong markers for genuine stops.
 - **Two-way references (`back_reference`)**: A parent and a child file link to each other: an entry or rule and the doc it sends the agent to, or a `SKILL.md` and a file in its own folder. Every move or rename then needs two edits, and an agent can bounce between the pair instead of going deeper. Same-level docs that cross-link ("see also") are left alone. Keep the link that goes from general to specific (ICM pattern 3).
 - **Entry carries body (`entry_router`)**: A root `CLAUDE.md` / `AGENTS.md` that already routes to three or more harness files but still holds more than ~60 content lines. All of it loads for every task. Move the sections only some tasks need into the files it already routes to (ICM pattern 6). Splitting adds reads, so check the walk test afterwards.
+- **MCP config (`mcp_config`)**: Invalid JSON, server entries missing both `command` and `url`, missing repo-local scripts, or literal secrets inside `env` silently break integrations or leak credentials.
+- **Unsafe permissions (`unsafe_permission`)**: Shared `.claude/settings.json` setting `bypassPermissions` or broad wildcards like `Bash(*)` disables safety prompts across every contributor's session.
+- **Agent definition (`agent_definition`)**: `.claude/agents/`, `.cursor/agents/`, or `.github/agents/` files missing `description:`, empty prompt bodies, or duplicate `name` values stop delegation from routing cleanly.
 
 ## Walk test
 

@@ -18,10 +18,18 @@ inputs:
     description: 'Optional path to .harness-maze.json'
     required: false
     default: ''
+  baseline:
+    description: 'Optional baseline audit.json path to compute metric deltas against'
+    required: false
+    default: ''
   fail-on:
     description: 'Comma-separated counts that fail the step if > 0 (e.g. dead_links,tool_problems,stale_line_refs)'
     required: false
     default: 'dead_links,tool_problems,stale_line_refs'
+  fail-on-regression:
+    description: 'Comma-separated counts that fail the step if > 0 higher than --baseline'
+    required: false
+    default: ''
   sarif-file:
     description: 'Optional file path to write SARIF 2.1.0 output'
     required: false
@@ -34,6 +42,10 @@ inputs:
     description: 'Write Markdown report to GITHUB_STEP_SUMMARY (true/false)'
     required: false
     default: 'true'
+  comment-pr:
+    description: 'Post or update a sticky pull request comment with the Markdown report (true/false)'
+    required: false
+    default: 'false'
 
 outputs:
   audit-file:
@@ -54,17 +66,34 @@ runs:
         HM_PATH: ${{ inputs.path }}
         HM_INCLUDE: ${{ inputs.include }}
         HM_CONFIG: ${{ inputs.config }}
+        HM_BASELINE: ${{ inputs.baseline }}
         HM_FAIL_ON: ${{ inputs.fail-on }}
+        HM_FAIL_ON_REG: ${{ inputs.fail-on-regression }}
         HM_SARIF: ${{ inputs.sarif-file }}
         HM_HTML: ${{ inputs.render-html }}
         HM_SUMMARY: ${{ inputs.summary }}
+        HM_COMMENT_PR: ${{ inputs.comment-pr }}
+        GH_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
         SCRIPTS="${{ github.action_path }}/skills/harness-maze/scripts"
         AUDIT_FILE="${RUNNER_TEMP}/harness-maze-audit.json"
+        MD_FILE="${RUNNER_TEMP}/harness-maze-report.md"
         ARGS=("$HM_PATH" -o "$AUDIT_FILE")
         if [ -n "$HM_CONFIG" ]; then
           ARGS+=(--config "$HM_CONFIG")
+        fi
+        if [ -n "$HM_BASELINE" ] && [ -f "$HM_BASELINE" ]; then
+          ARGS+=(--baseline "$HM_BASELINE")
+        fi
+        if [ -n "$HM_FAIL_ON_REG" ] && [ -n "$HM_BASELINE" ] && [ -f "$HM_BASELINE" ]; then
+          ARGS+=(--fail-on-regression "$HM_FAIL_ON_REG")
+        fi
+        if [ "$HM_SUMMARY" = "true" ] || [ "$HM_COMMENT_PR" = "true" ]; then
+          ARGS+=(--markdown-out "$MD_FILE")
+        fi
+        if [ -n "$HM_SARIF" ]; then
+          ARGS+=(--sarif-out "$HM_SARIF")
         fi
         while IFS= read -r spec; do
           spec="$(echo "$spec" | xargs)"
@@ -76,11 +105,24 @@ runs:
         EXIT_CODE=$?
         set -e
 
-        if [ "$HM_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-          python3 "$SCRIPTS/scan.py" "${ARGS[@]}" --format markdown >> "$GITHUB_STEP_SUMMARY" || true
+        if [ "$HM_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -f "$MD_FILE" ]; then
+          cat "$MD_FILE" >> "$GITHUB_STEP_SUMMARY" || true
         fi
-        if [ -n "$HM_SARIF" ]; then
-          python3 "$SCRIPTS/scan.py" "${ARGS[@]}" --format sarif > "$HM_SARIF" || true
+        if [ "$HM_COMMENT_PR" = "true" ] && [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ] && [ -f "$MD_FILE" ] && command -v gh >/dev/null 2>&1; then
+          PR_NUM="$(python3 -c 'import json,os; p=os.environ.get("GITHUB_EVENT_PATH",""); d=json.load(open(p)) if p and os.path.isfile(p) else {}; print((d.get("pull_request") or {}).get("number",""))')"
+          if [ -n "$PR_NUM" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
+            BODY_FILE="${RUNNER_TEMP}/harness-maze-pr-comment.md"
+            {
+              echo "<!-- harness-maze-report -->"
+              cat "$MD_FILE"
+            } > "$BODY_FILE"
+            EXISTING_ID="$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUM}/comments" --jq '.[] | select(.body | contains("<!-- harness-maze-report -->")) | .id' 2>/dev/null | head -n 1 || true)"
+            if [ -n "$EXISTING_ID" ]; then
+              gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${EXISTING_ID}" -F body=@"$BODY_FILE" >/dev/null 2>&1 || true
+            else
+              gh pr comment "$PR_NUM" --body-file "$BODY_FILE" >/dev/null 2>&1 || true
+            fi
+          fi
         fi
         if [ -n "$HM_HTML" ]; then
           python3 "$SCRIPTS/render.py" "$AUDIT_FILE" -o "$HM_HTML" --title "${GITHUB_REPOSITORY:-Harness maze}"
