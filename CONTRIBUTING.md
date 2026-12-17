@@ -26,3 +26,15 @@ python3 $S/scan.py harness --include 'docs/*.md:read' --concepts concepts.json -
 python3 $S/label.py apply audit.json labels.json
 python3 $S/render.py audit.json flows.json -o maze.html
 ```
+
+Self-audit the repository rules and docs before committing:
+
+```bash
+python3 -m harness_maze scan . --dates off --fail-on dead_links,tool_problems,bottlenecks
+```
+
+## Version & release checklist
+
+1. Keep the exact same `X.Y.Z` version in `skills/harness-maze/scripts/scan.py` (`VERSION`), `pyproject.toml`, `.claude-plugin/plugin.json`, and the top `## X.Y.Z` heading in `CHANGELOG.md` (enforced by `tests/test_harness_maze.py`).
+2. Keep `README.md`, `README.ko.md`, `docs/index.html`, `skills/harness-maze/SKILL.md`, and `skills/harness-maze/references/reading-the-map.md` in sync with any new flags, checks, or outputs.
+3. After merging to `main`, tag `vX.Y.Z` and push the tag — `.github/workflows/release.yml` builds wheels/sdists and publishes the GitHub Release automatically.
