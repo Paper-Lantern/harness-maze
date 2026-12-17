@@ -1,0 +1,68 @@
+{
+  "include": [
+    "README.md:read",
+    "README.ko.md:read",
+    "CONTRIBUTING.md:read",
+    "skills/harness-maze/references/*.md:read"
+  ],
+  "ignore_links": [
+    {
+      "file": "eval/*",
+      "ref": "*",
+      "kind": "planted fixture",
+      "why": "Evaluation fixtures intentionally contain broken links to test scanner recall."
+    },
+    {
+      "file": "examples/*",
+      "ref": "*",
+      "kind": "planted fixture",
+      "why": "Showcase fixtures preserve original or planted dead links as demonstrations."
+    },
+    {
+      "file": "README*.md",
+      "ref": "*",
+      "kind": "doc example",
+      "why": "README illustrates example target-repo paths and OSS showcase citations."
+    },
+    {
+      "file": "skills/harness-maze/*",
+      "ref": "*",
+      "kind": "doc example",
+      "why": "Skill and reference guides cite target-repo output files and example paths."
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "ref": "*",
+      "kind": "doc example",
+      "why": "Contributor guide cites tiny-shop fixture artifacts relative to examples/tiny-shop."
+    }
+  ],
+  "ignore_tools": [
+    {
+      "file": "re:^(?:eval|examples)/",
+      "ref": "*",
+      "kind": "planted fixture",
+      "why": "Evaluation and example fixtures share synthetic missing commands as demonstrations."
+    },
+    {
+      "file": "README*.md",
+      "ref": "*",
+      "kind": "doc example",
+      "why": "README cites illustrative example commands and OSS showcase scripts."
+    },
+    {
+      "file": "skills/harness-maze/*",
+      "ref": "*",
+      "kind": "doc example",
+      "why": "Skill instructions include illustrative command examples."
+    }
+  ],
+  "follow_depth": 3,
+  "stale_days": 30,
+  "active_days": 30,
+  "fail_on": [
+    "dead_links",
+    "tool_problems",
+    "bottlenecks"
+  ]
+}

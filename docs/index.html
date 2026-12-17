@@ -41,10 +41,11 @@ footer a{color:var(--ink)}
   <header>
     <span class="eyebrow">harness-maze · interactive gallery</span>
     <h1>Your CLAUDE.md is a program.<br>Read it like one.</h1>
-    <p class="lede"><code>harness-maze</code> audits agent instruction files (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, rules, skills, hooks) as data and as an algorithm, and compiles everything into one self-contained interactive HTML map.</p>
+    <p class="lede"><code>harness-maze</code> audits agent instruction files (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, rules, skills, hooks, MCP &amp; agent configs) as data and as an algorithm, overlays session logs, and compiles everything into one self-contained interactive HTML map.</p>
     <div class="actions">
       <a class="cta primary" href="tiny-shop/">Open tiny-shop maze</a>
       <a class="cta" href="vscode/">Open VS Code maze</a>
+      <a class="cta" href="https://github.com/Paper-Lantern/harness-maze/releases">Releases (v0.11.0)</a>
       <a class="cta" href="https://github.com/Paper-Lantern/harness-maze">GitHub repository</a>
     </div>
   </header>
@@ -91,7 +92,7 @@ footer a{color:var(--ink)}
 
   <section>
     <h2>Run it on your repo in 10 seconds</h2>
-    <div class="cmd">uvx --from git+https://github.com/Paper-Lantern/harness-maze harness-maze . --open</div>
+    <div class="cmd">uvx --from git+https://github.com/Paper-Lantern/harness-maze harness-maze . --open<br># With CI baseline regression gates &amp; actual session-log heatmap:<br>harness-maze . --baseline prev-audit.json --fail-on-regression dead_links --sessions ~/.claude/projects --open</div>
   </section>
 
   <footer>

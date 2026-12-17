@@ -3,6 +3,7 @@
 **Your CLAUDE.md is a program. Read it like one.**
 
 [![Live Demo](https://img.shields.io/badge/demo-live_gallery-2f6f5e)](https://paper-lantern.github.io/harness-maze/)
+[![Release](https://img.shields.io/github/v/release/Paper-Lantern/harness-maze)](https://github.com/Paper-Lantern/harness-maze/releases)
 [![CI](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml/badge.svg)](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml)
 ![Python 3.9+ Zero Dependencies](https://img.shields.io/badge/python-3.9%2B%20·%20zero%20deps-1d1d1b)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6b6a64)](LICENSE)
@@ -62,7 +63,23 @@ harness-maze scan . --format sarif > harness-maze.sarif
 harness-maze . --sessions ~/.claude/projects --open
 ```
 
-Use `harness-maze init` to create `.harness-maze.json` with project `include` globs and `ignore_links` / `ignore_tools` rules (plain patterns or conditional `{"file", "ref", "exact", "why"}` objects) for intentional runtime paths. Inline `<!-- harness-maze-ignore -->` suppresses intentional dead-link examples on a line or fenced block.
+Use `harness-maze init` to create `.harness-maze.json`. Both `ignore_links` and `ignore_tools` accept plain globs or conditional objects with reasons, and scanning multiple roots automatically merges each root's `.harness-maze.json`:
+
+```json
+{
+  "include": ["docs/**/*.md:read"],
+  "ignore_links": [
+    {"file": "docs/*_ledger.md", "ref": "*", "kind": "ledger", "why": "historical record"},
+    {"ref": "outputs/*.md"}
+  ],
+  "ignore_tools": [
+    {"file": "scripts/sync.py", "ref": "data/cache.json", "why": "generated at runtime"}
+  ],
+  "fail_on": ["dead_links", "tool_problems", "bottlenecks_high"]
+}
+```
+
+Use inline `<!-- harness-maze-ignore -->` inside markdown files to skip an intentional dead-link or example block on that line, next line, or fenced code block. Pass `--markdown-out` and `--sarif-out` alongside `-o audit.json` to emit all reports in a single pass.
 
 ![harness-maze map of a small example harness](docs/demo.png)
 
@@ -96,11 +113,12 @@ scan.py   ──►  audit.json  ──►  label.py  ─┐
 you/agent ──────────────────►  flows.json  ─┘
 ```
 
-1. **`scan.py`** (`harness-maze scan`) does everything that needs no understanding of the words, so it works in any language. It discovers instruction files across Claude Code, Codex, Cursor, Gemini CLI, Copilot, and Windsurf by *layer* (`auto`, `path`, `skill`, `read`, `memory`), follows `@imports` and markdown links (`--follow-depth`, default 3), checks `.claude/settings.json` hook commands, traces referenced scripts/flags/data files, checks line refs and git folder attention, and makes a first-pass directive/reason guess in English and Korean ([`lexicon.json`](skills/harness-maze/scripts/lexicon.json)). English technical tables and code identifiers stay in `en`, while uncovered prose languages (`es`, `fr`, `de`, `pt`, `it`, `ja`, `zh`, `latin-other`) are broken down by language, file, and sample unit as *unjudged*, never counted as zero.
+1. **`scan.py`** (`harness-maze scan`) does everything that needs no understanding of the words, so it works in any language. It discovers instruction files across Claude Code, Codex, Cursor, Gemini CLI, Copilot, and Windsurf (including `.cursor/agents/*.md`) by *layer* (`auto`, `path`, `skill`, `read`, `memory`), follows `@imports` and markdown links (`--follow-depth`, default 3), checks `.claude/settings.json` and `.gemini/settings.json` hook commands, validates `.mcp.json` / permissions / agent definitions (`bottlenecks.py`), traces referenced scripts/flags/data files, checks line refs and git folder attention, suggests closest paths (`hint`) on dead links, compares against `--baseline`, and makes a first-pass directive/reason guess in English and Korean ([`lexicon.json`](skills/harness-maze/scripts/lexicon.json)). English technical tables and code identifiers stay in `en`, while uncovered prose languages (`es`, `fr`, `de`, `pt`, `it`, `ja`, `zh`, `latin-other`) are broken down by language, file, and sample unit as *unjudged*, never counted as zero.
 2. **`label.py`** (`harness-maze label`) replaces that guess with a reader's judgement (`rule`, `fact`, `pointer`, `data`, `other`, plus whether a rule says why) with 95% bootstrap intervals above 150 units, `--reuse` across rescans, and `agree` for Cohen's kappa.
 3. **`flows.json`** is the algorithm view: for each entry point you trace steps (`read`, `branch`, `act`, `conflict`, `dead`, `ambig`, `first`) to the first real action, quote contradictions verbatim, list loops, and optionally send fresh model walkers through ([`flows-format.md`](skills/harness-maze/references/flows-format.md)).
-4. **`render.py`** (`harness-maze render`) validates `flows.json` against `audit.json` (rejecting unknown files or unverified contradiction quotes unless marked `"unverified": "why"`) and writes one self-contained `maze.html` with light/dark mode, walker trail focus, deep links, SVG export, and Markdown copy.
-5. **`compare.py`** (`harness-maze compare`) isolates whether changes between two audits came from the harness, the tool, or both (`--git REPO OLD_REF NEW_REF` rescans both refs with the current tool).
+4. **`sessions.py`** (`--sessions PATH`) optionally overlays recorded `.jsonl`/`.json` agent session logs to report on-demand coverage, hot files, and unread files in the HTML map and Markdown report.
+5. **`render.py`** (`harness-maze render`) validates `flows.json` against `audit.json` (rejecting unknown files or unverified contradiction quotes unless marked `"unverified": "why"`) and writes one self-contained `maze.html` with light/dark mode, walker trail focus, deep links, SVG export, and Markdown copy.
+6. **`compare.py`** (`harness-maze compare`) isolates whether changes between two audits came from the harness, the tool, or both (`--git REPO OLD_REF NEW_REF` rescans both refs with the current tool).
 
 To rebuild `examples/tiny-shop` byte-for-byte:
 
@@ -174,7 +192,7 @@ Linters for instruction files have grown up alongside this one. They are the bet
 | [driftlint](https://github.com/alifurkangokce/driftlint) | claims the code no longer supports: dead paths and commands, size budgets, twin files drifting; SARIF, PR-only diffs, a baseline |
 | [claude-md-doctor](https://github.com/agent-clinic/claude-md-doctor) | size and token vitals, dead references, countable claims checked against the repo, a backtest of rules against past sessions |
 
-What harness-maze adds is the algorithm view: which files an agent actually reads from each way work starts, where two rules pull it opposite ways, how much it reads before the first real action, and, with walkers, where agents of different sizes really get lost. From these tools it borrowed `--fail-on`, SARIF output, the idea that a rule is a claim about the code that can go stale, and the silent-loading bottleneck checks (shadowed `AGENTS.md`, `globs:` vs `paths:`, load/skill budgets, `@import` depth, and broken `#heading` anchors).
+What harness-maze adds is the algorithm view: which files an agent actually reads from each way work starts, where two rules pull it opposite ways, how much it reads before the first real action, and, with walkers or `--sessions` log overlays, where agents really spend or lose context. From these tools it borrowed `--fail-on`, `--baseline` / `--fail-on-regression`, SARIF output, the idea that a rule is a claim about the code that can go stale, and the silent-loading bottleneck checks (shadowed `AGENTS.md`, `globs:` vs `paths:`, load/skill budgets, `@import` depth, broken `#heading` anchors, MCP configs, unsafe shell permissions, and subagent definitions).
 
 ## Limits
 
@@ -182,7 +200,8 @@ What harness-maze adds is the algorithm view: which files an agent actually read
 - Estimated tokens (`est_tokens`) use a lightweight character heuristic (CJK-aware), not a model-specific BPE tokenizer.
 - The evaluation above has one labeller and English public files only. The Korean list was tuned on a private harness and is not in the public gold set. The behaviour experiment is small and uses stated decisions; loops and reading cost were not tested. Agreement between two tracers was measured on two harnesses only.
 - KB read is a lower bound: files counted once, tool output and conversation ignored.
-- Tool tracing reads the rule text, `.claude/settings.json` hook commands, and the script source only. It does not run anything, finds only data paths written as quoted strings in the script, and cannot tell a flag that is built at runtime from one that is gone.
+- Tool tracing reads the rule text, `.claude/settings.json` / `.gemini/settings.json` hook commands, and the script source only. It does not run anything, finds only data paths written as quoted strings in the script, and cannot tell a flag that is built at runtime from one that is gone.
+- `--sessions` parses recorded `Read`/`View`/`Open`/`read_file` tool calls and `reads` summaries in `.jsonl`/`.json` session logs; custom transcript wrappers with different schemas may need mapping before running.
 - Line numbers are found when a file name is followed by `:120`, `line 120` or `120줄`/`120행`. "Changed since" needs git on both files and only says the file moved, not that the line did. Attention reads git history and code files only; a generated or vendored folder can look busy.
 - The algorithm view is a human (or agent) reading, made checkable by quoting sources. If two readers trace the same entry differently, that ambiguity is itself a finding.
 
@@ -190,7 +209,9 @@ What harness-maze adds is the algorithm view: which files an agent actually read
 
 ```
 pyproject.toml           zero-dependency package metadata + `harness-maze` CLI
-action.yml               composite GitHub Action for PR summaries, SARIF & CI gates
+action.yml               composite GitHub Action for PR comments, SARIF & regression gates
+.github/workflows/       CI matrix, GitHub Pages gallery deploy & tag release workflow
+CLAUDE.md / AGENTS.md    repository invariants and release sync rules (self-audited)
 harness_maze/            CLI wrapper delegating directly to the canonical scripts
 .claude-plugin/          Claude Code plugin + marketplace manifests
 skills/harness-maze/     SKILL.md, references/, and canonical scripts/ (stdlib only)

@@ -2,7 +2,8 @@
 
 **CLAUDE.md는 프로그램이다. 프로그램처럼 읽자.**
 
-[![Live Demo](https://img.shields.io/badge/demo-live_gallery-2f6f5e)](https://paper-lantern.github.io/harness-maze/)
+[![라이브 데모](https://img.shields.io/badge/demo-live_gallery-2f6f5e)](https://paper-lantern.github.io/harness-maze/)
+[![Release](https://img.shields.io/github/v/release/Paper-Lantern/harness-maze)](https://github.com/Paper-Lantern/harness-maze/releases)
 [![CI](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml/badge.svg)](https://github.com/Paper-Lantern/harness-maze/actions/workflows/ci.yml)
 ![Python 3.9+ Zero Dependencies](https://img.shields.io/badge/python-3.9%2B%20·%20zero%20deps-1d1d1b)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6b6a64)](LICENSE)
@@ -62,7 +63,23 @@ harness-maze scan . --format sarif > harness-maze.sarif
 harness-maze . --sessions ~/.claude/projects --open
 ```
 
-`harness-maze init`을 실행하면 의도된 런타임 경로를 예외 처리할 수 있는 `.harness-maze.json`(`include`, `ignore_links`, `ignore_tools` — 문자열 또는 `{"file", "ref", "exact", "why"}` 조건 객체 지원, `fail_on`) 초안을 만들어 줍니다. 문서 안의 의도된 예시는 `<!-- harness-maze-ignore -->` 주석으로 줄·코드 블록 단위로 건너뛸 수 있습니다.
+`harness-maze init`으로 `.harness-maze.json` 초안을 만들 수 있습니다. `ignore_links`와 `ignore_tools`는 단순 글롭뿐 아니라 사유(`why`)가 담긴 조건부 규칙 객체를 지원하며, 여러 루트를 함께 스캔하면 각 루트의 `.harness-maze.json`을 자동으로 병합합니다.
+
+```json
+{
+  "include": ["docs/**/*.md:read"],
+  "ignore_links": [
+    {"file": "docs/*_ledger.md", "ref": "*", "kind": "ledger", "why": "완료 기록 보관"},
+    {"ref": "outputs/*.md"}
+  ],
+  "ignore_tools": [
+    {"file": "scripts/sync.py", "ref": "data/cache.json", "why": "실행 시 생성"}
+  ],
+  "fail_on": ["dead_links", "tool_problems", "bottlenecks_high"]
+}
+```
+
+문서 안의 의도된 예시는 `<!-- harness-maze-ignore -->` 주석으로 해당 줄, 바로 다음 줄, 또는 코드 블록 단위로 건너뛸 수 있습니다. `--markdown-out` · `--sarif-out`을 `-o audit.json`과 함께 주면 한 번의 스캔으로 모든 리포트를 동시에 생성합니다.
 
 ![작은 예시 하네스의 harness-maze 지도](docs/demo.png)
 
@@ -96,11 +113,12 @@ scan.py   ──►  audit.json  ──►  label.py  ─┐
 you/agent ──────────────────►  flows.json  ─┘
 ```
 
-1. **`scan.py`** (`harness-maze scan`): 낱말의 뜻을 몰라도 되는 구조적 검사를 맡는다. Claude Code, Codex, Cursor, Gemini CLI, Copilot, Windsurf의 지침 파일을 층(`auto`, `path`, `skill`, `read`, `memory`)으로 나눠 찾고, `@import`와 링크를 따라가며(`--follow-depth`, 기본 3), `.claude/settings.json` 훅 명령·도구·줄 번호·git 커밋 집중도를 점검한다. 지시/이유는 [`lexicon.json`](skills/harness-maze/scripts/lexicon.json)(영어·한국어)으로 1차 짐작만 하며, 영어 기술 표·식별자 목록은 `en`으로 유지하고 목록 밖 언어(`es`, `fr`, `de`, `pt`, `it`, `ja`, `zh`, `latin-other`)는 언어·파일·샘플 단위로 묶어 *판정 안 됨*으로 알린다.
+1. **`scan.py`** (`harness-maze scan`): 낱말의 뜻을 몰라도 되는 구조적 검사를 맡는다. Claude Code, Codex, Cursor, Gemini CLI, Copilot, Windsurf의 지침 파일(`.cursor/agents/*.md` 포함)을 층(`auto`, `path`, `skill`, `read`, `memory`)으로 나눠 찾고, `@import`와 링크를 따라가며(`--follow-depth`, 기본 3), `.claude/settings.json` · `.gemini/settings.json` 훅 명령, `.mcp.json` · 권한 · 서브에이전트 정의(`bottlenecks.py`), 도구 · 줄 번호 · git 커밋 집중도를 점검하고 깨진 링크의 근접 경로(`hint`)와 `--baseline` 증감을 계산한다. 지시/이유는 [`lexicon.json`](skills/harness-maze/scripts/lexicon.json)(영어·한국어)으로 1차 짐작만 하며, 영어 기술 표·식별자 목록은 `en`으로 유지하고 목록 밖 언어(`es`, `fr`, `de`, `pt`, `it`, `ja`, `zh`, `latin-other`)는 언어·파일·샘플 단위로 묶어 *판정 안 됨*으로 알린다.
 2. **`label.py`** (`harness-maze label`): 1차 짐작을 읽는 쪽(사람이나 에이전트)의 판정(`rule`, `fact`, `pointer`, `data`, `other`, 그리고 이유 유무)으로 바꾼다. 150개까지는 전수 판정, 그 이상은 층화 표본과 95% 신뢰구간을 계산하며 `--reuse`와 코헨 카파(`agree`)를 지원한다.
 3. **`flows.json`**: 알고리즘 보기다. 시작점마다 첫 실제 작업까지 단계(`read`, `branch`, `act`, `conflict`, `dead`, `ambig`, `first`)를 추적하고 모순을 원문 인용하며, 선택적으로 모델별 워커를 보낸다([`flows-format.md`](skills/harness-maze/references/flows-format.md)).
-4. **`render.py`** (`harness-maze render`): 흐름의 파일과 모순 인용을 `audit.json`과 대조해 검증한 뒤, 라이트/다크 전환, 워커 경로 포커스, URL 딥링크, SVG 저장, Markdown 요약을 담은 단일 `maze.html`을 쓴다.
-5. **`compare.py`** (`harness-maze compare`): 두 결과 사이의 변화가 하네스 탓인지 도구 탓인지 가르고, `--git REPO OLD_REF NEW_REF`로 두 커밋을 현재 도구로 다시 훑어 비교한다.
+4. **`sessions.py`** (`--sessions PATH`): `.jsonl`/`.json` 세션 로그를 겹쳐 실제 읽기 횟수, 많이 읽힌 지침, 한 번도 안 읽힌 파일, 온디맨드 활용률을 HTML 지도와 Markdown 요약에 더해 준다.
+5. **`render.py`** (`harness-maze render`): 흐름의 파일과 모순 인용을 `audit.json`과 대조해 검증한 뒤, 라이트/다크 전환, 워커 경로 포커스, URL 딥링크, SVG 저장, Markdown 요약을 담은 단일 `maze.html`을 쓴다.
+6. **`compare.py`** (`harness-maze compare`): 두 결과 사이의 변화가 하네스 탓인지 도구 탓인지 가르고, `--git REPO OLD_REF NEW_REF`로 두 커밋을 현재 도구로 다시 훑어 비교한다.
 
 `examples/tiny-shop` 예제를 바이트 단위까지 동일하게 다시 만들려면:
 
@@ -174,7 +192,7 @@ python3 $S/render.py audit.json flows.json -o maze.html
 | [driftlint](https://github.com/alifurkangokce/driftlint) | 코드가 더는 뒷받침하지 않는 주장: 없는 경로 · 명령, 크기 한도, 쌍둥이 파일의 어긋남. SARIF, PR 차이만 보기, 기준선 |
 | [claude-md-doctor](https://github.com/agent-clinic/claude-md-doctor) | 크기 · 토큰 점검, 끊긴 참조, 레포와 맞대 보는 셀 수 있는 주장, 지난 세션으로 규칙 되짚기 |
 
-harness-maze가 더하는 것은 알고리즘 보기다. 일이 시작되는 길마다 에이전트가 실제로 무엇을 읽는지, 어디서 두 규칙이 반대로 당기는지, 첫 실제 작업 전에 얼마나 읽는지, 그리고 워커로 크기가 다른 에이전트가 실제로 어디서 헤매는지. 이 도구들에서 `--fail-on`, SARIF 출력, 「규칙은 코드에 대한 주장이고 낡을 수 있다」는 생각과 함께, 조용한 로딩 병목 진단(가려진 `AGENTS.md`, `globs:`/`paths:` 오용, 컨텍스트·스킬 한도, `@import` 깊이, 끊긴 `#heading` 앵커)을 가져와 보강했다.
+harness-maze가 더하는 것은 알고리즘 보기다. 일이 시작되는 길마다 에이전트가 실제로 무엇을 읽는지, 어디서 두 규칙이 반대로 당기는지, 첫 실제 작업 전에 얼마나 읽는지, 그리고 워커와 `--sessions` 로그 오버레이로 에이전트가 실제로 어디를 읽고 헤매는지 보여 준다. 이 도구들에서 `--fail-on`, `--baseline` / `--fail-on-regression`, SARIF 출력, 「규칙은 코드에 대한 주장이고 낡을 수 있다」는 생각과 함께, 조용한 로딩·런타임 병목 진단(가려진 `AGENTS.md`, `globs:`/`paths:` 오용, 컨텍스트·스킬 한도, `@import` 깊이, 끊긴 `#heading` 앵커, MCP 설정 오류, 위험한 셸 권한, 서브에이전트 누락)을 가져와 보강했다.
 
 ## 한계
 
@@ -182,7 +200,8 @@ harness-maze가 더하는 것은 알고리즘 보기다. 일이 시작되는 길
 - 추정 토큰(`est_tokens`)은 모델 토크나이저가 아니라 CJK 비중을 고려한 휴리스틱 계산이다.
 - 위 평가는 판정한 사람이 하나고 영어 공개 파일뿐이다. 한국어 목록은 비공개 하네스로 다듬었고 공개 평가 묶음에는 없다.
 - 읽는 양은 하한이다. 파일은 한 번만 세고 도구 출력과 대화는 넣지 않는다.
-- 도구 추적은 규칙 본문, `.claude/settings.json` 훅 명령, 스크립트 소스만 읽으며 실행하지 않는다.
+- 도구 추적은 규칙 본문, `.claude/settings.json` · `.gemini/settings.json` 훅 명령, 스크립트 소스만 읽으며 실행하지 않는다.
+- `--sessions`는 세션 로그(`.jsonl`/`.json`)의 `Read`/`View`/`Open`/`read_file` 호출과 `reads` 요약을 읽는다. 다른 형식의 로그 래퍼는 변환 후 넘겨야 한다.
 - 줄 번호는 `:120`, `line 120`, `120줄`, `120행` 형식을 찾는다. 일하는 곳 비교는 git 이력과 코드 파일만 본다.
 - 알고리즘 보기는 사람(또는 에이전트)의 읽기를 원문 인용으로 확인할 수 있게 만든 것이다.
 
@@ -190,7 +209,9 @@ harness-maze가 더하는 것은 알고리즘 보기다. 일이 시작되는 길
 
 ```
 pyproject.toml           무의존성 패키지 메타데이터 + `harness-maze` CLI
-action.yml               PR 요약 · SARIF · CI 게이트용 GitHub Action
+action.yml               PR 코멘트 · SARIF · 회귀 게이트용 GitHub Action
+.github/workflows/       CI 매트릭스 · GitHub Pages 배포 · 태그 릴리즈 워크플로
+CLAUDE.md / AGENTS.md    저장소 운영 규칙 및 버전 동기화 기준 (자체 감사 대상)
 harness_maze/            표준 스크립트로 연결되는 통합 CLI
 .claude-plugin/          Claude Code 플러그인 · 마켓플레이스 매니페스트
 skills/harness-maze/     SKILL.md, references/, 표준 라이브러리 전용 scripts/

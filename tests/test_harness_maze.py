@@ -1,5 +1,5 @@
 """python3 -m unittest discover tests"""
-import atexit, json, os, shutil, subprocess, sys, tempfile, unittest
+import atexit, json, os, re, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(ROOT, 'skills', 'harness-maze', 'scripts')
@@ -413,6 +413,14 @@ class Version(unittest.TestCase):
     def test_plugin_and_audit_carry_the_tool_version(self):
         plugin = load(os.path.join(ROOT, '.claude-plugin', 'plugin.json'))
         self.assertEqual(plugin['version'], scan.VERSION)
+        pyproj = text(os.path.join(ROOT, 'pyproject.toml'))
+        m_py = re.search(r'^version\s*=\s*"([^"]+)"', pyproj, re.M)
+        self.assertIsNotNone(m_py)
+        self.assertEqual(m_py.group(1), scan.VERSION)
+        changelog = text(os.path.join(ROOT, 'CHANGELOG.md'))
+        m_cl = re.search(r'^##\s+(\d+\.\d+\.\d+)\b', changelog, re.M)
+        self.assertIsNotNone(m_cl)
+        self.assertEqual(m_cl.group(1), scan.VERSION)
         self.assertEqual(scan.scan([tree({'CLAUDE.md': '- Never x.\n'})], dates='off')['meta']['tool_version'], scan.VERSION)
 
 
