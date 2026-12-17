@@ -212,7 +212,7 @@ def main():
     a = ap.parse_args()
     audit = load(a.audit)
     if a.sessions:
-        audit['sessions'] = sessions.parse_sessions(a.sessions, audit.get('files', {}))
+        audit['sessions'] = sessions.parse_sessions(a.sessions, audit.get('files', {}), tools_list=audit.get('tools', []))
     flows = load(a.flows) if a.flows else {}
     page = render_html(audit, flows, a.title, a.skip_quote_check)
     with open(a.out, 'w', encoding='utf-8') as fh:

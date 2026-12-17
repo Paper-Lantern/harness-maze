@@ -63,7 +63,7 @@ harness-maze scan . --format sarif > harness-maze.sarif
 harness-maze . --sessions ~/.claude/projects --open
 ```
 
-`harness-maze init`으로 `.harness-maze.json` 초안을 만들 수 있습니다. `ignore_links`와 `ignore_tools`는 단순 글롭뿐 아니라 사유(`why`)가 담긴 조건부 규칙 객체를 지원하며, 여러 루트를 함께 스캔하면 각 루트의 `.harness-maze.json`을 자동으로 병합합니다.
+`harness-maze init`으로 `.harness-maze.json` 초안을 만들 수 있습니다. `ignore_links`와 `ignore_tools`는 단순 글롭뿐 아니라 사유(`why`)가 담긴 조건부 규칙 객체를 지원하며, `"thresholds"`로 팀 기준(`auto_lines`, `entry_router_lines`, `skill_total_chars` 등)을 조정할 수 있습니다. 여러 루트를 함께 스캔하면 각 루트의 `.harness-maze.json`을 자동으로 병합합니다.
 
 ```json
 {
@@ -75,6 +75,7 @@ harness-maze . --sessions ~/.claude/projects --open
   "ignore_tools": [
     {"file": "scripts/sync.py", "ref": "data/cache.json", "why": "실행 시 생성"}
   ],
+  "thresholds": {"auto_lines": 200, "entry_router_lines": 60},
   "fail_on": ["dead_links", "tool_problems", "bottlenecks_high"]
 }
 ```
@@ -102,7 +103,7 @@ harness-maze . --sessions ~/.claude/projects --open
 | **옮겨 간 줄 번호** | 「가드는 `app.py` 120줄 근처」. 규칙이 가리키는 줄마다 그 줄이 아직 있는지, 규칙을 쓴 뒤 그 파일이 몇 번 바뀌었는지 본다. |
 | **일하는 곳과 규칙이 가리키는 곳** | 최근 30일 코드 폴더별 커밋과, 규칙이 그 폴더나 그 안의 파일을 부르는 횟수를 맞대 본다. 팀이 한창 일하는 폴더를 하네스가 거의 부르지 않으면 대개 지도가 옛 시스템을 그리고 있다. |
 | **조용한 미로 병목** | 에러 없이 규칙이 증발하는 구성 버그: `CLAUDE.md`/`CLAUDE.local.md`에 가려진 `AGENTS.md`, 잘못된 스코프 키(`.claude/rules/`의 `globs:`), 매칭 0건 글롭, 200줄·25 KB(`MEMORY.md`)·32 KB(`AGENTS.md`) 로딩 한계, 스킬 설명 한도(`1,536` / `15,000`자), `@import` 깊이 4 초과·순환, 끊긴 `#heading` 앵커, 강조어 포화, MCP 설정 오류·하드코딩 토큰(`mcp_config`), 위험한 셸 허용 규칙(`unsafe_permission`), 서브에이전트 정의 누락(`agent_definition`), 그리고 ICM에서 가져온 길 안내 점검 둘: 위아래 파일이 서로를 가리키는 되돌림 링크, 다른 파일로 안내하면서도 본문이 60줄을 넘는 입구 파일. |
-| **실제 세션 사용량** | 선택 옵션 `--sessions PATH`로 `.jsonl`/`.json` 세션 로그를 겹쳐, 에이전트가 실제로 읽은 지침 파일과 한 번도 안 읽은 문서를 한눈에 확인합니다. |
+| **실제 세션 사용량** | 선택 옵션 `--sessions PATH`로 `.jsonl`/`.json` 세션 로그를 겹쳐, 실제 읽힘 여부·행동 신호(`repeated_reads`, `blind_retry`, `tool_failure_chain`)·지침과 연결된 실패 명령을 한눈에 확인합니다. |
 
 ## 어떻게 동작하나
 
@@ -116,8 +117,8 @@ you/agent ──────────────────►  flows.json 
 1. **`scan.py`** (`harness-maze scan`): 낱말의 뜻을 몰라도 되는 구조적 검사를 맡는다. Claude Code, Codex, Cursor, Gemini CLI, Copilot, Windsurf의 지침 파일(`.cursor/agents/*.md` 포함)을 층(`auto`, `path`, `skill`, `read`, `memory`)으로 나눠 찾고, `@import`와 링크를 따라가며(`--follow-depth`, 기본 3), `.claude/settings.json` · `.gemini/settings.json` 훅 명령, `.mcp.json` · 권한 · 서브에이전트 정의(`bottlenecks.py`), 도구 · 줄 번호 · git 커밋 집중도를 점검하고 깨진 링크의 근접 경로(`hint`)와 `--baseline` 증감을 계산한다. 지시/이유는 [`lexicon.json`](skills/harness-maze/scripts/lexicon.json)(영어·한국어)으로 1차 짐작만 하며, 영어 기술 표·식별자 목록은 `en`으로 유지하고 목록 밖 언어(`es`, `fr`, `de`, `pt`, `it`, `ja`, `zh`, `latin-other`)는 언어·파일·샘플 단위로 묶어 *판정 안 됨*으로 알린다.
 2. **`label.py`** (`harness-maze label`): 1차 짐작을 읽는 쪽(사람이나 에이전트)의 판정(`rule`, `fact`, `pointer`, `data`, `other`, 그리고 이유 유무)으로 바꾼다. 150개까지는 전수 판정, 그 이상은 층화 표본과 95% 신뢰구간을 계산하며 `--reuse`와 코헨 카파(`agree`)를 지원한다.
 3. **`flows.json`**: 알고리즘 보기다. 시작점마다 첫 실제 작업까지 단계(`read`, `branch`, `act`, `conflict`, `dead`, `ambig`, `first`)를 추적하고 모순을 원문 인용하며, 선택적으로 모델별 워커를 보낸다([`flows-format.md`](skills/harness-maze/references/flows-format.md)).
-4. **`sessions.py`** (`--sessions PATH`): `.jsonl`/`.json` 세션 로그를 겹쳐 실제 읽기 횟수, 많이 읽힌 지침, 한 번도 안 읽힌 파일, 온디맨드 활용률을 HTML 지도와 Markdown 요약에 더해 준다.
-5. **`render.py`** (`harness-maze render`): 흐름의 파일과 모순 인용을 `audit.json`과 대조해 검증한 뒤, 라이트/다크 전환, 워커 경로 포커스, URL 딥링크, SVG 저장, Markdown 요약을 담은 단일 `maze.html`을 쓴다.
+4. **`sessions.py`** (`--sessions PATH`): `.jsonl`/`.json` 세션 로그를 겹쳐 실제 읽기 횟수, 미사용 파일, 결정론적 행동 신호(`repeated_reads`, `blind_retry`, `tool_failure_chain`), 지침 파일과 연결된 실패 명령을 HTML 지도와 Markdown 요약에 더해 준다.
+5. **`render.py`** (`harness-maze render`): 흐름의 파일과 모순 인용을 `audit.json`과 대조해 검증한 뒤, 항목 클릭 시 지도/단계 바로 이동(1클릭 드릴다운), 정적 지도 검색·15% 흐림 필터, 워커 우회 요약표(Detour Inventory), 라이트/다크 전환, 워커 경로 포커스, URL 딥링크, SVG 및 라이트 배경 2× PNG 저장, Markdown 요약을 담은 단일 `maze.html`을 쓴다.
 6. **`compare.py`** (`harness-maze compare`): 두 결과 사이의 변화가 하네스 탓인지 도구 탓인지 가르고, `--git REPO OLD_REF NEW_REF`로 두 커밋을 현재 도구로 다시 훑어 비교한다.
 
 `examples/tiny-shop` 예제를 바이트 단위까지 동일하게 다시 만들려면:
@@ -135,8 +136,11 @@ python3 $S/render.py audit.json flows.json -o maze.html
 
 ## 공개 OSS 사례
 
+아래 다섯 개 인터랙티브 지도는 모두 v0.12.0 뷰어(항목 1클릭 드릴다운, 라이트 배경 `2× PNG` 저장, `tiny-shop` 워커 우회 요약표 포함)로 최신화했습니다.
+
 | 하네스 | 규모 | 지도가 드러낸 것 | 인터랙티브 지도 |
 |---|---|---|---|
+| **[tiny-shop](examples/tiny-shop)** | 파일 10개, 4 KB (입구 3 · 워커 9) | 심어 둔 함정: 이유 없음 85%, 모순 3쌍(외부 플랫폼 포함), 끊긴 링크 4, 고장 난 도구 5, 고리 1, 단계별 워커 우회 요약표. | [지도 열기](https://paper-lantern.github.io/harness-maze/tiny-shop/) |
 | **[microsoft/vscode](examples/vscode)** | 파일 108개, 1.87 MB (`auto` 16.4 KB/턴) | 원문 인용 모순 1쌍(`copilot-instructions.md:101` JSDoc 필수 vs `coding-guidelines:31` 주석 없음 기본), 쌍둥이 규칙 중복 27쌍, 없는 `pnpm run lint`/`test-build-scripts`, `agentHost` 죽은 경로 포착. | [지도 열기](https://paper-lantern.github.io/harness-maze/vscode/) |
 | **[n8n-io/n8n](examples/n8n)** | 파일 182개, 1.96 MB (`auto` 24.7 KB/턴) | 10,036개 단위, 중복 89쌍, 도구 갈라짐 6건(`scripts/instance-seeding/AGENTS.md` 안의 낡은 정리 경로 `bin/seedInstance/seedInstance.mjs` 포함). | [지도 열기](https://paper-lantern.github.io/harness-maze/n8n/) |
 | **[anthropics/claude-code-action](examples/claude-code-action)** | 파일 10개, 27.9 KB (`auto` 5.7 KB/턴) | 서브에이전트 5개·커맨드 3개로 짜임새가 좋으나(`0/25` dead links, `0/8` tool problems), 추적 결과 웹앱용 보안 체크리스트와 템플릿 잔여물(`android`/`ios` 라벨)이 보였다. | [지도 열기](https://paper-lantern.github.io/harness-maze/claude-code-action/) |

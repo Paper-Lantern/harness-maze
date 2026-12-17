@@ -63,7 +63,7 @@ harness-maze scan . --format sarif > harness-maze.sarif
 harness-maze . --sessions ~/.claude/projects --open
 ```
 
-Use `harness-maze init` to create `.harness-maze.json`. Both `ignore_links` and `ignore_tools` accept plain globs or conditional objects with reasons, and scanning multiple roots automatically merges each root's `.harness-maze.json`:
+Use `harness-maze init` to create `.harness-maze.json`. Both `ignore_links` and `ignore_tools` accept plain globs or conditional objects with reasons, `"thresholds"` lets teams customize bottleneck budgets (`auto_lines`, `entry_router_lines`, `skill_total_chars`, etc.), and scanning multiple roots automatically merges each root's `.harness-maze.json`:
 
 ```json
 {
@@ -75,6 +75,7 @@ Use `harness-maze init` to create `.harness-maze.json`. Both `ignore_links` and 
   "ignore_tools": [
     {"file": "scripts/sync.py", "ref": "data/cache.json", "why": "generated at runtime"}
   ],
+  "thresholds": {"auto_lines": 200, "entry_router_lines": 60},
   "fail_on": ["dead_links", "tool_problems", "bottlenecks_high"]
 }
 ```
@@ -102,7 +103,7 @@ Use inline `<!-- harness-maze-ignore -->` inside markdown files to skip an inten
 | **Line numbers that moved** | "The guard is around line 120 of `app.py`." Each line a rule names is checked against the file: is it still there, and how many commits changed the file after the rule was written. |
 | **Where the work is, where the rules point** | Commits per code folder in the last 30 days against how often the rules name that folder or a file in it. A busy folder the harness hardly names usually means a map that describes the previous system. |
 | **Silent maze bottlenecks** | Rules that fail without throwing an error: `AGENTS.md` shadowed by `CLAUDE.md`/`CLAUDE.local.md`, wrong frontmatter keys (`globs:` in `.claude/rules/`), zero-match scope globs, 200-line / 25 KB / 32 KB load folds, skill listing truncation (`1,536` / `15,000` chars), `@import` chains past 4 hops or cycles, broken `#heading` anchors, ALL-CAPS emphasis walls, MCP server errors/hardcoded tokens (`mcp_config`), unsafe shell permissions (`unsafe_permission`), subagent definition gaps (`agent_definition`), and two ICM routing checks: a parent and child file that link back to each other, and a root entry file that routes to other files yet still carries more than ~60 lines of body. |
-| **Actual session usage** | Optional `--sessions PATH` overlays `.jsonl`/`.json` agent session logs onto the map to surface which instruction files agents actually open vs. never read on-demand. |
+| **Actual session usage** | Optional `--sessions PATH` overlays `.jsonl`/`.json` agent session logs onto the map to surface read coverage, unread files, deterministic behavior signals (`repeated_reads`, `blind_retry`, `tool_failure_chain`), and failed commands traced back to instruction files. |
 
 ## How it works
 
@@ -116,8 +117,8 @@ you/agent ──────────────────►  flows.json 
 1. **`scan.py`** (`harness-maze scan`) does everything that needs no understanding of the words, so it works in any language. It discovers instruction files across Claude Code, Codex, Cursor, Gemini CLI, Copilot, and Windsurf (including `.cursor/agents/*.md`) by *layer* (`auto`, `path`, `skill`, `read`, `memory`), follows `@imports` and markdown links (`--follow-depth`, default 3), checks `.claude/settings.json` and `.gemini/settings.json` hook commands, validates `.mcp.json` / permissions / agent definitions (`bottlenecks.py`), traces referenced scripts/flags/data files, checks line refs and git folder attention, suggests closest paths (`hint`) on dead links, compares against `--baseline`, and makes a first-pass directive/reason guess in English and Korean ([`lexicon.json`](skills/harness-maze/scripts/lexicon.json)). English technical tables and code identifiers stay in `en`, while uncovered prose languages (`es`, `fr`, `de`, `pt`, `it`, `ja`, `zh`, `latin-other`) are broken down by language, file, and sample unit as *unjudged*, never counted as zero.
 2. **`label.py`** (`harness-maze label`) replaces that guess with a reader's judgement (`rule`, `fact`, `pointer`, `data`, `other`, plus whether a rule says why) with 95% bootstrap intervals above 150 units, `--reuse` across rescans, and `agree` for Cohen's kappa.
 3. **`flows.json`** is the algorithm view: for each entry point you trace steps (`read`, `branch`, `act`, `conflict`, `dead`, `ambig`, `first`) to the first real action, quote contradictions verbatim, list loops, and optionally send fresh model walkers through ([`flows-format.md`](skills/harness-maze/references/flows-format.md)).
-4. **`sessions.py`** (`--sessions PATH`) optionally overlays recorded `.jsonl`/`.json` agent session logs to report on-demand coverage, hot files, and unread files in the HTML map and Markdown report.
-5. **`render.py`** (`harness-maze render`) validates `flows.json` against `audit.json` (rejecting unknown files or unverified contradiction quotes unless marked `"unverified": "why"`) and writes one self-contained `maze.html` with light/dark mode, walker trail focus, deep links, SVG export, and Markdown copy.
+4. **`sessions.py`** (`--sessions PATH`) optionally overlays recorded `.jsonl`/`.json` agent session logs to report on-demand coverage, hot/cold files, deterministic behavior signals (`repeated_reads`, `blind_retry`, `tool_failure_chain`), and instruction-linked tool failures in the HTML map and Markdown report.
+5. **`render.py`** (`harness-maze render`) validates `flows.json` against `audit.json` (rejecting unknown files or unverified contradiction quotes unless marked `"unverified": "why"`) and writes one self-contained `maze.html` with 1-click drill-down from findings to map nodes/steps, static-map search & 15% issue fade, walker detour inventory, light/dark mode, walker trail focus, deep links, SVG & light-background 2× PNG export, and Markdown copy.
 6. **`compare.py`** (`harness-maze compare`) isolates whether changes between two audits came from the harness, the tool, or both (`--git REPO OLD_REF NEW_REF` rescans both refs with the current tool).
 
 To rebuild `examples/tiny-shop` byte-for-byte:
@@ -135,8 +136,11 @@ The skill measures and does not fix. [`reading-the-map.md`](skills/harness-maze/
 
 ## Public OSS & example harnesses
 
+All five interactive showcases below use the v0.12.0 viewer (1-click drill-down from findings, `Download PNG` 2× light export, and clickable **Walker detour inventory** in `tiny-shop`):
+
 | Harness | Size & Scope | What the map surfaced | Interactive map |
 |---|---|---|---|
+| **[tiny-shop](examples/tiny-shop)** | 10 files, 4 KB (3 entries, 9 walkers) | Planted traps: 85% orders without reasons, 3 contradictions (one vs external platform), 4 dead links, 5 broken tools, 1 loop, and per-step walker detour inventory. | [Open map](https://paper-lantern.github.io/harness-maze/tiny-shop/) |
 | **[microsoft/vscode](examples/vscode)** | 108 files, 1.87 MB (`16.4 KB` auto/turn) | Quote-verified contradiction (`copilot-instructions.md:101` JSDoc vs `coding-guidelines:31` "Default to NO comment"), 27 twin-file duplicate pairs, missing `pnpm run lint`/`test-build-scripts`, and dead `agentHost` paths. | [Open map](https://paper-lantern.github.io/harness-maze/vscode/) |
 | **[n8n-io/n8n](examples/n8n)** | 182 files, 1.96 MB (`24.7 KB` auto/turn) | 10,036 rule units, 89 duplicate pairs, and 6 tool forks including stale cleanup script `bin/seedInstance/seedInstance.mjs` vs live `scripts/instance-seeding/seedInstance.mjs`. | [Open map](https://paper-lantern.github.io/harness-maze/n8n/) |
 | **[anthropics/claude-code-action](examples/claude-code-action)** | 10 files, 27.9 KB (`5.7 KB` auto/turn) | Clean 5-subagent + 3-command setup (`0/25` dead links, `0/8` tool problems); tracing surfaced generic web-app security prompts and leftover `android`/`ios` label instructions. | [Open map](https://paper-lantern.github.io/harness-maze/claude-code-action/) |

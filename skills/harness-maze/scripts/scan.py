@@ -42,7 +42,7 @@ else:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import bottlenecks, drift, sessions  # noqa: E402
 
-VERSION = '0.11.0'
+VERSION = '0.12.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
@@ -1138,6 +1138,7 @@ def resolve_config(roots, config_path=None, no_config=False):
         'ignore_links': [],
         'ignore_tools': [],
         'fail_on': [],
+        'thresholds': {},
     }
     loaded_paths = []
     concepts_merged = {}
@@ -1171,6 +1172,8 @@ def resolve_config(roots, config_path=None, no_config=False):
         for opt_k in ('follow_depth', 'stale_days', 'active_days'):
             if opt_k not in merged and opt_k in rcfg and rcfg[opt_k] is not None:
                 merged[opt_k] = rcfg[opt_k]
+        if isinstance(rcfg.get('thresholds'), dict):
+            merged['thresholds'].update(rcfg['thresholds'])
         if isinstance(rcfg.get('concepts'), dict):
             has_concepts_dict = True
             concepts_merged.update(rcfg['concepts'])
@@ -1239,7 +1242,7 @@ def _iter_hook_commands(obj):
 def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_path=None, follow_depth=3,
          follow_symlinks=True, externals=(), dates='git', stale_days=30, now=None, active_days=30,
          ignore_links=(), ignore_tools=(), concepts_dict=None, config_label=None,
-         includes_by_root=None, session_paths=()):
+         includes_by_root=None, session_paths=(), thresholds=None):
     roots = [os.path.abspath(r) for r in roots]
     multi = len(roots) > 1
     lex = load_lexicon(lexicon_path)
@@ -1426,7 +1429,7 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
     by_label = {f['label']: f for f in files}
     lrefs = [x for x in drift.line_refs(recs, by_label, roots, rels_by_root, dates) if x['file'] not in history]
     att = drift.attention(recs, roots, multi, active_days) if dates == 'git' and active_days else None
-    bns = bottlenecks.analyze(files, rels_by_root, recs, roots, multi=multi)
+    bns = bottlenecks.analyze(files, rels_by_root, recs, roots, multi=multi, thresholds=thresholds)
     meta['options']['active_days'] = active_days
     out = dict(meta=meta, summary={}, layers={}, files=fsum, dead_links=dead, duplicates=dups[:300],
                duplicate_pairs=len(dups), duplicate_clusters=clusters, concepts=chits,
@@ -1438,7 +1441,7 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
         out['attention'] = att
     summarize(out)
     if session_paths:
-        out['sessions'] = sessions.parse_sessions(session_paths, fsum, roots)
+        out['sessions'] = sessions.parse_sessions(session_paths, fsum, roots, tools_list=trows)
     return out
 
 
@@ -1627,6 +1630,13 @@ def format_markdown(audit):
     if flagged:
         lines += ['', '### Attention gaps']
         lines += [f"- `{f['folder']}`: {f['flag']} ({round(100 * f['commit_share'])}% commits vs {round(100 * f['mention_share'])}% mentions)" for f in flagged[:10]]
+    if sess and (sess.get('signals') or sess.get('linked_failures')):
+        lines += ['', '### Session behavior signals']
+        for sig in sess.get('signals', []):
+            lines.append(f"- **[{sig['severity']}]** {sig['title']}: {sig['rationale']}")
+        for lf in sess.get('linked_failures', [])[:10]:
+            cites = ', '.join(f"`{c}`" for c in lf.get('cited_by', [])[:3])
+            lines.append(f"- Failed command `{lf['tool']}` ({lf['failures']}x, {lf['unrecovered']} unrecovered)" + (f" — cited by {cites}" if cites else ''))
     return '\n'.join(lines)
 
 
@@ -1759,11 +1769,13 @@ def main():
     fail_str = a.fail_on if a.fail_on is not None else (','.join(cfg_fail) if isinstance(cfg_fail, list) else str(cfg_fail or ''))
     cfg_reg = cfg.get('fail_on_regression', [])
     reg_str = a.fail_on_regression if a.fail_on_regression is not None else (','.join(cfg_reg) if isinstance(cfg_reg, list) else str(cfg_reg or ''))
+    thresholds = cfg.get('thresholds') if isinstance(cfg.get('thresholds'), dict) else None
 
     out = scan(a.roots, includes, concepts_path, a.dup_threshold, a.lexicon, follow_depth,
                not a.no_follow_symlinks, externals, a.dates, stale_days, active_days=active_days,
                ignore_links=ignore_links, ignore_tools=ignore_tools, concepts_dict=concepts_dict,
-               config_label=cfg_label, includes_by_root=includes_by_root, session_paths=a.sessions)
+               config_label=cfg_label, includes_by_root=includes_by_root, session_paths=a.sessions,
+               thresholds=thresholds)
     if a.baseline:
         out['baseline'] = compute_baseline(out, a.baseline)
     out_path = a.out if a.out is not None else ('audit.json' if a.format == 'summary' else None)

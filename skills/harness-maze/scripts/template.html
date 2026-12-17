@@ -344,6 +344,45 @@ td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowra
 .bn-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
 .bn-kind { font: 600 11px var(--mono); color: var(--accent); background: var(--ok-bg); padding: 1px 6px; border-radius: 4px; }
 .bn-fix { font-size: 13px; color: var(--accent); margin-top: 3px; }
+.jump-file {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  text-align: left;
+}
+.jump-file:hover { color: var(--ink); text-decoration: underline solid; }
+.faded { opacity: .15 !important; transition: opacity .15s ease; }
+.static-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.static-bar .left, .static-bar .right { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.static-bar input {
+  font: inherit; font-size: 13px; padding: 4px 10px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); min-width: 190px;
+}
+.static-bar .pill, .static-bar .zbtn {
+  font: 12px var(--mono); border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 999px; padding: 3px 10px; cursor: pointer;
+}
+.static-bar .zbtn { border-radius: 6px; padding: 3px 8px; }
+.static-bar .pill[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.detour-wrap { margin-top: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; overflow-x: auto; }
+.detour-wrap h3 { font-size: 13px; margin: 0 0 6px; color: var(--mute); font-weight: 600; }
+.detour-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.detour-tbl th, .detour-tbl td { padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.detour-tbl tr.detour-row { cursor: pointer; }
+.detour-tbl tr.detour-row:hover { background: var(--info-bg); }
+.detour-tbl tr.detour-row.on { background: var(--ok-bg); }
+.d-chip { display: inline-block; font: 600 11px var(--mono); padding: 1px 6px; border-radius: 4px; }
+.d-lost { background: var(--warn-bg); color: var(--warn); }
+.d-stuck { background: var(--bad-bg); color: var(--bad); }
+.d-ok { background: var(--ok-bg); color: var(--ok); }
+.sig-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.sig-item:last-child { border-bottom: none; }
 
 @media (max-width: 760px) {
   .tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
@@ -443,6 +482,7 @@ h += `<header class="top">
   <div class="toolbar">
     <button class="btn" id="copy-md" title="Copy a Markdown summary for PRs or issues">Copy Markdown</button>
     <button class="btn" id="save-svg" title="Download the active diagram as an SVG file">Download SVG</button>
+    <button class="btn" id="save-png" title="Download the active diagram as a light-background 2x PNG">Download PNG</button>
     <button class="btn" id="theme-btn" aria-label="Toggle light or dark theme" title="Toggle light / dark theme">Theme</button>
   </div>
 </header>`;
@@ -462,6 +502,7 @@ if (entries.length) {
           <span class="cnt" id="cnt"></span>
         </div>
         <div class="wpills" id="wpills"></div>
+        <div id="detour-inv"></div>
       </div>
       <div class="side">
         <div class="now" id="now" aria-live="polite"></div>
@@ -479,6 +520,19 @@ if (entries.length) {
   </section>`;
 } else {
   h += `<section class="hero" aria-label="Static reading map">
+    <div class="static-bar" id="static-bar">
+      <div class="left">
+        <input type="search" id="static-q" placeholder="Filter map by file…" aria-label="Filter static map">
+        <button class="pill" type="button" id="static-all" aria-pressed="true">All</button>
+        <button class="pill" type="button" id="static-iss" aria-pressed="false">Issues only</button>
+        <span class="note" id="static-count"></span>
+      </div>
+      <div class="right">
+        <button class="zbtn" type="button" id="static-zout" title="Zoom out">−</button>
+        <button class="zbtn" type="button" id="static-zfit" title="Reset zoom">100%</button>
+        <button class="zbtn" type="button" id="static-zin" title="Zoom in">+</button>
+      </div>
+    </div>
     <div class="stage">
       <div>
         <div class="mazebox" id="staticbox" tabindex="0"></div>
@@ -592,10 +646,22 @@ if (LR.length || AT.length) {
 
 if (SESS) {
   const hot = SESS.hot_files || [], mxReads = Math.max(...hot.map(x => x.reads), 1);
+  const sigs = SESS.signals || [], lfails = SESS.linked_failures || [];
   h += `<section id="sessions-sec"><span class="eyebrow">Log overlay</span><h2>Actual session usage (${SESS.session_count} session${SESS.session_count === 1 ? '' : 's'})</h2><p class="lede">Files agents actually opened in recorded session logs (${SESS.total_reads} matched read${SESS.total_reads === 1 ? '' : 's'}; ${SESS.coverage_pct}% on-demand coverage).</p><div class="loops">`;
-  h += `<div class="card"><h3>Most read files (${hot.length})</h3>${hot.length ? '<div class="bars att">' + hot.map(r => `<div class="bar" title="${r.reads} reads across ${r.sessions} sessions (${r.session_pct}%)"><span class="mono">${esc(r.file)} <small class="note">(${esc(r.layer)})</small></span><div><div class="b" style="width:${Math.round(100 * r.reads / mxReads)}%"></div></div><span class="v">${r.reads}× (${r.session_pct}%)</span></div>`).join('') + '</div>' : '<p class="note">No matching harness file reads in the supplied logs.</p>'}</div>`;
+  h += `<div class="card"><h3>Most read files (${hot.length})</h3>${hot.length ? '<div class="bars att">' + hot.map(r => `<div class="bar" title="${r.reads} reads across ${r.sessions} sessions (${r.session_pct}%)"><span><button type="button" class="jump-file mono" data-jump-file="${esc(r.file)}">${esc(r.file)}</button> <small class="note">(${esc(r.layer)})</small></span><div><div class="b" style="width:${Math.round(100 * r.reads / mxReads)}%"></div></div><span class="v">${r.reads}× (${r.session_pct}%)</span></div>`).join('') + '</div>' : '<p class="note">No matching harness file reads in the supplied logs.</p>'}</div>`;
   h += `<div class="card"><h3>Never read on-demand (${(SESS.cold_files || []).length})</h3><p class="note">Discovered instruction files (${SESS.on_demand_total} non-auto) with zero reads in these logs.</p><div id="cold-files-list"></div></div>`;
-  h += `</div></section>`;
+  h += `</div>`;
+  if (sigs.length || lfails.length) {
+    h += `<div class="card" style="margin-top:12px"><h3>Session behavior signals &amp; linked failures</h3>`;
+    if (sigs.length) {
+      h += sigs.map(sg => `<div class="sig-item"><div class="bn-head"><span class="sev sev-${esc(sg.severity || 'medium')}">${esc(sg.severity || 'medium')}</span><b>${esc(sg.title)}</b></div><div class="note" style="margin-top:3px">${esc(sg.rationale)}</div>${(sg.files || []).length ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:8px">${sg.files.map(fn => `<button type="button" class="jump-file mono" data-jump-file="${esc(fn)}">${esc(fn)}</button>`).join('')}</div>` : ''}</div>`).join('');
+    }
+    if (lfails.length) {
+      h += `<div style="margin-top:10px"><div class="note" style="margin-bottom:4px"><b>Failed commands cited by instructions (${lfails.length}):</b></div><ul class="plain">${lfails.slice(0, 10).map(lf => `<li><span class="mono">${esc(lf.tool)}</span> — ${lf.failures} failure${lf.failures === 1 ? '' : 's'} (${lf.unrecovered} unrecovered)${(lf.cited_by || []).length ? ` · cited in ${lf.cited_by.map(c => `<button type="button" class="jump-file mono" data-jump-file="${esc(c)}">${esc(c)}</button>`).join(', ')}` : ''}</li>`).join('')}</ul></div>`;
+    }
+    h += `</div>`;
+  }
+  h += `</section>`;
 }
 
 if (BNS.length) {
@@ -709,29 +775,94 @@ copyBtn.onclick = async () => {
   if (!ok) showTextBox('Markdown summary', text);
 };
 
-// Download active SVG with resolved CSS variables
+// Export active diagram as SVG or light-background 2x PNG
+const LIGHT_EXPORT_VARS = {
+  '--bg': '#f7f6f2', '--card': '#ffffff', '--ink': '#1d1d1b', '--mute': '#6b6a64',
+  '--line': '#d9d6cc', '--accent': '#2f6f5e', '--paper': '#fffdf6',
+  '--w0': '#2f6fd0', '--w1': '#8a4fc7', '--w2': '#0f8a8a', '--w3': '#c0398a',
+  '--wall': '#26251f', '--dead-bg': '#e4e2da', '--bad': '#b4442f', '--bad-bg': '#fbe9e4',
+  '--warn': '#a8740c', '--warn-bg': '#fbf1db', '--ok': '#2f6f5e', '--ok-bg': '#e3f1ec',
+  '--info-bg': '#eceae3',
+  '--mono': 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  '--sans': 'system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif',
+};
+
+function buildExportSvg(svg, forceLight) {
+  const clone = svg.cloneNode(true);
+  const cs = getComputedStyle(document.documentElement);
+  const vars = Object.keys(LIGHT_EXPORT_VARS);
+  const resolved = vars.map(v => `${v}:${forceLight ? LIGHT_EXPORT_VARS[v] : cs.getPropertyValue(v).trim()};`).join('');
+  const bg = forceLight ? LIGHT_EXPORT_VARS['--paper'] : cs.getPropertyValue('--paper').trim();
+  const pageStyle = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');
+  const styleEl = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+  styleEl.textContent = `:root{${resolved}}\n` + pageStyle + `\nsvg{background:${bg}}`;
+  clone.insertBefore(styleEl, clone.firstChild);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  const vw = (vb.length === 4 && vb[2] > 0) ? vb[2] : (svg.clientWidth || 960);
+  const vh = (vb.length === 4 && vb[3] > 0) ? vb[3] : (svg.clientHeight || 540);
+  if (forceLight) {
+    clone.setAttribute('width', String(vw));
+    clone.setAttribute('height', String(vh));
+  }
+  return { svgText: new XMLSerializer().serializeToString(clone), vw, vh, bg };
+}
+
+function exportSlug() {
+  return (D.title || 'harness-maze').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'harness-maze';
+}
+
 document.getElementById('save-svg').onclick = () => {
   const svg = document.querySelector('#mazebox svg, #staticbox svg');
   if (!svg) return;
-  const clone = svg.cloneNode(true);
-  const cs = getComputedStyle(document.documentElement);
-  const vars = ['--bg', '--card', '--ink', '--mute', '--line', '--accent', '--paper', '--w0', '--w1', '--w2', '--w3', '--wall', '--dead-bg', '--bad', '--bad-bg', '--warn', '--warn-bg', '--ok', '--ok-bg', '--info-bg', '--mono', '--sans'];
-  const resolved = vars.map(v => `${v}:${cs.getPropertyValue(v).trim()};`).join('');
-  const pageStyle = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');
-  const styleEl = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-  styleEl.textContent = `:root{${resolved}}\n` + pageStyle + `\nsvg{background:${cs.getPropertyValue('--paper').trim()}}`;
-  clone.insertBefore(styleEl, clone.firstChild);
-  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  const svgText = new XMLSerializer().serializeToString(clone);
-  // Inside a frame the download may be blocked with no error, so offer the source as well.
+  const { svgText } = buildExportSvg(svg, false);
   if (inFrame) showTextBox('SVG source (save as .svg)', svgText);
   const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = (D.title || 'harness-maze').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.svg';
+  a.download = exportSlug() + '.svg';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
+
+document.getElementById('save-png').onclick = () => {
+  const svg = document.querySelector('#mazebox svg, #staticbox svg');
+  if (!svg) return;
+  const pngBtn = document.getElementById('save-png');
+  const { svgText, vw, vh, bg } = buildExportSvg(svg, true);
+  const scale = Math.min(2, 4096 / Math.max(vw, vh, 1));
+  const cw = Math.max(1, Math.round(vw * scale));
+  const ch = Math.max(1, Math.round(vh * scale));
+  const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(img, 0, 0, cw, ch);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(pngBlob => {
+      if (!pngBlob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(pngBlob);
+      a.download = exportSlug() + '.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      const prev = pngBtn.textContent;
+      pngBtn.textContent = 'Saved PNG ✓';
+      setTimeout(() => { pngBtn.textContent = prev; }, 1600);
+    }, 'image/png');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); };
+  img.src = url;
+};
+
+const jumpBtn = (file, label) =>
+  `<button type="button" class="jump-file mono" data-jump-file="${esc(file)}" title="Locate ${esc(file)}">${esc(label ?? file)}</button>`;
 
 // Expandable list helper
 function renderExpandable(id, items, renderItem, initialLimit, emptyText = 'None found.') {
@@ -755,21 +886,21 @@ function renderExpandable(id, items, renderItem, initialLimit, emptyText = 'None
 }
 
 renderExpandable('tools-bad', TP, t =>
-  `<li><span class="mono">${esc(t.key)}</span>: ${t.problems.map(esc).join('; ')}<br><span class="note">named at ${t.refs.slice(0, 4).map(r => esc(r.file + ':' + r.line)).join(', ')}${t.refs.length > 4 ? ' …' : ''}</span></li>`,
+  `<li><span class="mono">${esc(t.key)}</span>: ${t.problems.map(esc).join('; ')}<br><span class="note">named at ${t.refs.slice(0, 4).map(r => `${jumpBtn(r.file, r.file)}:${r.line}`).join(', ')}${t.refs.length > 4 ? ' …' : ''}</span></li>`,
   20);
 renderExpandable('linerefs-list', LRP, x =>
-  `<li><span class="mono">${esc(x.file)}:${x.line}</span> → <span class="mono">${esc(x.ref)}</span> line ${x.target_line}<br><span class="note">${esc(x.problem)}</span></li>`,
+  `<li>${jumpBtn(x.file)}:${x.line} → <span class="mono">${esc(x.ref)}</span> line ${x.target_line}<br><span class="note">${esc(x.problem)}</span></li>`,
   20);
 renderExpandable('deadlinks-list', A.dead_links, d =>
-  `<li><span class="mono">${esc(d.file)}:${d.line}</span> → <span class="mono">${esc(d.ref)}</span>${d.source === 'backtick' ? ' <span class="note">[backtick]</span>' : ''}${d.hint ? ` <span class="note">(did you mean <span class="mono">${esc(d.hint)}</span>?)</span>` : ''}</li>`,
+  `<li>${jumpBtn(d.file)}:${d.line} → <span class="mono">${esc(d.ref)}</span>${d.source === 'backtick' ? ' <span class="note">[backtick]</span>' : ''}${d.hint ? ` <span class="note">(did you mean ${jumpBtn(d.hint, d.hint)}?)</span>` : ''}</li>`,
   25);
 if (SESS) {
   renderExpandable('cold-files-list', SESS.cold_files || [], c =>
-    `<li><span class="mono">${esc(c.file)}</span> <span class="note">(${esc(c.layer)}, ${kb(c.bytes)} KB / ~${fmtTok(c.est_tokens)})</span></li>`,
+    `<li>${jumpBtn(c.file)} <span class="note">(${esc(c.layer)}, ${kb(c.bytes)} KB / ~${fmtTok(c.est_tokens)})</span></li>`,
     15, 'All on-demand files were read at least once.');
 }
 renderExpandable('dups-list', A.duplicates || [], d =>
-  `<li><span class="mono">${esc(d.a.file)}:${d.a.line}</span> ≈ <span class="mono">${esc(d.b.file)}:${d.b.line}</span> <span class="note">(${d.score})</span><br><span class="note">${esc(d.a.text)}</span></li>`,
+  `<li>${jumpBtn(d.a.file)}:${d.a.line} ≈ ${jumpBtn(d.b.file)}:${d.b.line} <span class="note">(${d.score})</span><br><span class="note">${esc(d.a.text)}</span></li>`,
   12);
 
 // Filterable Silent Maze Bottlenecks panel
@@ -820,7 +951,7 @@ renderExpandable('dups-list', A.duplicates || [], d =>
         <div class="bn-head">
           <span class="sev sev-${esc(b.severity)}">${esc(b.severity)}</span>
           <span class="bn-kind">${esc(b.kind)}</span>
-          <span class="mono">${esc(b.file)}:${b.line}</span>
+          ${jumpBtn(b.file, b.file)}<span class="mono">:${b.line}</span>
           <b>${esc(b.title)}</b>
         </div>
         <div class="note" style="margin-top:4px">${esc(b.detail)}</div>
@@ -1009,6 +1140,32 @@ if (!entries.length) {
     box.innerHTML = svg;
 
     let selected = filesArr[0] ? filesArr[0].name : null;
+    let mapQuery = '', issuesOnly = false, zoomPct = 100;
+    const svgEl = box.querySelector('svg');
+    const applyZoom = () => {
+      if (!svgEl) return;
+      svgEl.style.width = zoomPct === 100 ? '100%' : zoomPct + '%';
+      svgEl.style.maxWidth = 'none';
+    };
+    const applyFilter = () => {
+      const q = mapQuery.trim().toLowerCase();
+      const active = Boolean(q || issuesOnly);
+      let shown = 0;
+      const matchSet = new Set();
+      box.querySelectorAll('.snode').forEach(g => {
+        const nm = g.dataset.file || '';
+        const hasIssue = g.classList.contains('bad') || g.classList.contains('warn');
+        const hit = (!q || nm.toLowerCase().includes(q)) && (!issuesOnly || hasIssue);
+        g.classList.toggle('faded', active && !hit);
+        if (hit) { matchSet.add(nm); shown++; }
+      });
+      box.querySelectorAll('.sedge').forEach(e => {
+        const hit = !active || (matchSet.has(e.dataset.from) && matchSet.has(e.dataset.to));
+        e.classList.toggle('faded', !hit);
+      });
+      const cntEl = document.getElementById('static-count');
+      if (cntEl) cntEl.textContent = active ? `${shown} / ${box.querySelectorAll('.snode').length} shown` : '';
+    };
     function selectFile(name) {
       selected = name;
       box.querySelectorAll('.snode').forEach(g => g.classList.toggle('on', g.dataset.file === name));
@@ -1039,6 +1196,31 @@ if (!entries.length) {
       `;
     }
 
+    const qIn = document.getElementById('static-q');
+    const allBtn = document.getElementById('static-all');
+    const issBtn = document.getElementById('static-iss');
+    if (qIn) qIn.oninput = ev => { mapQuery = ev.target.value; applyFilter(); };
+    if (allBtn && issBtn) {
+      allBtn.onclick = () => { issuesOnly = false; allBtn.setAttribute('aria-pressed', 'true'); issBtn.setAttribute('aria-pressed', 'false'); applyFilter(); };
+      issBtn.onclick = () => { issuesOnly = true; allBtn.setAttribute('aria-pressed', 'false'); issBtn.setAttribute('aria-pressed', 'true'); applyFilter(); };
+    }
+    const zIn = document.getElementById('static-zin'), zOut = document.getElementById('static-zout'), zFit = document.getElementById('static-zfit');
+    if (zIn) zIn.onclick = () => { zoomPct = Math.min(220, zoomPct + 25); applyZoom(); };
+    if (zOut) zOut.onclick = () => { zoomPct = Math.max(60, zoomPct - 25); applyZoom(); };
+    if (zFit) zFit.onclick = () => { zoomPct = 100; applyZoom(); };
+
+    window.__hmJumpToFile = name => {
+      if (!name) return;
+      if (issuesOnly || mapQuery) {
+        issuesOnly = false; mapQuery = '';
+        if (qIn) qIn.value = '';
+        if (allBtn && issBtn) { allBtn.setAttribute('aria-pressed', 'true'); issBtn.setAttribute('aria-pressed', 'false'); }
+        applyFilter();
+      }
+      selectFile(name);
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
     box.onclick = ev => {
       const g = ev.target.closest('.snode');
       if (g) selectFile(g.dataset.file);
@@ -1049,6 +1231,7 @@ if (!entries.length) {
         selectFile(ev.target.closest('.snode').dataset.file);
       }
     };
+    applyFilter();
     if (selected) selectFile(selected);
   })();
 }
@@ -1354,6 +1537,30 @@ if (entries.length) {
     loopSel = null;
     clock = WK[0].real ? Infinity : 0;
     drawWalkerPills();
+    const invEl = $('detour-inv');
+    if (invEl) {
+      if (WK[0].real) {
+        const stopSteps = e.nodes.map((nd, i) => i).filter(i => WK.some(w => w.stops.has(i) || w.stuck === i));
+        if (stopSteps.length) {
+          invEl.innerHTML = `<div class="detour-wrap"><h3>Walker detour inventory (click a step row to jump)</h3><table class="detour-tbl"><thead><tr><th>Step</th>${WK.map(w => `<th><span class="dot" style="background:${w.col}"></span>${esc(w.who)}</th>`).join('')}</tr></thead><tbody>${stopSteps.map(i => `<tr class="detour-row" data-step="${i}"><td><span class="mono">${i + 1}.</span> ${esc(e.nodes[i].label)}</td>${WK.map(w => {
+            const x = w.stops.get(i);
+            if (w.stuck === i) return `<td><span class="d-chip d-stuck">stuck</span></td>`;
+            if (w.stuck != null && w.stuck < i) return `<td><span class="note">—</span></td>`;
+            if (x && x.lost) return `<td><span class="d-chip d-lost">detour</span></td>`;
+            if (x && x.did) return `<td><span class="d-chip d-ok">step</span></td>`;
+            return `<td><span class="note">ok</span></td>`;
+          }).join('')}</tr>`).join('')}</tbody></table></div>`;
+          invEl.onclick = ev => {
+            const tr = ev.target.closest('tr.detour-row');
+            if (tr) jump(+tr.dataset.step);
+          };
+        } else {
+          invEl.innerHTML = '';
+        }
+      } else {
+        invEl.innerHTML = '';
+      }
+    }
     paint();
   }
 
@@ -1389,6 +1596,9 @@ if (entries.length) {
     );
     stepsEl.querySelectorAll('button').forEach(b =>
       b.setAttribute('aria-current', loopSel == null && b.dataset.i == pos)
+    );
+    document.querySelectorAll('#detour-inv tr.detour-row').forEach(tr =>
+      tr.classList.toggle('on', loopSel == null && pos >= 0 && +tr.dataset.step === pos)
     );
     const over = clock != null && clock >= Math.max(...WK.map(w => w.T));
     $('prev').disabled = pos < 0;
@@ -1531,6 +1741,26 @@ if (entries.length) {
   });
   narrow.addEventListener('change', draw);
 
+  window.__hmJumpToFile = name => {
+    if (!name) return;
+    for (let ei = 0; ei < entries.length; ei++) {
+      const si = entries[ei].nodes.findIndex(nd => (nd.files || []).includes(name));
+      if (si >= 0) {
+        if (cur !== ei) tabs.children[ei].click();
+        jump(si);
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+    }
+    const fq = document.getElementById('file-q');
+    const fb = document.getElementById('files-browser');
+    if (fq && fb) {
+      fq.value = name;
+      fq.dispatchEvent(new Event('input'));
+      fb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
   // Restore deep link from URL hash if present
   const params = new URLSearchParams(location.hash.replace(/^#/, ''));
   const wantEntry = params.get('entry');
@@ -1578,6 +1808,11 @@ loops.forEach((l, i) => {
     });
   });
   document.getElementById('loop' + i).innerHTML = s + '</svg>';
+});
+
+document.getElementById('app').addEventListener('click', ev => {
+  const jb = ev.target.closest('[data-jump-file]');
+  if (jb && window.__hmJumpToFile) window.__hmJumpToFile(jb.dataset.jumpFile);
 });
 </script>
 </body>

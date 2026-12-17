@@ -1,7 +1,7 @@
 {
  "meta": {
   "tool": "harness-maze",
-  "tool_version": "0.11.0",
+  "tool_version": "0.12.0",
   "options": {
    "includes": [
     "docs/*.md:read"
