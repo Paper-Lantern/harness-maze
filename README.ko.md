@@ -48,19 +48,21 @@ harness-maze . --open
 ```yaml
 - uses: Paper-Lantern/harness-maze@main
   with:
-    fail-on: dead_links,tool_problems,stale_line_refs
+    baseline: .harness-maze-baseline.json
+    fail-on-regression: dead_links,tool_problems,bottlenecks_high
     sarif-file: harness-maze.sarif
+    comment-pr: 'true'
 ```
 
 CLI 직접 실행:
 
 ```bash
-harness-maze scan . --format markdown
+harness-maze scan . --format markdown --baseline old-audit.json --fail-on-regression dead_links
 harness-maze scan . --format sarif > harness-maze.sarif
-harness-maze scan . --fail-on dead_links,tool_problems,stale_line_refs
+harness-maze . --sessions ~/.claude/projects --open
 ```
 
-`harness-maze init`을 실행하면 의도된 런타임 경로를 예외 처리할 수 있는 `.harness-maze.json`(`include`, `ignore_links`, `ignore_tools`, `fail_on`) 초안을 만들어 준다.
+`harness-maze init`을 실행하면 의도된 런타임 경로를 예외 처리할 수 있는 `.harness-maze.json`(`include`, `ignore_links`, `ignore_tools` — 문자열 또는 `{"file", "ref", "exact", "why"}` 조건 객체 지원, `fail_on`) 초안을 만들어 줍니다. 문서 안의 의도된 예시는 `<!-- harness-maze-ignore -->` 주석으로 줄·코드 블록 단위로 건너뛸 수 있습니다.
 
 ![작은 예시 하네스의 harness-maze 지도](docs/demo.png)
 
@@ -82,7 +84,8 @@ harness-maze scan . --fail-on dead_links,tool_problems,stale_line_refs
 | **한 가지 일에 도구 둘** | 문서 두 곳이 같은 일에 서로 다른 스크립트를 가리킨다. 에이전트는 먼저 읽은 문서를 따르고, 두 스크립트는 점점 달라진다. |
 | **옮겨 간 줄 번호** | 「가드는 `app.py` 120줄 근처」. 규칙이 가리키는 줄마다 그 줄이 아직 있는지, 규칙을 쓴 뒤 그 파일이 몇 번 바뀌었는지 본다. |
 | **일하는 곳과 규칙이 가리키는 곳** | 최근 30일 코드 폴더별 커밋과, 규칙이 그 폴더나 그 안의 파일을 부르는 횟수를 맞대 본다. 팀이 한창 일하는 폴더를 하네스가 거의 부르지 않으면 대개 지도가 옛 시스템을 그리고 있다. |
-| **조용한 미로 병목** | 에러 없이 규칙이 증발하는 구성 버그: `CLAUDE.md`/`CLAUDE.local.md`에 가려진 `AGENTS.md`, 잘못된 스코프 키(`.claude/rules/`의 `globs:`), 매칭 0건 글롭, 200줄·25 KB(`MEMORY.md`)·32 KB(`AGENTS.md`) 로딩 한계, 스킬 설명 한도(`1,536` / `15,000`자), `@import` 깊이 4 초과·순환, 끊긴 `#heading` 앵커, 강조어 포화, 그리고 ICM에서 가져온 길 안내 점검 둘: 위아래 파일이 서로를 가리키는 되돌림 링크, 다른 파일로 안내하면서도 본문이 60줄을 넘는 입구 파일. |
+| **조용한 미로 병목** | 에러 없이 규칙이 증발하는 구성 버그: `CLAUDE.md`/`CLAUDE.local.md`에 가려진 `AGENTS.md`, 잘못된 스코프 키(`.claude/rules/`의 `globs:`), 매칭 0건 글롭, 200줄·25 KB(`MEMORY.md`)·32 KB(`AGENTS.md`) 로딩 한계, 스킬 설명 한도(`1,536` / `15,000`자), `@import` 깊이 4 초과·순환, 끊긴 `#heading` 앵커, 강조어 포화, MCP 설정 오류·하드코딩 토큰(`mcp_config`), 위험한 셸 허용 규칙(`unsafe_permission`), 서브에이전트 정의 누락(`agent_definition`), 그리고 ICM에서 가져온 길 안내 점검 둘: 위아래 파일이 서로를 가리키는 되돌림 링크, 다른 파일로 안내하면서도 본문이 60줄을 넘는 입구 파일. |
+| **실제 세션 사용량** | 선택 옵션 `--sessions PATH`로 `.jsonl`/`.json` 세션 로그를 겹쳐, 에이전트가 실제로 읽은 지침 파일과 한 번도 안 읽은 문서를 한눈에 확인합니다. |
 
 ## 어떻게 동작하나
 

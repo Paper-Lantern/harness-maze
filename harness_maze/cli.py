@@ -66,6 +66,12 @@ def _run_map(argv):
     ap.add_argument('--dates', choices=('git', 'mtime', 'off'), default='git')
     ap.add_argument('--stale-days', type=int, default=None)
     ap.add_argument('--active-days', type=int, default=None)
+    ap.add_argument('--baseline', help='previous audit.json to compute deltas against')
+    ap.add_argument('--fail-on-regression', default=None, metavar='KEY[,KEY...]')
+    ap.add_argument('--markdown-out', help='also write Markdown report to this file')
+    ap.add_argument('--sarif-out', help='also write SARIF report to this file')
+    ap.add_argument('--sessions', action='append', default=[], metavar='PATH',
+                    help='session log file or directory (.jsonl/.json) to overlay actual reads')
     ap.add_argument('--fail-on', default=None, metavar='KEY[,KEY...]')
     ap.add_argument('--skip-quote-check', action='store_true')
     ap.add_argument('--version', action='version', version=f'harness-maze {scan.VERSION}')
@@ -77,17 +83,11 @@ def _run_map(argv):
             sys.exit(f'not a directory: {r}')
 
     cfg, cfg_path = scan.resolve_config(roots, a.config, a.no_config)
-    cfg_dir = os.path.dirname(cfg_path) if cfg_path else None
-    cfg_label = None
-    if cfg_path:
-        for r in roots:
-            rel = os.path.relpath(cfg_path, os.path.abspath(r)).replace(os.sep, '/')
-            if not rel.startswith('../'):
-                cfg_label = rel
-                break
-        cfg_label = cfg_label or cfg_path
+    cfg_dir = os.path.dirname(cfg_path) if isinstance(cfg_path, str) else None
+    cfg_label = scan.config_label_from(roots, cfg_path)
 
     includes = list(cfg.get('include', [])) + list(a.include)
+    includes_by_root = cfg.get('includes_by_root') or None
     externals = list(cfg.get('external', [])) + list(a.external)
     if cfg_dir and cfg.get('external'):
         fixed_ext = []
@@ -99,7 +99,10 @@ def _run_map(argv):
                 fixed_ext.append(spec)
         externals = fixed_ext
     concepts_dict = cfg.get('concepts') if isinstance(cfg.get('concepts'), dict) else None
-    concepts_path = a.concepts or (os.path.join(cfg_dir, cfg['concepts']) if isinstance(cfg.get('concepts'), str) and cfg_dir else None)
+    concepts_path = a.concepts or (
+        cfg['concepts'] if isinstance(cfg.get('concepts'), str) and os.path.isabs(cfg['concepts'])
+        else (os.path.join(cfg_dir, cfg['concepts']) if isinstance(cfg.get('concepts'), str) and cfg_dir else None)
+    )
     follow_depth = a.follow_depth if a.follow_depth is not None else cfg.get('follow_depth', 3)
     stale_days = a.stale_days if a.stale_days is not None else cfg.get('stale_days', 30)
     active_days = a.active_days if a.active_days is not None else cfg.get('active_days', 30)
@@ -107,16 +110,26 @@ def _run_map(argv):
     ignore_tools = cfg.get('ignore_tools', [])
     cfg_fail = cfg.get('fail_on', [])
     fail_str = a.fail_on if a.fail_on is not None else (','.join(cfg_fail) if isinstance(cfg_fail, list) else str(cfg_fail or ''))
+    cfg_reg = cfg.get('fail_on_regression', [])
+    reg_str = a.fail_on_regression if a.fail_on_regression is not None else (','.join(cfg_reg) if isinstance(cfg_reg, list) else str(cfg_reg or ''))
 
     audit = scan.scan(
         roots, includes, concepts_path, a.dup_threshold, a.lexicon, follow_depth,
         not a.no_follow_symlinks, externals, a.dates, stale_days, active_days=active_days,
         ignore_links=ignore_links, ignore_tools=ignore_tools, concepts_dict=concepts_dict,
-        config_label=cfg_label,
+        config_label=cfg_label, includes_by_root=includes_by_root, session_paths=a.sessions,
     )
+    if a.baseline:
+        audit['baseline'] = scan.compute_baseline(audit, a.baseline)
     if a.audit_out:
         with open(a.audit_out, 'w', encoding='utf-8') as fh:
             json.dump(audit, fh, ensure_ascii=False, indent=1)
+    if a.markdown_out:
+        with open(a.markdown_out, 'w', encoding='utf-8') as fh:
+            fh.write(scan.format_markdown(audit) + '\n')
+    if a.sarif_out:
+        with open(a.sarif_out, 'w', encoding='utf-8') as fh:
+            fh.write(scan.format_sarif(audit) + '\n')
 
     flows = render.load(a.flows) if a.flows else {}
     default_title = f'{os.path.basename(os.path.abspath(roots[0]))}: harness maze' if len(roots) == 1 else 'Harness maze'
@@ -138,14 +151,7 @@ def _run_map(argv):
     if a.open:
         webbrowser.open(Path(a.out).resolve().as_uri())
 
-    keys = [k.strip() for k in fail_str.split(',') if k.strip()]
-    bad = [k for k in keys if k not in s or not isinstance(s[k], int)]
-    if bad:
-        sys.exit(f"--fail-on: unknown count {', '.join(bad)}")
-    over = [f'{k}={s[k]}' for k in keys if s[k] > 0]
-    if over:
-        print('fail: ' + ', '.join(over), file=sys.stderr)
-        sys.exit(1)
+    scan.check_fail_gates(audit, fail_str, reg_str)
 
 
 def main(argv=None):

@@ -1,7 +1,7 @@
 {
  "meta": {
   "tool": "harness-maze",
-  "tool_version": "0.10.2",
+  "tool_version": "0.11.0",
   "options": {
    "includes": [
     "docs/*.md:read"
@@ -237,22 +237,26 @@
   {
    "file": "CLAUDE.md",
    "line": 12,
-   "ref": "docs/STYLE.md"
+   "ref": "docs/STYLE.md",
+   "source": "backtick"
   },
   {
    "file": "AGENTS.md",
    "line": 8,
-   "ref": "scripts/old-deploy.sh"
+   "ref": "scripts/old-deploy.sh",
+   "source": "backtick"
   },
   {
    "file": ".claude/skills/release/SKILL.md",
    "line": 7,
-   "ref": "docs/RELEASE_CHECKLIST.md"
+   "ref": "docs/RELEASE_CHECKLIST.md",
+   "source": "backtick"
   },
   {
    "file": ".claude/skills/review/SKILL.md",
    "line": 12,
-   "ref": "docs/STYLE.md"
+   "ref": "docs/STYLE.md",
+   "source": "backtick"
   }
  ],
  "duplicates": [
@@ -637,11 +641,13 @@
    "links": [
     {
      "ref": "docs/ONBOARDING.md",
-     "ok": true
+     "ok": true,
+     "source": "backtick"
     },
     {
      "ref": "docs/STYLE.md",
-     "ok": false
+     "ok": false,
+     "source": "backtick"
     }
    ],
    "kind": "rule"
@@ -706,7 +712,8 @@
    "links": [
     {
      "ref": "docs/ARCHITECTURE.md",
-     "ok": true
+     "ok": true,
+     "source": "markdown"
     }
    ],
    "kind": "pointer"
@@ -801,11 +808,13 @@
    "links": [
     {
      "ref": "jobs/sync.js",
-     "ok": true
+     "ok": true,
+     "source": "backtick"
     },
     {
      "ref": "scripts/old-deploy.sh",
-     "ok": false
+     "ok": false,
+     "source": "backtick"
     }
    ],
    "tools": [
@@ -858,7 +867,8 @@
    "links": [
     {
      "ref": "api/errors.ts",
-     "ok": true
+     "ok": true,
+     "source": "backtick"
     }
    ],
    "kind": "rule"
@@ -911,7 +921,8 @@
    "links": [
     {
      "ref": "docs/RELEASE_CHECKLIST.md",
-     "ok": false
+     "ok": false,
+     "source": "backtick"
     }
    ],
    "kind": "rule"
@@ -931,7 +942,8 @@
    "links": [
     {
      "ref": "package.json",
-     "ok": true
+     "ok": true,
+     "source": "backtick"
     }
    ],
    "kind": "rule"
@@ -1101,7 +1113,8 @@
    "links": [
     {
      "ref": "docs/STYLE.md",
-     "ok": false
+     "ok": false,
+     "source": "backtick"
     }
    ],
    "kind": "rule"
@@ -1196,7 +1209,8 @@
    "links": [
     {
      "ref": "jobs/sync.js",
-     "ok": true
+     "ok": true,
+     "source": "backtick"
     }
    ],
    "kind": "fact"
@@ -1216,7 +1230,8 @@
    "links": [
     {
      "ref": "runbooks/sync.md",
-     "ok": true
+     "ok": true,
+     "source": "markdown"
     }
    ],
    "kind": "pointer"
@@ -1251,7 +1266,8 @@
    "links": [
     {
      "ref": "docs/ARCHITECTURE.md",
-     "ok": true
+     "ok": true,
+     "source": "backtick"
     }
    ],
    "kind": "rule"

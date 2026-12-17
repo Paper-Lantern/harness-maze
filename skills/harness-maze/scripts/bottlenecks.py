@@ -7,7 +7,7 @@ instead of routing.
 
 Standard library only.
 """
-import os, re, unicodedata, urllib.parse
+import json, os, re, unicodedata, urllib.parse
 from collections import defaultdict, deque
 
 FENCE = re.compile(r'^\s*(```|~~~)')
@@ -21,6 +21,16 @@ SHOUT_KO_RX = re.compile(r'(?:절대|반드시|무조건|엄격히).*(?:절대|�
 LINE_ANCHOR_RX = re.compile(r'^l\d+(?:-l?\d+)?$')
 MD_DOC_EXT = re.compile(r'\.(?:md|mdc|mdx)$', re.I)
 IMPORT_EXT = re.compile(r'\.(?:md|mdc|txt)$', re.I)
+AGENT_FILE_RX = re.compile(r'^(?:\.claude|\.cursor|\.github)/agents/.+\.md$', re.I)
+SECRET_VAL_RX = re.compile(
+    r'^(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|'
+    r'AIza[0-9A-Za-z_-]{20,}|xox[baprs]-[0-9A-Za-z-]{10,}|AKIA[0-9A-Z]{16})$'
+)
+LOCAL_SCRIPT_RX = re.compile(r'^(?:\./|\../|[A-Za-z0-9_.-]+/)[A-Za-z0-9_./\-]+\.(?:py|js|mjs|cjs|ts|sh|ps1)$')
+DANGEROUS_PERM_RX = re.compile(
+    r'^bash\(\s*(?:\*|rm\s+-rf\b.*|sudo\b.*|git\s+push\s+--force.*|curl\b.*\|\s*(?:ba)?sh.*)\s*\)$',
+    re.I,
+)
 SEV_ORDER = {'high': 0, 'medium': 1, 'low': 2}
 
 
@@ -829,9 +839,9 @@ def analyze(files, rels_by_root, records, roots, multi=False):
         for l in r.get('links', []):
             if not l.get('ok'):
                 continue
-            # A bare entry-file name in a table cell (`CLAUDE.md`, `AGENTS.md`) usually names a column's kind
-            # of file or another repo's copy, not the file next to this one.
-            if in_table and '/' not in l['ref'] and l['ref'] in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md', 'README.md'):
+            # A bare entry-file name in a table cell or inline backtick prose (`CLAUDE.md`, `AGENTS.md`) usually
+            # names a kind of file or another repo's copy rather than linking back to this root entry.
+            if (in_table or l.get('source') == 'backtick') and '/' not in l['ref'] and l['ref'] in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md', 'README.md'):
                 continue
             dst = resolve_scanned(src, l['ref'])
             if dst is None:
@@ -897,6 +907,168 @@ def analyze(files, rels_by_root, records, roots, multi=False):
                 fix=("Move sections that only some tasks need into the files this entry already routes to and leave a one-line "
                      "pointer. Splitting adds reads, so check the walk test on the map afterwards."),
             ))
+
+    # ---- 11. mcp_config & 12. unsafe_permission (.mcp.json, .claude/settings*.json, .gemini/settings.json) ----
+    SETTINGS_REL_PATHS = ('.mcp.json', '.claude/settings.json', '.claude/settings.local.json', '.gemini/settings.json')
+    for root in roots:
+        rname = os.path.basename(os.path.abspath(root))
+        prefix = (rname + '/') if multi else ''
+        for rel_cfg in SETTINGS_REL_PATHS:
+            cfg_abs = os.path.join(root, *rel_cfg.split('/'))
+            if not os.path.isfile(cfg_abs):
+                continue
+            cfg_label = prefix + rel_cfg
+            try:
+                with open(cfg_abs, encoding='utf-8-sig', errors='replace') as fh:
+                    raw_cfg = fh.read()
+                data = json.loads(raw_cfg)
+            except (OSError, ValueError) as exc:
+                findings.append(dict(
+                    kind='mcp_config',
+                    severity='high',
+                    file=cfg_label,
+                    line=1,
+                    title=f'Invalid JSON in `{rel_cfg}`',
+                    detail=f"`{rel_cfg}` could not be parsed ({exc}), so MCP servers, hooks, or permissions here are silently ignored.",
+                    fix=f"Fix the JSON syntax in `{rel_cfg}`.",
+                ))
+                continue
+            if not isinstance(data, dict):
+                continue
+
+            servers = data.get('mcpServers')
+            if isinstance(servers, dict):
+                for sname, scfg in sorted(servers.items()):
+                    if not isinstance(scfg, dict):
+                        continue
+                    cmd = scfg.get('command')
+                    url = scfg.get('url') or scfg.get('serverUrl') or scfg.get('httpUrl')
+                    if not cmd and not url:
+                        findings.append(dict(
+                            kind='mcp_config',
+                            severity='high',
+                            file=cfg_label,
+                            line=1,
+                            title=f'MCP server `{sname}` missing command or url',
+                            detail=f"MCP entry `{sname}` in `{rel_cfg}` defines neither `command` nor `url`/`serverUrl`, so it can never start.",
+                            fix=f"Add a valid `command` (stdio) or `url` (HTTP/SSE) to `{sname}`, or remove the stale entry.",
+                        ))
+                    tokens_to_check = []
+                    if isinstance(cmd, str):
+                        tokens_to_check.append(cmd.strip())
+                    if isinstance(scfg.get('args'), list):
+                        tokens_to_check.extend(str(a).strip() for a in scfg['args'] if isinstance(a, str))
+                    for tok in tokens_to_check:
+                        if not tok or '$' in tok or '{' in tok:
+                            continue
+                        if LOCAL_SCRIPT_RX.match(tok):
+                            cand = os.path.normpath(os.path.join(root, tok.lstrip('./')))
+                            if not os.path.exists(cand):
+                                findings.append(dict(
+                                    kind='mcp_config',
+                                    severity='medium',
+                                    file=cfg_label,
+                                    line=1,
+                                    title=f'MCP server `{sname}` points to missing local script `{tok}`',
+                                    detail=f"MCP server `{sname}` in `{rel_cfg}` references local script `{tok}`, which does not exist in the repository.",
+                                    fix=f"Restore `{tok}` or update the path in `{rel_cfg}`.",
+                                ))
+                    env_map = scfg.get('env')
+                    if isinstance(env_map, dict):
+                        for ek, ev in sorted(env_map.items()):
+                            if isinstance(ev, str) and SECRET_VAL_RX.match(ev.strip()):
+                                findings.append(dict(
+                                    kind='mcp_config',
+                                    severity='high',
+                                    file=cfg_label,
+                                    line=1,
+                                    title=f'Hardcoded secret in MCP server `{sname}` env `{ek}`',
+                                    detail=f"`{rel_cfg}` stores a literal credential token under `mcpServers.{sname}.env.{ek}` instead of a variable reference.",
+                                    fix=f"Replace the literal token with an environment placeholder (e.g. `${{{ek}}}`) and rotate the exposed credential.",
+                                ))
+
+            if rel_cfg == '.claude/settings.json':
+                perms = data.get('permissions')
+                if isinstance(perms, dict):
+                    if perms.get('defaultMode') == 'bypassPermissions':
+                        findings.append(dict(
+                            kind='unsafe_permission',
+                            severity='high',
+                            file=cfg_label,
+                            line=1,
+                            title='Committed `.claude/settings.json` sets `bypassPermissions`',
+                            detail='Shared `.claude/settings.json` sets `permissions.defaultMode` to `bypassPermissions`, disabling interactive safety prompts for every session.',
+                            fix='Remove `bypassPermissions` from committed settings or narrow `permissions.allow` to explicit safe commands.',
+                        ))
+                    allow = perms.get('allow')
+                    if isinstance(allow, list):
+                        for rule in allow:
+                            if isinstance(rule, str) and DANGEROUS_PERM_RX.match(re.sub(r'\s+', ' ', rule.strip())):
+                                findings.append(dict(
+                                    kind='unsafe_permission',
+                                    severity='high',
+                                    file=cfg_label,
+                                    line=1,
+                                    title=f'Overly broad allow rule `{rule.strip()}`',
+                                    detail=f"Shared `{rel_cfg}` pre-approves `{rule.strip()}`, bypassing confirmation for unrestricted or destructive shell commands.",
+                                    fix='Scope `permissions.allow` to specific subcommands (e.g. `Bash(npm test *)`) instead of wildcards or destructive flags.',
+                                ))
+
+    # ---- 13. agent_definition (.claude/agents, .cursor/agents, .github/agents) ----
+    agent_names_by_root = defaultdict(list)
+    for f in files:
+        if f.get('origin') == 'external' or not f.get('root'):
+            continue
+        rel = (f['rel'] or '').replace('\\', '/')
+        if not AGENT_FILE_RX.match(rel):
+            continue
+        fm, kl = parse_frontmatter(f['text'])
+        desc = fm.get('description', '')
+        has_desc = bool(' '.join(desc).strip() if isinstance(desc, list) else str(desc).strip())
+        if not has_desc:
+            findings.append(dict(
+                kind='agent_definition',
+                severity='medium',
+                file=f['label'],
+                line=kl.get('description', 1),
+                title=f'Subagent `{os.path.basename(rel)}` has no description',
+                detail=f"`{rel}` is missing a non-empty `description:` in frontmatter, so the coordinator agent does not know when to delegate to it.",
+                fix='Add a clear one-sentence `description:` stating when to invoke this subagent.',
+            ))
+        lines_all = f['text'].split('\n')
+        body_start = 1
+        if lines_all and lines_all[0].strip() == '---':
+            for idx in range(1, len(lines_all)):
+                if lines_all[idx].strip() == '---':
+                    body_start = idx + 1
+                    break
+        body_lines = [ln for ln in lines_all[body_start:] if ln.strip() and not ln.strip().startswith('#')]
+        if not body_lines:
+            findings.append(dict(
+                kind='agent_definition',
+                severity='medium',
+                file=f['label'],
+                line=min(len(lines_all), body_start + 1),
+                title=f'Subagent `{os.path.basename(rel)}` has an empty prompt body',
+                detail=f"`{rel}` defines no instructions after its frontmatter.",
+                fix='Add role instructions and completion criteria, or delete the unused subagent file.',
+            ))
+        aname = fm.get('name') or os.path.splitext(os.path.basename(rel))[0]
+        if isinstance(aname, str) and aname.strip():
+            agent_names_by_root[(f['root'], aname.strip().lower())].append((f['label'], kl.get('name', 1)))
+    for (_, aname), locs in sorted(agent_names_by_root.items()):
+        if len(locs) > 1:
+            names_str = ', '.join(f"`{lb}`" for lb, _ in locs[:4])
+            for lb, ln in locs[1:]:
+                findings.append(dict(
+                    kind='agent_definition',
+                    severity='medium',
+                    file=lb,
+                    line=ln,
+                    title=f'Duplicate subagent name `{aname}`',
+                    detail=f"Multiple agent files declare the same name `{aname}` ({names_str}); one definition can shadow the other.",
+                    fix='Give each subagent a unique `name` or remove the redundant definition.',
+                ))
 
     findings.sort(key=lambda b: (SEV_ORDER.get(b['severity'], 9), b['file'], b['line'], b['kind']))
     return findings

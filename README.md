@@ -48,19 +48,21 @@ Then ask: **"Map the harness in this repo."**
 ```yaml
 - uses: Paper-Lantern/harness-maze@main
   with:
-    fail-on: dead_links,tool_problems,stale_line_refs
+    baseline: .harness-maze-baseline.json
+    fail-on-regression: dead_links,tool_problems,bottlenecks_high
     sarif-file: harness-maze.sarif
+    comment-pr: 'true'
 ```
 
 Or via CLI:
 
 ```bash
-harness-maze scan . --format markdown
+harness-maze scan . --format markdown --baseline old-audit.json --fail-on-regression dead_links
 harness-maze scan . --format sarif > harness-maze.sarif
-harness-maze scan . --fail-on dead_links,tool_problems,stale_line_refs
+harness-maze . --sessions ~/.claude/projects --open
 ```
 
-Use `harness-maze init` to create `.harness-maze.json` with project `include` globs and `ignore_links` / `ignore_tools` rules for intentional runtime paths.
+Use `harness-maze init` to create `.harness-maze.json` with project `include` globs and `ignore_links` / `ignore_tools` rules (plain patterns or conditional `{"file", "ref", "exact", "why"}` objects) for intentional runtime paths. Inline `<!-- harness-maze-ignore -->` suppresses intentional dead-link examples on a line or fenced block.
 
 ![harness-maze map of a small example harness](docs/demo.png)
 
@@ -82,7 +84,8 @@ Use `harness-maze init` to create `.harness-maze.json` with project `include` gl
 | **Two tools for one job** | Two docs that each point at a different script for the same task. The agent uses whichever doc it read first, and the two scripts drift apart. |
 | **Line numbers that moved** | "The guard is around line 120 of `app.py`." Each line a rule names is checked against the file: is it still there, and how many commits changed the file after the rule was written. |
 | **Where the work is, where the rules point** | Commits per code folder in the last 30 days against how often the rules name that folder or a file in it. A busy folder the harness hardly names usually means a map that describes the previous system. |
-| **Silent maze bottlenecks** | Rules that fail without throwing an error: `AGENTS.md` shadowed by `CLAUDE.md`/`CLAUDE.local.md`, wrong frontmatter keys (`globs:` in `.claude/rules/`), zero-match scope globs, 200-line / 25 KB / 32 KB load folds, skill listing truncation (`1,536` / `15,000` chars), `@import` chains past 4 hops or cycles, broken `#heading` anchors, ALL-CAPS emphasis walls, and two ICM routing checks: a parent and child file that link back to each other, and a root entry file that routes to other files yet still carries more than ~60 lines of body. |
+| **Silent maze bottlenecks** | Rules that fail without throwing an error: `AGENTS.md` shadowed by `CLAUDE.md`/`CLAUDE.local.md`, wrong frontmatter keys (`globs:` in `.claude/rules/`), zero-match scope globs, 200-line / 25 KB / 32 KB load folds, skill listing truncation (`1,536` / `15,000` chars), `@import` chains past 4 hops or cycles, broken `#heading` anchors, ALL-CAPS emphasis walls, MCP server errors/hardcoded tokens (`mcp_config`), unsafe shell permissions (`unsafe_permission`), subagent definition gaps (`agent_definition`), and two ICM routing checks: a parent and child file that link back to each other, and a root entry file that routes to other files yet still carries more than ~60 lines of body. |
+| **Actual session usage** | Optional `--sessions PATH` overlays `.jsonl`/`.json` agent session logs onto the map to surface which instruction files agents actually open vs. never read on-demand. |
 
 ## How it works
 

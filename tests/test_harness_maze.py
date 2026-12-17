@@ -953,5 +953,190 @@ class GitOutputEncoding(unittest.TestCase):
         self.assertIn('규칙 고침 — règle', drift._git(d, 'log', '-1', '--format=%s'))
 
 
+class V0110Upgrades(unittest.TestCase):
+    def test_conditional_ignore_links_and_tools_with_all_refs_guard(self):
+        d = tree({
+            'CLAUDE.md': '- Read [runbook](docs/live.md) and run `scripts/live_missing.sh`.\n',
+            'docs/live.md': '# Live\n- Active step.\n',
+            'docs/done_ledger.md': '- Historical pointer `old/gone.json` and `scripts/legacy_only.sh` and `scripts/live_missing.sh`.\n',
+            'scripts/app.py': 'import json\nOPEN = "data/optional.json"\n',
+            'docs/ops.md': '- Run `python scripts/app.py`.\n',
+            '.harness-maze.json': json.dumps({
+                'include': ['docs/*.md:read'],
+                'ignore_links': [
+                    {'file': 'docs/*_ledger.md', 'ref': '*', 'kind': 'ledger', 'why': 'historical path'},
+                ],
+                'ignore_tools': [
+                    {'ref': 'scripts/legacy_only.sh', 'file': 'docs/*_ledger.md', 'exact': True, 'why': 'ledger only'},
+                    {'ref': 'scripts/live_missing.sh', 'file': 'docs/*_ledger.md', 'exact': True, 'why': 'must NOT hide live ref'},
+                    {'file': 'scripts/app.py', 'ref': 'data/optional.json', 'why': 'generated at runtime'},
+                ],
+            }),
+        })
+        out = os.path.join(d, 'audit.json')
+        r = run('scan.py', d, '-o', out, '--dates', 'off')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        a = load(out)
+        self.assertEqual(
+            a['dead_links'],
+            [{'file': 'CLAUDE.md', 'line': 1, 'ref': 'scripts/live_missing.sh', 'source': 'backtick'}],
+        )
+        self.assertEqual(a['meta']['ignored'], {'links': 3, 'tools': 2})
+        self.assertEqual(len(a['meta']['ignored_details']['links']), 3)
+        self.assertEqual(a['meta']['ignored_details']['links'][0]['kind'], 'ledger')
+        tools = {t['key']: t['problems'] for t in a['tools']}
+        self.assertEqual(tools['scripts/legacy_only.sh'], [])
+        self.assertEqual(tools['scripts/app.py'], [])
+        # Still flagged because CLAUDE.md (outside docs/*_ledger.md) also references it
+        self.assertEqual(tools['scripts/live_missing.sh'], ['missing'])
+
+    def test_multi_root_config_merging_and_cross_root_links(self):
+        base = tempfile.mkdtemp()
+        _TEMP_DIRS.append(base)
+        ra = os.path.join(base, 'alpha')
+        rb = os.path.join(base, 'beta')
+        for p, body in {
+            os.path.join(ra, 'CLAUDE.md'): '- See `beta/docs/shared.md` and `../beta/docs/extra.md` and [notes](docs/local.md).\n',
+            os.path.join(ra, 'docs', 'local.md'): '- Old `runtime/ignored.json`.\n',
+            os.path.join(ra, '.harness-maze.json'): json.dumps({
+                'include': ['docs/*.md:read'],
+                'ignore_links': [{'file': 'docs/local.md', 'ref': 'runtime/ignored.json', 'why': 'generated'}],
+            }),
+            os.path.join(rb, 'CLAUDE.md'): '- Read [shared](docs/shared.md).\n',
+            os.path.join(rb, 'docs', 'shared.md'): '- Shared rules.\n',
+            os.path.join(rb, 'docs', 'extra.md'): '- Extra rules.\n',
+            os.path.join(rb, 'docs', 'local.md'): '- Missing in beta `runtime/ignored.json` must NOT be suppressed by alpha.\n',
+            os.path.join(rb, '.harness-maze.json'): json.dumps({
+                'include': ['docs/*.md:read'],
+            }),
+        }.items():
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'w', encoding='utf-8') as fh:
+                fh.write(body)
+        out = os.path.join(base, 'multi.json')
+        r = run('scan.py', ra, rb, '-o', out, '--dates', 'off')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        a = load(out)
+        self.assertIn('alpha/.harness-maze.json', a['meta']['config'])
+        self.assertIn('beta/.harness-maze.json', a['meta']['config'])
+        dead = [(x['file'], x['ref']) for x in a['dead_links']]
+        self.assertNotIn(('alpha/CLAUDE.md', 'beta/docs/shared.md'), dead)
+        self.assertNotIn(('alpha/CLAUDE.md', '../beta/docs/extra.md'), dead)
+        self.assertNotIn(('alpha/docs/local.md', 'runtime/ignored.json'), dead)
+        self.assertIn(('beta/docs/local.md', 'runtime/ignored.json'), dead)
+
+    def test_baseline_regression_gate_and_single_pass_outputs(self):
+        d = tree({
+            'CLAUDE.md': '- Known broken [old](docs/missing_old.md).\n',
+        })
+        base_json = os.path.join(d, 'baseline.json')
+        r1 = run('scan.py', d, '-o', base_json, '--dates', 'off')
+        self.assertEqual(r1.returncode, 0, r1.stderr)
+
+        # Same state should pass --fail-on-regression even though dead_links == 1
+        md_out = os.path.join(d, 'report.md')
+        sarif_out = os.path.join(d, 'report.sarif')
+        r2 = run('scan.py', d, '--dates', 'off', '--baseline', base_json,
+                 '--fail-on-regression', 'dead_links', '--markdown-out', md_out, '--sarif-out', sarif_out)
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        self.assertIn('vs baseline', text(md_out))
+        self.assertEqual(load(sarif_out)['version'], '2.1.0')
+
+        # Adding a new dead link triggers --fail-on-regression
+        with open(os.path.join(d, 'CLAUDE.md'), 'a', encoding='utf-8') as fh:
+            fh.write('- New broken [new](docs/missing_new.md).\n')
+        r3 = run('scan.py', d, '--dates', 'off', '--baseline', base_json, '--fail-on-regression', 'dead_links')
+        self.assertEqual(r3.returncode, 1)
+        self.assertIn('dead_links=+1 vs baseline', r3.stderr)
+
+    def test_inline_ignore_link_source_hints_and_backtick_back_ref(self):
+        d = tree({
+            'CLAUDE.md': (
+                '- Read [guide](docs/guide.md) and [typo](docs/guid.md).\n'
+                '- Prose mentions `README.md` or `docs/not_here.md`.\n'
+                '<!-- harness-maze-ignore -->\n'
+                '- Example bad [skip](docs/example_only.md) and `scripts/example_only.sh`.\n'
+            ),
+            'docs/guide.md': '- Do not touch target repo `CLAUDE.md` without checks.\n',
+        })
+        a = scan.scan([d], dates='off')
+        dead_by_ref = {x['ref']: x for x in a['dead_links']}
+        self.assertNotIn('docs/example_only.md', dead_by_ref)
+        self.assertEqual(a['meta']['ignored']['inline'], 1)
+        self.assertEqual(dead_by_ref['docs/guid.md']['source'], 'markdown')
+        self.assertEqual(dead_by_ref['docs/guid.md']['hint'], 'docs/guide.md')
+        self.assertEqual(dead_by_ref['docs/not_here.md']['source'], 'backtick')
+        self.assertEqual([t['key'] for t in a['tools']], [])
+
+        sarif = json.loads(scan.format_sarif(a))
+        levels = {r['message']['text']: r['level'] for r in sarif['runs'][0]['results'] if r['ruleId'] == 'HM001'}
+        self.assertTrue(any(k.startswith('Dead link: docs/guid.md') and v == 'warning' for k, v in levels.items()))
+        self.assertTrue(any(k == 'Dead link: docs/not_here.md' and v == 'note' for k, v in levels.items()))
+
+        # Prose backtick `CLAUDE.md` in docs/guide.md must NOT trigger back_reference
+        self.assertFalse(any(b['kind'] == 'back_reference' for b in a['bottlenecks']))
+
+    def test_runtime_config_mcp_permissions_and_agent_definitions(self):
+        fake_token = 'ghp_' + 'a' * 24
+        d = tree({
+            'CLAUDE.md': '- Keep rules clean.\n',
+            '.mcp.json': json.dumps({
+                'mcpServers': {
+                    'empty_srv': {},
+                    'local_missing': {'command': 'python', 'args': ['scripts/mcp_missing.py']},
+                    'leaked_srv': {'command': 'npx', 'args': ['-y', 'pkg'], 'env': {'GITHUB_TOKEN': fake_token}},
+                }
+            }),
+            '.claude/settings.json': json.dumps({
+                'permissions': {
+                    'defaultMode': 'bypassPermissions',
+                    'allow': ['Bash(*)'],
+                }
+            }),
+            '.cursor/agents/reviewer.md': '---\nname: reviewer\n---\n',
+            '.claude/agents/reviewer2.md': '---\nname: reviewer\ndescription: Code review\n---\nReview diffs.\n',
+        })
+        a = scan.scan([d], dates='off')
+        bns = a['bottlenecks']
+        kinds = [b['kind'] for b in bns]
+        self.assertIn('mcp_config', kinds)
+        self.assertIn('unsafe_permission', kinds)
+        self.assertIn('agent_definition', kinds)
+        # Ensure hardcoded secret value is never leaked into findings detail/title
+        joined = json.dumps(bns)
+        self.assertNotIn(fake_token, joined)
+        self.assertGreaterEqual(sum(b['kind'] == 'agent_definition' for b in bns), 3)
+
+    def test_sessions_overlay_in_scan_render_and_html(self):
+        d = tree({
+            'CLAUDE.md': '- Always read [guide](docs/guide.md) or [unused](docs/unused.md).\n',
+            'docs/guide.md': '- Build rule.\n',
+            'docs/unused.md': '- Rarely opened instructions.\n',
+        })
+        logs_dir = os.path.join(d, 'logs')
+        os.makedirs(logs_dir, exist_ok=True)
+        s1 = os.path.join(logs_dir, 's1.jsonl')
+        with open(s1, 'w', encoding='utf-8') as fh:
+            fh.write(json.dumps({
+                'type': 'assistant',
+                'message': {'content': [{'type': 'tool_use', 'name': 'Read', 'input': {'file_path': os.path.join(d, 'docs', 'guide.md')}}]},
+            }) + '\n')
+        s2 = os.path.join(logs_dir, 's2.json')
+        with open(s2, 'w', encoding='utf-8') as fh:
+            fh.write(json.dumps({'reads': ['CLAUDE.md', 'docs/guide.md']}) + '\n')
+
+        a = scan.scan([d], dates='off', session_paths=[logs_dir])
+        sess = a['sessions']
+        self.assertEqual(sess['session_count'], 2)
+        self.assertEqual(sess['total_reads'], 3)
+        self.assertEqual(sess['files']['docs/guide.md'], {'reads': 2, 'sessions': 2, 'session_pct': 100})
+        self.assertEqual([c['file'] for c in sess['cold_files']], ['docs/unused.md'])
+        self.assertEqual(sess['coverage_pct'], 50)
+
+        page = render.render_html(a, title='Sessions test')
+        self.assertIn('Actual session usage', page)
+        self.assertIn('docs/unused.md', page)
+
+
 if __name__ == '__main__':
     unittest.main()
