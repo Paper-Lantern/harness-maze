@@ -1,6 +1,6 @@
 # harness-maze
 
-**Your CLAUDE.md is a program. Read it like one.**
+**Your agent instructions are a program. Read them like one.**
 
 [![Live Demo](https://img.shields.io/badge/demo-live_gallery-2f6f5e)](https://paper-lantern.github.io/harness-maze/)
 [![Release](https://img.shields.io/github/v/release/Paper-Lantern/harness-maze)](https://github.com/Paper-Lantern/harness-maze/releases)
@@ -8,7 +8,7 @@
 ![Python 3.9+ Zero Dependencies](https://img.shields.io/badge/python-3.9%2B%20·%20zero%20deps-1d1d1b)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6b6a64)](LICENSE)
 
-Agents run on instruction files (`CLAUDE.md`, `AGENTS.md`, `.claude/rules`, skills, hooks, Cursor rules) that grow one incident at a time until nobody knows what the agent actually reads or where two rules send it opposite ways. `harness-maze` audits those files **as data** and **as an algorithm**, and compiles everything into one self-contained HTML map.
+Agents run on instruction files (`AGENTS.md`, `CLAUDE.md`, `.claude/rules`, skills, hooks, Cursor rules) that grow one incident at a time until nobody knows what the agent actually reads or where two rules send it opposite ways. `harness-maze` audits those files **as data** and **as an algorithm**, and compiles everything into one self-contained HTML map.
 
 **Live interactive maps:** [Gallery](https://paper-lantern.github.io/harness-maze/) · [tiny-shop](https://paper-lantern.github.io/harness-maze/tiny-shop/) · [microsoft/vscode](https://paper-lantern.github.io/harness-maze/vscode/) · [n8n-io/n8n](https://paper-lantern.github.io/harness-maze/n8n/) · [claude-code-action](https://paper-lantern.github.io/harness-maze/claude-code-action/) · [astral-sh/ruff](https://paper-lantern.github.io/harness-maze/ruff/)
 
