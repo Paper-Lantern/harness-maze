@@ -664,12 +664,18 @@ if (SESS) {
   h += `</section>`;
 }
 
+const FF = A.fix_first || [], OL = A.outside_links || [];
+const FIX_KIND = { bottleneck: 'Bottleneck', link: 'Link', tool: 'Tool', reasons: 'Reasons', path: 'Path in prose' };
+if (FF.length) {
+  h += `<section id="fix-sec"><span class="eyebrow">Fix first</span><h2>Where a repair changes the most</h2><p class="lede">Breaks come first (a rule, link or command that cannot work), then orders with no reason, then paths in prose that may only be examples. Always-on files lead each group.</p><div id="fix-list"></div></section>`;
+}
+
 if (BNS.length) {
   h += `<section id="bottlenecks-sec"><span class="eyebrow">Static traps</span><h2>Silent maze bottlenecks (${BNS.length})</h2><p class="lede">Configuration, scope, budget, import-graph, and anchor bugs that cause agents to silently skip rules, hit truncated files, or lose the trail without throwing an error.</p><div id="bottlenecks-browser"></div></section>`;
 }
 
 h += `<section><h2>Dead ends and echoes</h2><div class="loops">`;
-h += `<div class="card"><h3>Links that lead nowhere (${A.dead_links.length})</h3><div id="deadlinks-list"></div></div>`;
+h += `<div class="card"><h3>Links that lead nowhere (${A.dead_links.length})</h3><div id="deadlinks-list"></div>${OL.length ? `<p class="note">${OL.length} more point outside the scanned folders and are not counted.</p>` : ''}</div>`;
 h += `<div class="card"><h3>Near-duplicate rules (${S.duplicate_pairs} pairs)</h3><div id="dups-list"></div></div>`;
 h += `</div></section>`;
 
@@ -714,7 +720,7 @@ function buildMarkdownSummary() {
     `- **Files / Rule units**: ${S.files} files (${kb(S.bytes)} KB), ${S.lines} rule units`,
     autoLayer ? `- **Always-on (\`auto\`)**: ${kb(autoBytes)} KB${autoTokens != null ? ` (${fmtTok(autoTokens)}/turn)` : ''}` : null,
     `- **Directives without a reason**: ${nrPct}% (${M})`,
-    `- **Dead links**: ${S.dead_links} / ${S.links}`,
+    `- **Dead links**: ${S.dead_links} / ${S.links}${S.dead_links_sure != null ? ` (${S.dead_links_sure} sure)` : ''}`,
     S.tools ? `- **Tool problems / forks**: ${S.tool_problems} / ${S.tools} (${S.tool_forks} forks)` : null,
     S.line_refs ? `- **Line refs moved**: ${S.stale_line_refs} / ${S.line_refs}` : null,
     A.attention ? `- **Attention gaps**: ${S.attention_flags}` : null,
@@ -885,6 +891,9 @@ function renderExpandable(id, items, renderItem, initialLimit, emptyText = 'None
   drawList();
 }
 
+renderExpandable('fix-list', FF, x =>
+  `<li><b>${esc(FIX_KIND[x.kind] || x.kind)}</b> <span class="mono">${esc(x.what)}</span>: ${esc(x.why)}<br><span class="note">${jumpBtn(x.file)}:${x.line}${x.kind !== 'reasons' && x.count > 1 ? `, ${x.count} places` : ''}</span></li>`,
+  10);
 renderExpandable('tools-bad', TP, t =>
   `<li><span class="mono">${esc(t.key)}</span>: ${t.problems.map(esc).join('; ')}<br><span class="note">named at ${t.refs.slice(0, 4).map(r => `${jumpBtn(r.file, r.file)}:${r.line}`).join(', ')}${t.refs.length > 4 ? ' …' : ''}</span></li>`,
   20);

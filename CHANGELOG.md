@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0
+
+- **Fix first (`scan.py`, `template.html`, `cli.py`).** The audit, the markdown report, the console and the map now open with at most ten findings in the order to repair them: breaks, orders with no reason, then paths in prose that may only be examples. The order follows `eval/RESULTS.md`.
+- **Fewer false dead links (`scan.py`).** A link that leaves the scanned folders goes to `outside_links` instead of `dead_links`, and names the checkout next door when the harness mentions it as `../name` and the file is there. Tools found there are no longer `missing`. A single repo may name itself in a path (`shop/docs/a.md`), and files with a date in their name count as history.
+- **`dead_links_sure`.** Counts markdown links and imports without the paths in backticks. Works with `--fail-on` and `--fail-on-regression`.
+- Counts can drop against an older audit without any edit to the harness. `compare` reports the tool version change.
+
 ## 0.12.0
 
 - **Tunable bottleneck thresholds (`bottlenecks.py`, `scan.py`, `cli.py`).** Centralized all budget, depth, shout-wall, and entry-router constants into `DEFAULT_THRESHOLDS` with safe overrides via `.harness-maze.json` `"thresholds": {...}` (merged across multi-root configs).

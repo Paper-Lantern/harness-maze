@@ -28,6 +28,12 @@ A rule copied into five files will be edited in one. Repetition is where the nex
 
 Each one is a step where the agent either searches (cost) or skips silently (the rule behind the link is lost). A dead link on an entry's path to its first action is worse than one in a side doc.
 
+`dead_links_sure` counts markdown links and imports, which are always meant to open. The rest are paths in backticks: some are examples or files made later, so read the sentence before you fix one. A link that leaves the scanned folders is listed under `outside_links` and not counted. If the harness names the checkout next door as `../name` and the file is there, `found_in` says which one; otherwise nobody can tell from this repo alone. A file with a date in its name (`2026-01-31_notes.md`) is history, and its old paths are not counted either.
+
+## Fix first
+
+`fix_first` puts at most ten findings in order. The order follows what the runs in `eval/RESULTS.md` showed to change behaviour: a broken link or command, then an order with no reason. Size and repetition are left out, because no run showed that they change what an agent does. It is a place to start, not a score.
+
 ## Steps and KB before the first action
 
 Long paths mean the agent pays a reading tax on every task, and the rules at the end of the path get the least attention. Look for files on the path that the entry does not actually need: move them to the `read` layer and link them from where they matter.

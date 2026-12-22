@@ -144,7 +144,7 @@ def _run_map(argv):
         f"harness-maze {scan.VERSION}: {s['files']} files, {s['bytes']/1024:.1f} KB "
         f"(always-on {s.get('auto_bytes', 0)/1024:.1f} KB / ~{s.get('auto_est_tokens', 0):,} tok), "
         f"{s['lines']} units, {s['no_reason_pct']}% without reason, "
-        f"{s['dead_links']}/{s['links']} dead links, "
+        f"{s['dead_links']}/{s['links']} dead links ({s['dead_links_sure']} sure), "
         f"{s['tool_problems']}/{s['tools']} tool problems, "
         f"{s['stale_line_refs']}/{s['line_refs']} line refs moved, "
         f"{s['attention_flags']} attention gaps, "

@@ -936,6 +936,46 @@ class FalsePositives010(unittest.TestCase):
         self.assertEqual(a['history']['files'], ['docs/_archive/old.md'])
         self.assertEqual([x['ref'] for x in a['history']['dead_links']], ['data/gone.json'])
 
+    def test_links_that_leave_the_repo_are_not_its_dead_links(self):
+        base = tree({
+            'shop/CLAUDE.md': 'Shared scripts live in `../tools`.\n'
+                              '- Always lint with `lib/lint.md` and read `tools/lib/lint.md`.\n'
+                              '- Never skip `../elsewhere/x.md` or `../tools/lib/gone.md`.\n'
+                              '- Always read `shop/docs/a.md` and [b](docs/b.md).\n'
+                              '- Run `node lib/run.mjs`.\n',
+            'shop/docs/a.md': 'a\n',
+            'tools/.git/HEAD': 'ref\n',
+            'tools/lib/lint.md': 'x\n',
+            'tools/lib/run.mjs': 'x\n',
+        })
+        a = scan.scan([os.path.join(base, 'shop')], dates='off')
+        self.assertEqual(sorted(x['ref'] for x in a['dead_links']), ['../tools/lib/gone.md', 'docs/b.md'])
+        self.assertEqual({x['ref']: x.get('found_in') for x in a['outside_links']},
+                         {'lib/lint.md': 'tools', 'tools/lib/lint.md': 'tools', '../elsewhere/x.md': None})
+        self.assertEqual((a['summary']['dead_links_sure'], a['summary']['outside_links']), (1, 3))
+        self.assertEqual([t['problems'] for t in a['tools'] if t.get('found_in') == 'tools'], [[]])
+
+    def test_dated_file_is_history(self):
+        d = tree({
+            'CLAUDE.md': '- Old notes: [then](docs/2026-01-31_notes.md), [now](docs/v2026-plan.md).\n',
+            'docs/2026-01-31_notes.md': '- Data lived in `data/gone.json`.\n',
+            'docs/v2026-plan.md': '- Data lives in `data/new.json`.\n',
+        })
+        a = scan.scan([d], dates='off')
+        self.assertEqual([x['ref'] for x in a['dead_links']], ['data/new.json'])
+        self.assertEqual(a['history']['files'], ['docs/2026-01-31_notes.md'])
+
+    def test_fix_first_puts_breaks_before_reasons_before_maybes(self):
+        d = tree({
+            'CLAUDE.md': '- Always run `scripts/gone.sh`.\n- See `docs/later.md`, then [guide](docs/guide.md).\n',
+            'docs/guide.md': '- Never skip [the policy](policy.md).\n',
+        })
+        a = scan.scan([d], dates='off')
+        self.assertEqual([(x['tier'], x['kind']) for x in a['fix_first']][:3], [(1, 'tool'), (1, 'link'), (2, 'reasons')])
+        self.assertEqual((a['fix_first'][-1]['kind'], a['fix_first'][-1]['what']), ('path', 'docs/later.md'))
+        self.assertIn('### Fix first', scan.format_markdown(a))
+        self.assertLessEqual(len(a['fix_first']), 10)
+
     def test_table_cell_naming_an_entry_file_is_not_a_back_reference(self):
         d = tree({
             'CLAUDE.md': '- Project keys live in [PROJECT.md](PROJECT.md).\n',

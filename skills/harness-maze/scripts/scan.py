@@ -42,7 +42,7 @@ else:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import bottlenecks, drift, sessions  # noqa: E402
 
-VERSION = '0.12.0'
+VERSION = '0.13.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', 'dist', 'build', '__pycache__', '.next',
              'target', 'vendor', '.tox', '.mypy_cache', '.pytest_cache', 'site-packages'}
@@ -498,7 +498,8 @@ def link_ok(ref, file_path, roots, index):
     cands += [os.path.normpath(os.path.join(r, ref)) for r in roots]
     if any(os.path.exists(c) for c in cands):
         return True
-    if len(roots) > 1:
+    if roots:
+        # A single repo may name itself too: `shop/docs/a.md` inside the shop checkout.
         norm_ref = str(ref).replace('\\', '/').lstrip('./')
         root_map = [(os.path.basename(os.path.abspath(r)), os.path.abspath(r)) for r in roots]
         for rname, rabs in root_map:
@@ -514,6 +515,51 @@ def link_ok(ref, file_path, roots, index):
     # `package.json` or `src/x.ts` written from memory of some subfolder: alive if any file ends that way.
     tail = os.path.normpath(ref).replace(os.sep, '/').lstrip('./')
     return any(rel == tail or rel.endswith('/' + tail) for rel in index) if tail else False
+
+
+NEIGHBOUR_RX = re.compile(r'(?<![\w./])\.\./([A-Za-z0-9_][\w.\-]*)')
+
+
+def named_neighbours(texts, roots):
+    """{name: path} of checkouts next to a root that the harness itself names as `../name`."""
+    out = {}
+    names = sorted({n.rstrip('.') for t in texts for n in NEIGHBOUR_RX.findall(t)})
+    for r in roots:
+        parent = os.path.dirname(os.path.abspath(r))
+        for n in names:
+            p = os.path.join(parent, n)
+            if n and n not in out and os.path.exists(os.path.join(p, '.git')) and \
+                    not any(os.path.realpath(p) == os.path.realpath(q) for q in roots):
+                out[n] = p
+    return out
+
+
+def outside_link(ref, source, file_path, roots, neighbours):
+    """Why a link that does not open here is not this repo's dead link, or None when it is.
+
+    A string names the neighbouring checkout that has the file; '' means the path leaves the scanned
+    roots for a folder that is not checked out, so nobody can tell from here.
+    """
+    clean = str(ref).lstrip('@').replace('\\', '/')
+    if source == 'backtick' and not clean.startswith(('/', '../')):
+        for name, path in neighbours.items():
+            tail = clean[len(name) + 1:] if clean.startswith(name + '/') else clean
+            if tail and os.path.exists(os.path.join(path, tail)):
+                return name
+    if not clean.startswith('../'):
+        return None
+    # A markdown link is relative to its file. Prose usually means the repo root.
+    bases = [os.path.dirname(file_path)] if source != 'backtick' else [os.path.dirname(file_path)] + list(roots)
+    for b in bases:
+        p = os.path.normpath(os.path.join(b, clean))
+        for r in roots:
+            parent = os.path.dirname(os.path.abspath(r))
+            rel = os.path.relpath(p, parent).replace(os.sep, '/')
+            first = rel.split('/')[0]
+            if first == '..' or (first != os.path.basename(os.path.abspath(r)) and
+                                 not os.path.isdir(os.path.join(parent, first))):
+                return ''
+    return None
 
 
 def closest_path_hint(ref, index):
@@ -606,7 +652,8 @@ EXAMPLE_RX = re.compile(r'(?i)\bhelp\s*=|\busage\b|\be\.g\.|\bexample|\bfor inst
 PY_IMPORT = re.compile(r'^\s*(?:from\s+(\.*[\w.]*)\s+import|import\s+([\w.]+))', re.M)
 JS_IMPORT = re.compile(r'''(?:from\s+|require\(\s*|import\(\s*|^\s*import\s+)['"](\.{1,2}/[^'"]+)['"]''', re.M)
 HANDOFF_RX = re.compile(r'''['"`]((?:\.{0,2}/)?[\w.@\-]+(?:/[\w.@\-]+)*\.(?:mjs|cjs|js|ts|py|sh))['"`]''')
-HISTORY_RX = re.compile(r'(?i)(?:^|/)(?:_?archived?|_?archives|attic|deprecated|_old)(?:/|$)|(?:^|/)[^/]*[_\-.]archive[_\-.][^/]*$')
+HISTORY_RX = re.compile(r'(?i)(?:^|/)(?:_?archived?|_?archives|attic|deprecated|_old)(?:/|$)|(?:^|/)[^/]*[_\-.]archive[_\-.][^/]*$|'
+                        r'(?:^|/)(?:[^/]*[_\-.])?(?:19|20)\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:[_\-. ][^/]*)?\.[A-Za-z]+$')
 SH_SOURCE = re.compile(r'''(?:^|[\s;&|])(?:source|\.|bash|sh|python3?|node)\s+['"]?([\w.@\-/$\{\}]+\.(?:sh|py|mjs|cjs|js))''', re.M)
 
 
@@ -736,6 +783,7 @@ class Tools:
         self.roots, self.multi, self.dates, self.stale = roots, multi, dates, stale_days
         self.now = now if now is not None else time.time()
         self.rows, self._changed = {}, {}
+        self.neighbours = {}
 
     def label(self, path):
         for r in self.roots:
@@ -850,6 +898,10 @@ class Tools:
                 return None
             key, root = self.label(p) if p else (os.path.normpath(name).replace(os.sep, '/').lstrip('./'), None)
             row = self.rows.get(key) or dict(key=key, kind='script', name=name, path=key if p else None, exists=bool(p))
+            if p is None:
+                other = next((n for n, d in self.neighbours.items() if self.find(name, [d])), None)
+                if other:
+                    row['found_in'] = other
         elif kind == 'pkg':
             pj = next((q for q in (os.path.join(b, 'package.json') for b in self._up(file_path)) if os.path.isfile(q)), None)
             scripts = {}
@@ -914,7 +966,9 @@ class Tools:
             t['data'] = t['data'] or []
             if t.get('handoff_unresolved'):
                 t['notes'] = ['flags unchecked, hands off to: ' + ', '.join(t['handoff_unresolved'])]
-            t['problems'] = (['missing'] if not t['exists'] else []) + \
+            if t.get('found_in'):
+                t.setdefault('notes', []).append(f"not in the scanned roots, found in ../{t['found_in']}")
+            t['problems'] = (['missing'] if not t['exists'] and not t.get('found_in') else []) + \
                             (['flag not in source: ' + ', '.join(t['flags_missing'])] if t['flags_missing'] else []) + \
                             [('data missing: ' if not d['exists'] else f"data unchanged {d['age_days']} days: ") + d['path']
                              for d in t['data'] if not d['exists'] or d['stale']]
@@ -1271,6 +1325,8 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
 
     concepts = dict(concepts_dict) if concepts_dict else (load(concepts_path) if concepts_path else {})
     tools = Tools(roots, multi, dates, stale_days, now)
+    neighbours = tools.neighbours = named_neighbours([f['text'] for f in files], roots)
+    path_of = {f['label']: f['path'] for f in files}
     hooks_checked = 0
     for r in roots:
         prefix = os.path.basename(r) + '/' if multi else ''
@@ -1333,8 +1389,8 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
             for kind, name, args in tool_mentions(line, fenced=True):
                 tools.add(kind, name, args, label, f['path'], ln)
 
-    # Files kept as history (an archive folder, or a name like `x_archive_y.md`) still load when something
-    # links them, but their old paths, line numbers and repeated rules are not live drift.
+    # Files kept as history (an archive folder, or a name like `x_archive_y.md` or `2026-01-31_y.md`) still
+    # load when something links them, but their old paths, line numbers and repeated rules are not live drift.
     history = {f['label'] for f in files if f.get('rel') and HISTORY_RX.search(f['rel'])}
     for lb in history:
         fsum[lb]['history'] = True
@@ -1373,7 +1429,7 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
     for f, _, _ in dead_imports:
         fsum[f]['links'] += 1
         fsum[f]['dead_links'] += 1
-    dead, history_dead, ignored_link_details = [], [], []
+    dead, history_dead, outside, ignored_link_details = [], [], [], []
     ignored_links = 0
     for d in raw_dead:
         if d['file'] in history:
@@ -1396,6 +1452,9 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
                 if matched_link_rule.get('why'):
                     entry['why'] = matched_link_rule['why']
                 ignored_link_details.append(entry)
+        elif (where := outside_link(d['ref'], d['source'], path_of[d['file']], roots, neighbours)) is not None:
+            fsum[d['file']]['dead_links'] = max(0, fsum[d['file']]['dead_links'] - 1)
+            outside.append(dict(d, found_in=where) if where else d)
         else:
             hint = closest_path_hint(d['ref'], index)
             if hint and hint != d['file']:
@@ -1437,12 +1496,63 @@ def scan(roots, includes=(), concepts_path=None, dup_threshold=0.45, lexicon_pat
                bottlenecks=bns, records=recs)
     if history:
         out['history'] = dict(files=sorted(history), dead_links=history_dead)
+    if outside:
+        out['outside_links'] = outside
     if att is not None:
         out['attention'] = att
     summarize(out)
     if session_paths:
         out['sessions'] = sessions.parse_sessions(session_paths, fsum, roots, tools_list=trows)
     return out
+
+
+FIX_KIND = {'bottleneck': 'bottleneck', 'link': 'link', 'tool': 'tool', 'reasons': 'reasons in', 'path': 'path in prose'}
+LAYER_ORDER = {'auto': 0, 'skill': 1, 'path': 2}
+
+
+def fix_first(audit, limit=10):
+    """What to repair first, ordered by what was shown to change agent behaviour (eval/RESULTS.md), then by reach.
+
+    1 breaks:  a rule that never loads, a link or import that does not open, a command that cannot run.
+    2 reasons: files with the most orders that give no reason, always-on files first.
+    3 maybe:   a path in backticks that is not there. It may be an example or a file made later, so read it first.
+    Size, repetition and attention stay out: they are worth reading, but no run showed they change what an agent does.
+    """
+    files = audit['files']
+    depth = lambda label: LAYER_ORDER.get((files.get(label) or {}).get('layer'), 3)
+    rows = []
+
+    def add(tier, kind, what, refs, why):
+        refs = sorted(refs, key=lambda x: (depth(x['file']), x['file'], x['line']))
+        rows.append(dict(tier=tier, kind=kind, what=what, file=refs[0]['file'], line=refs[0]['line'],
+                         count=len(refs), why=why))
+
+    for b in audit.get('bottlenecks', []):
+        if b.get('severity') == 'high':
+            add(1, 'bottleneck', b['title'], [dict(file=b['file'], line=b.get('line', 1))], 'fails without an error')
+    links = defaultdict(list)
+    for d in audit.get('dead_links', []):
+        links[(d.get('source') == 'backtick', d['ref'])].append(d)
+    for (prose, ref), refs in links.items():
+        if prose:
+            add(3, 'path', ref, refs, 'not found, may be an example or made later')
+        else:
+            add(1, 'link', ref, refs, 'does not open')
+    for t in audit.get('tools', []):
+        broken = [p for p in t.get('problems') or () if p == 'missing' or p.startswith(('flag not', 'data missing'))]
+        if broken and t.get('refs'):
+            add(1, 'tool', t['key'], t['refs'], '; '.join(broken))
+    for label, x in files.items():
+        if x.get('no_reason') and x.get('layer') in LAYER_ORDER and not x.get('history'):
+            first = next(r for r in audit['records'] if r['file'] == label and r['directive'] and not r['reason'])
+            rows.append(dict(tier=2, kind='reasons', what=label, file=label, line=first['line'], count=x['no_reason'],
+                             why=f"{x['no_reason']} of {x['directive']} orders give no reason"))
+    rows.sort(key=lambda r: (r['tier'], depth(r['file']), -r['count'], r['file'], r['line'], r['what']))
+    # Room for every tier: a long list of breaks must not hide that the always-on file gives no reasons.
+    keep = [r for r in rows if r['tier'] == 1][:limit - 4]
+    keep += [r for r in rows if r['tier'] == 2][:2]
+    keep += [r for r in rows if r['tier'] == 3][:max(0, min(limit - len(keep), 5))]
+    return keep
 
 
 def summarize(audit):
@@ -1488,6 +1598,8 @@ def summarize(audit):
         directive=tot('directive'), no_reason=tot('no_reason'),
         no_reason_pct=round(100 * tot('no_reason') / tot('directive')) if tot('directive') else 0,
         links=tot('links'), dead_links=len(audit['dead_links']),
+        dead_links_sure=sum(d.get('source') != 'backtick' for d in audit['dead_links']),
+        outside_links=len(audit.get('outside_links', [])),
         duplicate_pairs=audit.get('duplicate_pairs', len(audit.get('duplicates', []))),
         duplicate_clusters=audit.get('duplicate_clusters', 0),
         languages=dict(sorted(langs.items(), key=lambda kv: -kv[1])),
@@ -1506,6 +1618,7 @@ def summarize(audit):
     for k in ('estimate', 'lexicon_check'):
         if k in prev:
             audit['summary'][k] = prev[k]
+    audit['fix_first'] = fix_first(audit)
     if unjudged_samples:
         audit['unjudged_units'] = unjudged_samples
     else:
@@ -1589,7 +1702,7 @@ def format_markdown(audit):
         f"| Files / Rule units | {s['files']} files, {s['bytes'] / 1024:.1f} KB, {s['lines']} units |{fd('files')}",
         f"| Always-on (`auto`) | {s.get('auto_bytes', 0) / 1024:.1f} KB (~{s.get('auto_est_tokens', 0):,} est. tokens/turn) |{fd('auto_est_tokens')}",
         f"| Directives without a reason | {s['no_reason']} / {s['directive']} ({s['no_reason_pct']}%, {s.get('method', 'lexicon')}) |{fd('no_reason')}",
-        f"| Dead links | {s['dead_links']} / {s['links']} |{fd('dead_links')}",
+        f"| Dead links | {s['dead_links']} / {s['links']} ({s.get('dead_links_sure', 0)} sure, rest are paths in prose) |{fd('dead_links')}",
         f"| Tools with problems / forks | {s['tool_problems']} / {s['tools']} ({s['tool_forks']} forks) |{fd('tool_problems')}",
         f"| Line refs moved | {s['stale_line_refs']} / {s['line_refs']} |{fd('stale_line_refs')}",
         f"| Attention gaps | {s['attention_flags']} |{fd('attention_flags')}",
@@ -1602,6 +1715,11 @@ def format_markdown(audit):
         lines.append(
             f"| Actual session usage | {sess['coverage_pct']}% on-demand coverage ({sess['on_demand_matched']}/{sess['on_demand_total']} files across {sess['session_count']} sessions) |{cov_delta}"
         )
+    if audit.get('fix_first'):
+        lines += ['', '### Fix first']
+        lines += [f"{i}. `{x['file']}:{x['line']}` {FIX_KIND[x['kind']]} `{x['what']}`: {x['why']}"
+                  + (f" ({x['count']} places)" if x['kind'] != 'reasons' and x['count'] > 1 else '')
+                  for i, x in enumerate(audit['fix_first'], 1)]
     bns = audit.get('bottlenecks', [])
     if bns:
         lines += ['', '### Maze bottlenecks']
@@ -1731,7 +1849,7 @@ def main():
     ap.add_argument('--active-days', type=int, default=None,
                     help='window for "where the work is": commits per code folder over this many days (0: skip)')
     ap.add_argument('--fail-on', default=None, metavar='KEY[,KEY...]',
-                    help='exit 1 if any of these summary counts is above zero, for CI: dead_links, tool_problems, '
+                    help='exit 1 if any of these summary counts is above zero, for CI: dead_links, dead_links_sure, tool_problems, '
                          'tool_forks, stale_line_refs, attention_flags, duplicate_pairs, bottlenecks, bottlenecks_high')
     ap.add_argument('--version', action='version', version=f'harness-maze {VERSION}')
     a = ap.parse_args()
@@ -1798,10 +1916,12 @@ def main():
     else:
         print(f"harness-maze {VERSION}: {s['files']} files, {s['bytes']/1024:.1f} KB, {s['lines']} rule units, {s['directive']} directives, "
               f"{s['no_reason']} without a reason ({s['no_reason_pct']}%, word-list guess), "
-              f"{s['dead_links']}/{s['links']} dead links, {s['duplicate_pairs']} near-duplicate pairs, "
+              f"{s['dead_links']}/{s['links']} dead links ({s['dead_links_sure']} sure), {s['duplicate_pairs']} near-duplicate pairs, "
               f"{s['tool_problems']}/{s['tools']} tools with a problem, {s['tool_forks']} tool forks, "
               f"{s['stale_line_refs']}/{s['line_refs']} line refs moved, {s['attention_flags']} attention gaps, "
               f"{s.get('bottlenecks', 0)} bottlenecks -> {out_path}")
+        for i, x in enumerate(out['fix_first'][:5], 1):
+            print(f"  fix {i}: {x['file']}:{x['line']} {FIX_KIND[x['kind']]} {x['what']}: {x['why']}")
     m = out['meta']
     for l in m['symlinks']:
         print(f"symlinked folder {l['dir']} -> {l['to']}: {'read' if l['followed'] else 'NOT read (--no-follow-symlinks)'}",
