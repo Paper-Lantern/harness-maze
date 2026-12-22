@@ -52,7 +52,7 @@ Then ask: **"Map the harness in this repo."**
 ### Use in GitHub Actions / CI
 
 ```yaml
-- uses: Paper-Lantern/harness-maze@v0  # or pin @v0.12.0
+- uses: Paper-Lantern/harness-maze@v0  # or pin @v0.13.0
   with:
     baseline: .harness-maze-baseline.json
     fail-on-regression: dead_links,tool_problems,bottlenecks_high
@@ -100,7 +100,8 @@ Use inline `<!-- harness-maze-ignore -->` inside markdown files to skip an inten
 | **Contradictions** | Same situation, two files, two actions. Usually an old rule nobody deleted. The agent tends to obey the more cautious of the two, so the owner's newer decision quietly loses and nothing looks broken. |
 | **Steps and KB before the first action** | The reading tax on every task. Rules at the end of a long path get the least attention. |
 | **Walk test** | On each traced path: does an agent with no context know where to work from the entry file plus two files it opens itself, with no step pulling in more than about 8k tokens? Borrowed from the Interpretable Context Methodology (ICM). |
-| **Dead links** | Each one is a search the agent pays for, or a rule it silently loses. |
+| **Fix first** | At most ten findings in the order to repair them: breaks, then orders with no reason, then paths that may only be examples. The order follows the runs in [eval/RESULTS.md](eval/RESULTS.md). |
+| **Dead links** | Each one is a search the agent pays for, or a rule it silently loses. Markdown links and imports are counted apart as `sure`; links that leave the scanned folders are listed but not counted. |
 | **Loops with no exit** | Wake → nothing to do → note → stop → wake. Burns runs forever. |
 | **Repetition** | A rule copied into five files gets edited in one. That is where the next contradiction comes from. |
 | **Tools & hooks with a problem** | A rule or `.claude/settings.json` hook that runs `scripts/x.sh --fast` is a call. If the script is gone, the flag is not in its source, or the data file it reads is missing or stale, the agent hits a wall. |
@@ -141,7 +142,7 @@ The skill measures and does not fix. [`reading-the-map.md`](skills/harness-maze/
 
 ## Public OSS & example harnesses
 
-All five interactive showcases below use the v0.12.0 viewer (1-click drill-down from findings, `Download PNG` 2× light export, and clickable **Walker detour inventory** in `tiny-shop`):
+All five interactive showcases below use the v0.12.0 viewer or newer (1-click drill-down from findings, `Download PNG` 2× light export, and clickable **Walker detour inventory** in `tiny-shop`):
 
 | Harness | Size & Scope | What the map surfaced | Interactive map |
 |---|---|---|---|

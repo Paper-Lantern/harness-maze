@@ -1,7 +1,7 @@
 {
  "meta": {
   "tool": "harness-maze",
-  "tool_version": "0.12.0",
+  "tool_version": "0.13.0",
   "options": {
    "includes": [
     "docs/*.md:read"
@@ -47,6 +47,8 @@
   "no_reason_pct": 85,
   "links": 12,
   "dead_links": 4,
+  "dead_links_sure": 0,
+  "outside_links": 0,
   "duplicate_pairs": 2,
   "duplicate_clusters": 2,
   "languages": {
@@ -1418,6 +1420,98 @@
    "by": "reader",
    "links": [],
    "kind": "rule"
+  }
+ ],
+ "fix_first": [
+  {
+   "tier": 1,
+   "kind": "tool",
+   "what": "npm run test",
+   "file": "CLAUDE.md",
+   "line": 6,
+   "count": 2,
+   "why": "missing"
+  },
+  {
+   "tier": 1,
+   "kind": "bottleneck",
+   "what": "AGENTS.md shadowed by CLAUDE.md",
+   "file": "AGENTS.md",
+   "line": 1,
+   "count": 1,
+   "why": "fails without an error"
+  },
+  {
+   "tier": 1,
+   "kind": "tool",
+   "what": "scripts/old-deploy.sh",
+   "file": "AGENTS.md",
+   "line": 8,
+   "count": 1,
+   "why": "missing"
+  },
+  {
+   "tier": 1,
+   "kind": "tool",
+   "what": "npm run test:api",
+   "file": ".claude/rules/api.md",
+   "line": 7,
+   "count": 1,
+   "why": "missing"
+  },
+  {
+   "tier": 1,
+   "kind": "tool",
+   "what": "scripts/dev-db.sh",
+   "file": "docs/ONBOARDING.md",
+   "line": 6,
+   "count": 1,
+   "why": "flag not in source: --reset"
+  },
+  {
+   "tier": 1,
+   "kind": "tool",
+   "what": "tools/stock.mjs",
+   "file": "docs/runbooks/sync.md",
+   "line": 3,
+   "count": 1,
+   "why": "data missing: data/suppliers.json"
+  },
+  {
+   "tier": 2,
+   "kind": "reasons",
+   "what": "CLAUDE.md",
+   "file": "CLAUDE.md",
+   "line": 6,
+   "count": 8,
+   "why": "8 of 9 orders give no reason"
+  },
+  {
+   "tier": 2,
+   "kind": "reasons",
+   "what": "AGENTS.md",
+   "file": "AGENTS.md",
+   "line": 4,
+   "count": 5,
+   "why": "5 of 6 orders give no reason"
+  },
+  {
+   "tier": 3,
+   "kind": "path",
+   "what": "docs/STYLE.md",
+   "file": "CLAUDE.md",
+   "line": 12,
+   "count": 2,
+   "why": "not found, may be an example or made later"
+  },
+  {
+   "tier": 3,
+   "kind": "path",
+   "what": "scripts/old-deploy.sh",
+   "file": "AGENTS.md",
+   "line": 8,
+   "count": 1,
+   "why": "not found, may be an example or made later"
   }
  ]
 }

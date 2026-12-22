@@ -25,7 +25,7 @@ else:
     import scan  # noqa: E402
 
 COUNTS = ('files', 'bytes', 'lines', 'directive', 'no_reason', 'no_reason_pct', 'links', 'dead_links',
-          'duplicate_pairs', 'unjudged', 'tools', 'tool_problems', 'tool_forks',
+          'dead_links_sure', 'outside_links', 'duplicate_pairs', 'unjudged', 'tools', 'tool_problems', 'tool_forks',
           'line_refs', 'stale_line_refs', 'attention_flags', 'bottlenecks', 'bottlenecks_high')
 
 
